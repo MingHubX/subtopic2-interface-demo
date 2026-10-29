@@ -1,0 +1,25 @@
+name: Code checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check model and input contracts
+        run: python -m unittest discover -s tests -p test_model.py -v
+      - name: Check result storage
+        run: python -m unittest discover -s tests -p test_storage.py -v

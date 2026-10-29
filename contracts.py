@@ -1,0 +1,232 @@
+"""课题一标准化输入与课题三仿真请求的校验，仅使用 Python 标准库。"""
+
+import math
+import re
+
+SCHEMA_VERSION = "1.0"
+ENGINE = "ic_demo"
+MAX_USERS = 500
+MAX_RELATIONS = 10000
+MAX_STEPS = 100
+DEFAULT_SEED = 20261029
+ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,80}\Z", re.ASCII)
+
+
+class ValidationError(Exception):
+    def __init__(self, field, message):
+        self.field = field
+        self.message = message
+        super().__init__(f"{field}: {message}")
+
+    def as_dict(self):
+        return {"field": self.field, "message": self.message}
+
+
+def _object(value, field, required=(), optional=()):
+    if not isinstance(value, dict):
+        raise ValidationError(field, "应为 JSON 对象")
+    missing = sorted(set(required) - value.keys())
+    if missing:
+        raise ValidationError(f"{field}.{missing[0]}", "缺少必填字段")
+    extra = set(value) - set(required) - set(optional)
+    if extra:
+        raise ValidationError(field, "不支持的字段：" + ", ".join(sorted(map(str, extra))))
+    return value
+
+
+def _text(value, field, maximum=200, empty=False):
+    if not isinstance(value, str):
+        raise ValidationError(field, "应为字符串")
+    if not empty and not value.strip():
+        raise ValidationError(field, "不能为空")
+    if len(value) > maximum:
+        raise ValidationError(field, f"长度不能超过 {maximum} 个字符")
+    return value
+
+
+def _id(value, field):
+    if not isinstance(value, str) or ID_PATTERN.fullmatch(value) is None:
+        raise ValidationError(field, "仅允许 1 至 80 位英文字母、数字、下划线或连字符")
+    return value
+
+
+def _list(value, field, minimum=0, maximum=100):
+    if not isinstance(value, list):
+        raise ValidationError(field, "应为数组")
+    if not minimum <= len(value) <= maximum:
+        raise ValidationError(field, f"数量须在 {minimum} 至 {maximum} 之间")
+    return value
+
+
+def _integer(value, field, minimum, maximum):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValidationError(field, "应为整数，不能使用布尔值")
+    if not minimum <= value <= maximum:
+        raise ValidationError(field, f"须在 {minimum} 至 {maximum} 之间")
+    return value
+
+
+def _probability(value, field):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValidationError(field, "应为 0 至 1 之间的数值，不能使用布尔值")
+    if not 0 <= value <= 1 or not math.isfinite(value):
+        raise ValidationError(field, "须为 0 至 1 之间的有限数值")
+    return float(value)
+
+
+def _metadata(value, field, depth=0):
+    """复制有限深度的纯 JSON 元数据，拒绝非有限数字及非 JSON 对象。"""
+    if depth > 5:
+        raise ValidationError(field, "元数据嵌套不能超过 5 层")
+    if value is None or isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return _text(value, field, 8000, empty=True)
+    if isinstance(value, (int, float)):
+        if isinstance(value, int) and not -(2**63) <= value <= 2**63 - 1:
+            raise ValidationError(field, "元数据整数须在 64 位有符号整数范围内")
+        if not math.isfinite(value):
+            raise ValidationError(field, "元数据不能包含 NaN 或 Infinity")
+        return value
+    if isinstance(value, list):
+        _list(value, field, maximum=100)
+        return [_metadata(x, f"{field}[{i}]", depth + 1) for i, x in enumerate(value)]
+    if isinstance(value, dict):
+        if len(value) > 50:
+            raise ValidationError(field, "元数据对象最多包含 50 个字段")
+        out = {}
+        for k, v in value.items():
+            _text(k, field, 80)
+            out[k] = _metadata(v, f"{field}.{k}", depth + 1)
+        return out
+    raise ValidationError(field, "应为可序列化的 JSON 元数据")
+
+
+def _optional_metadata(source, target, field, keys=("metadata",)):
+    for k in keys:
+        if k in source:
+            if not isinstance(source[k], dict):
+                raise ValidationError(f"{field}.{k}", "应为 JSON 对象")
+            target[k] = _metadata(source[k], f"{field}.{k}")
+
+
+def validate_dataset(payload):
+    """返回严格校验、保留已支持元数据的独立输入副本。"""
+    required = ("schema_version", "dataset_id", "data_version", "provenance", "platform", "event", "contents", "cohorts", "users", "relations")
+    _object(payload, "dataset", required, ("behavior_rules", "metadata"))
+    if payload["schema_version"] != SCHEMA_VERSION:
+        raise ValidationError("dataset.schema_version", "本演示仅支持版本 1.0")
+    out = {
+        "schema_version": SCHEMA_VERSION,
+        "dataset_id": _id(payload["dataset_id"], "dataset.dataset_id"),
+        "data_version": _text(payload["data_version"], "dataset.data_version", 80),
+    }
+    p = _object(payload["provenance"], "dataset.provenance", ("kind", "description"), ("source", "metadata"))
+    if p["kind"] not in ("synthetic", "observed", "mixed"):
+        raise ValidationError("dataset.provenance.kind", "须为 synthetic、observed 或 mixed")
+    out["provenance"] = {"kind": p["kind"], "description": _text(p["description"], "dataset.provenance.description", 2000)}
+    if "source" in p:
+        out["provenance"]["source"] = _text(p["source"], "dataset.provenance.source", 1000)
+    _optional_metadata(p, out["provenance"], "dataset.provenance")
+    p = _object(payload["platform"], "dataset.platform", ("platform_id", "name"), ("metadata",))
+    out["platform"] = {"platform_id": _id(p["platform_id"], "dataset.platform.platform_id"), "name": _text(p["name"], "dataset.platform.name")}
+    _optional_metadata(p, out["platform"], "dataset.platform")
+    p = _object(payload["event"], "dataset.event", ("event_id", "title", "fact_anchor"), ("metadata",))
+    out["event"] = {"event_id": _id(p["event_id"], "dataset.event.event_id"), "title": _text(p["title"], "dataset.event.title", 300), "fact_anchor": _text(p["fact_anchor"], "dataset.event.fact_anchor", 8000)}
+    _optional_metadata(p, out["event"], "dataset.event")
+
+    out["contents"] = []
+    content_ids = set()
+    for i, p in enumerate(_list(payload["contents"], "dataset.contents", 1, 30)):
+        f = f"dataset.contents[{i}]"
+        _object(p, f, ("content_id", "modality", "title", "text"), ("metadata",))
+        cid = _id(p["content_id"], f + ".content_id")
+        if cid in content_ids:
+            raise ValidationError(f + ".content_id", "内容编号重复")
+        content_ids.add(cid)
+        if p["modality"] not in ("text", "image_text", "short_video"):
+            raise ValidationError(f + ".modality", "须为 text、image_text 或 short_video")
+        item = {"content_id": cid, "modality": p["modality"], "title": _text(p["title"], f + ".title", 300), "text": _text(p["text"], f + ".text", 20000, empty=p["modality"] != "text")}
+        _optional_metadata(p, item, f)
+        out["contents"].append(item)
+
+    out["cohorts"] = []
+    cohort_ids = set()
+    for i, p in enumerate(_list(payload["cohorts"], "dataset.cohorts", 1, 100)):
+        f = f"dataset.cohorts[{i}]"
+        _object(p, f, ("cohort_id", "name"), ("metadata",))
+        cid = _id(p["cohort_id"], f + ".cohort_id")
+        if cid in cohort_ids:
+            raise ValidationError(f + ".cohort_id", "圈层编号重复")
+        cohort_ids.add(cid)
+        item = {"cohort_id": cid, "name": _text(p["name"], f + ".name")}
+        _optional_metadata(p, item, f)
+        out["cohorts"].append(item)
+
+    out["users"] = []
+    user_ids = set()
+    for i, p in enumerate(_list(payload["users"], "dataset.users", 1, MAX_USERS)):
+        f = f"dataset.users[{i}]"
+        _object(p, f, ("user_id", "display_name", "cohort_id", "role"), ("profile", "metadata"))
+        uid = _id(p["user_id"], f + ".user_id")
+        if uid in user_ids:
+            raise ValidationError(f + ".user_id", "用户编号重复")
+        user_ids.add(uid)
+        cid = _id(p["cohort_id"], f + ".cohort_id")
+        if cid not in cohort_ids:
+            raise ValidationError(f + ".cohort_id", "引用的圈层不存在")
+        role = _id(p["role"], f + ".role")
+        item = {"user_id": uid, "display_name": _text(p["display_name"], f + ".display_name"), "cohort_id": cid, "role": role}
+        _optional_metadata(p, item, f, ("profile", "metadata"))
+        out["users"].append(item)
+
+    out["relations"] = []
+    relations = set()
+    for i, p in enumerate(_list(payload["relations"], "dataset.relations", 0, MAX_RELATIONS)):
+        f = f"dataset.relations[{i}]"
+        _object(p, f, ("source_user_id", "target_user_id", "activation_probability"), ("metadata",))
+        a, b = _id(p["source_user_id"], f + ".source_user_id"), _id(p["target_user_id"], f + ".target_user_id")
+        if a not in user_ids or b not in user_ids:
+            raise ValidationError(f, "关系引用的用户不存在")
+        if a == b:
+            raise ValidationError(f, "不允许指向自身的关系")
+        if (a, b) in relations:
+            raise ValidationError(f, "同一方向的关系重复")
+        relations.add((a, b))
+        item = {"source_user_id": a, "target_user_id": b, "activation_probability": _probability(p["activation_probability"], f + ".activation_probability")}
+        _optional_metadata(p, item, f)
+        out["relations"].append(item)
+    _optional_metadata(payload, out, "dataset", ("behavior_rules", "metadata"))
+    return out
+
+
+def validate_simulation(payload, dataset):
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name"))
+    did = _id(payload["dataset_id"], "simulation.dataset_id")
+    if did != dataset["dataset_id"]:
+        raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
+    cid = _id(payload["content_id"], "simulation.content_id")
+    if cid not in {x["content_id"] for x in dataset["contents"]}:
+        raise ValidationError("simulation.content_id", "引用的内容不存在")
+    pubs = _list(payload["publisher_ids"], "simulation.publisher_ids", 1, len(dataset["users"]))
+    users = {x["user_id"] for x in dataset["users"]}
+    seen = set()
+    for i, uid in enumerate(pubs):
+        _id(uid, f"simulation.publisher_ids[{i}]")
+        if uid not in users:
+            raise ValidationError(f"simulation.publisher_ids[{i}]", "引用的发布用户不存在")
+        if uid in seen:
+            raise ValidationError(f"simulation.publisher_ids[{i}]", "发布用户重复")
+        seen.add(uid)
+    engine = payload.get("engine", ENGINE)
+    if engine != ENGINE:
+        raise ValidationError("simulation.engine", "当前仅实现 ic_demo；NDlib 和 OASIS 尚未接入")
+    return {
+        "dataset_id": did,
+        "content_id": cid,
+        "publisher_ids": sorted(seen),
+        "steps": _integer(payload.get("steps", 12), "simulation.steps", 1, MAX_STEPS),
+        "random_seed": _integer(payload.get("random_seed", DEFAULT_SEED), "simulation.random_seed", 0, 2**32 - 1),
+        "engine": engine,
+        "scenario_name": _text(payload.get("scenario_name", "演示发布方案"), "simulation.scenario_name", 200),
+    }

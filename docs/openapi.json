@@ -1,0 +1,2063 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "课题二输入输出接口 Demo",
+    "version": "1.0.0",
+    "description": "课题一标准JSON输入，课题三候选方案与结果接口。仅有ic_demo简化模型；节点激活不等于曝光或播放。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8765",
+      "description": "默认本机地址；若端口占用，以启动器实际显示地址为准。"
+    }
+  ],
+  "paths": {
+    "/api/v1/datasets": {
+      "post": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "导入标准数据集",
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dataset"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "读取已导入数据集",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/example-dataset": {
+      "get": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "取得合成样例",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/simulations": {
+      "post": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "提交候选发布方案",
+        "responses": {
+          "202": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job_id",
+                    "status",
+                    "status_url"
+                  ],
+                  "properties": {
+                    "job_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "queued"
+                      ]
+                    },
+                    "status_url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/simulations/{job_id}": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "查询运行状态与摘要",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/simulations/{job_id}/timeseries": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "读取逐步激活曲线",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeseriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/simulations/{job_id}/graph": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "读取模拟激活图",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/simulations/{job_id}/cohorts": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "读取圈层激活结果",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/simulations/{job_id}/bundle": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "下载完整结果JSON",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bundle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Dataset": {
+        "type": "object",
+        "required": [
+          "schema_version",
+          "dataset_id",
+          "data_version",
+          "provenance",
+          "platform",
+          "event",
+          "contents",
+          "cohorts",
+          "users",
+          "relations"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0",
+            "type": "string"
+          },
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "data_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "provenance": {
+            "type": "object",
+            "required": [
+              "kind",
+              "description"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "synthetic",
+                  "observed",
+                  "mixed"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "metadata": {
+                "type": "object",
+                "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+              }
+            },
+            "additionalProperties": false
+          },
+          "platform": {
+            "type": "object",
+            "required": [
+              "platform_id",
+              "name"
+            ],
+            "properties": {
+              "platform_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "metadata": {
+                "type": "object",
+                "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+              }
+            },
+            "additionalProperties": false
+          },
+          "event": {
+            "type": "object",
+            "required": [
+              "event_id",
+              "title",
+              "fact_anchor"
+            ],
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "fact_anchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8000
+              },
+              "metadata": {
+                "type": "object",
+                "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+              }
+            },
+            "additionalProperties": false
+          },
+          "contents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "content_id",
+                "modality",
+                "title",
+                "text"
+              ],
+              "properties": {
+                "content_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "modality": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "image_text",
+                    "short_video"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 20000
+                },
+                "metadata": {
+                  "type": "object",
+                  "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                }
+              },
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "modality": {
+                        "const": "text"
+                      }
+                    },
+                    "required": [
+                      "modality"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "text": {
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "cohorts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "cohort_id",
+                "name"
+              ],
+              "properties": {
+                "cohort_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "metadata": {
+                  "type": "object",
+                  "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "user_id",
+                "display_name",
+                "cohort_id",
+                "role"
+              ],
+              "properties": {
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "cohort_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "role": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "profile": {
+                  "type": "object",
+                  "description": "保留画像，当前不参与概率计算。"
+                },
+                "metadata": {
+                  "type": "object",
+                  "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source_user_id",
+                "target_user_id",
+                "activation_probability"
+              ],
+              "properties": {
+                "source_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "target_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "activation_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "metadata": {
+                  "type": "object",
+                  "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 10000
+          },
+          "behavior_rules": {
+            "type": "object",
+            "description": "预留规则元数据，当前不参与概率计算。"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+          }
+        },
+        "additionalProperties": false,
+        "title": "课题一输入课题二的数据结构 v1.0",
+        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。"
+      },
+      "SimulationRequest": {
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "content_id",
+          "publisher_ids"
+        ],
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "content_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "publisher_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "minItems": 1,
+            "maxItems": 500,
+            "uniqueItems": true
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 12
+          },
+          "random_seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "default": 20261029
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "ic_demo"
+            ],
+            "default": "ic_demo"
+          },
+          "scenario_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "default": "演示发布方案"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Metadata": {
+        "type": "object",
+        "required": [
+          "engine",
+          "dataset_id",
+          "data_version",
+          "data_kind",
+          "time_unit",
+          "content_effect_modeled"
+        ],
+        "properties": {
+          "engine": {
+            "const": "ic_demo"
+          },
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "data_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "data_kind": {
+            "enum": [
+              "synthetic",
+              "observed",
+              "mixed"
+            ]
+          },
+          "time_unit": {
+            "const": "step"
+          },
+          "content_effect_modeled": {
+            "const": false
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0,
+            "maxItems": 30
+          }
+        },
+        "additionalProperties": true
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "population_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "initial_publishers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_activated_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "newly_activated_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_depth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cross_cohort_transmissions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "steps_completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "requested_steps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activation_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "peak_step": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "排除第0步；无新增激活时为null。"
+          },
+          "real_exposure_users": {
+            "type": "null"
+          },
+          "views": {
+            "type": "null"
+          }
+        },
+        "additionalProperties": true
+      },
+      "TimeseriesResponse": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "metadata",
+          "time_unit",
+          "items"
+        ],
+        "properties": {
+          "time_unit": {
+            "const": "step"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "step",
+                "new_activated_users",
+                "cumulative_activated_users",
+                "active_spreaders",
+                "activation_rate"
+              ],
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "new_activated_users": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cumulative_activated_users": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "active_spreaders": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "activation_rate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 101
+          },
+          "step_zero_includes_publishers": {
+            "const": true
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GraphResponse": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "metadata",
+          "nodes",
+          "edges"
+        ],
+        "properties": {
+          "graph_type": {
+            "const": "simulated_activation_forest"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "cohort_id",
+                "activated",
+                "activated_at_step",
+                "parent_user_id",
+                "depth"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "cohort_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "role": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "activated": {
+                  "type": "boolean"
+                },
+                "activated_at_step": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "parent_user_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "depth": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "target",
+                "step",
+                "kind",
+                "probability"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "target": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "kind": {
+                  "const": "simulated_activation"
+                },
+                "probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 499
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CohortsResponse": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "metadata",
+          "population_scope",
+          "items"
+        ],
+        "properties": {
+          "population_scope": {
+            "const": "imported_users"
+          },
+          "deduplication_key": {
+            "const": "user_id"
+          },
+          "membership_rule": {
+            "const": "one_primary_cohort_per_user"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "cohort_id",
+                "name",
+                "population_users",
+                "activated_users",
+                "activation_rate",
+                "first_activation_step",
+                "seed_users"
+              ],
+              "properties": {
+                "cohort_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "population_users": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "activated_users": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "seed_users": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "activation_rate": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "first_activation_step": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Bundle": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "request",
+          "metadata",
+          "summary",
+          "timeseries",
+          "graph",
+          "cohorts"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/SimulationRequest"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Summary"
+          },
+          "timeseries": {
+            "type": "object",
+            "required": [
+              "time_unit",
+              "items"
+            ],
+            "properties": {
+              "time_unit": {
+                "const": "step"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "step",
+                    "new_activated_users",
+                    "cumulative_activated_users",
+                    "active_spreaders",
+                    "activation_rate"
+                  ],
+                  "properties": {
+                    "step": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "new_activated_users": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cumulative_activated_users": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "active_spreaders": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "activation_rate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 2,
+                "maxItems": 101
+              },
+              "step_zero_includes_publishers": {
+                "const": true
+              }
+            },
+            "additionalProperties": false
+          },
+          "graph": {
+            "type": "object",
+            "required": [
+              "nodes",
+              "edges"
+            ],
+            "properties": {
+              "graph_type": {
+                "const": "simulated_activation_forest"
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "label",
+                    "cohort_id",
+                    "activated",
+                    "activated_at_step",
+                    "parent_user_id",
+                    "depth"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "cohort_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "role": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "activated": {
+                      "type": "boolean"
+                    },
+                    "activated_at_step": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "parent_user_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "depth": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 500
+              },
+              "edges": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "target",
+                    "step",
+                    "kind",
+                    "probability"
+                  ],
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "target": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "step": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "kind": {
+                      "const": "simulated_activation"
+                    },
+                    "probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 499
+              }
+            },
+            "additionalProperties": false
+          },
+          "cohorts": {
+            "type": "object",
+            "required": [
+              "population_scope",
+              "items"
+            ],
+            "properties": {
+              "population_scope": {
+                "const": "imported_users"
+              },
+              "deduplication_key": {
+                "const": "user_id"
+              },
+              "membership_rule": {
+                "const": "one_primary_cohort_per_user"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "cohort_id",
+                    "name",
+                    "population_users",
+                    "activated_users",
+                    "activation_rate",
+                    "first_activation_step",
+                    "seed_users"
+                  ],
+                  "properties": {
+                    "cohort_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "population_users": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "activated_users": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "seed_users": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "activation_rate": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "first_activation_step": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 100
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "JobState": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "progress",
+          "request",
+          "metadata",
+          "summary",
+          "outputs",
+          "error"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "progress": {
+            "type": "object",
+            "required": [
+              "completed_steps",
+              "total_steps"
+            ],
+            "properties": {
+              "completed_steps": {
+                "type": "integer"
+              },
+              "total_steps": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
+          "request": {
+            "$ref": "#/components/schemas/SimulationRequest"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Summary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outputs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

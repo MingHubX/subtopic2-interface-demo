@@ -1,0 +1,690 @@
+{
+  "cohorts": {
+    "deduplication_key": "user_id",
+    "items": [
+      {
+        "activated_users": 2,
+        "activation_rate": 0.16666666666666666,
+        "cohort_id": "culture",
+        "first_activation_step": 8,
+        "name": "文化兴趣圈层",
+        "population_users": 12,
+        "seed_users": 0
+      },
+      {
+        "activated_users": 7,
+        "activation_rate": 0.5833333333333334,
+        "cohort_id": "residents",
+        "first_activation_step": 0,
+        "name": "社区居民圈层",
+        "population_users": 12,
+        "seed_users": 1
+      },
+      {
+        "activated_users": 10,
+        "activation_rate": 0.8333333333333334,
+        "cohort_id": "students",
+        "first_activation_step": 4,
+        "name": "学生圈层",
+        "population_users": 12,
+        "seed_users": 0
+      }
+    ],
+    "membership_rule": "one_primary_cohort_per_user",
+    "population_scope": "imported_users"
+  },
+  "graph": {
+    "edges": [
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u01",
+        "step": 1,
+        "target": "u03"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.48,
+        "source": "u03",
+        "step": 2,
+        "target": "u04"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u03",
+        "step": 2,
+        "target": "u05"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.48,
+        "source": "u05",
+        "step": 3,
+        "target": "u06"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u05",
+        "step": 3,
+        "target": "u07"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u07",
+        "step": 4,
+        "target": "u09"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.3,
+        "source": "u06",
+        "step": 4,
+        "target": "u15"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.48,
+        "source": "u15",
+        "step": 5,
+        "target": "u16"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u15",
+        "step": 5,
+        "target": "u17"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u16",
+        "step": 6,
+        "target": "u18"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u17",
+        "step": 6,
+        "target": "u19"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u18",
+        "step": 7,
+        "target": "u20"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.34,
+        "source": "u19",
+        "step": 7,
+        "target": "u21"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.26,
+        "source": "u18",
+        "step": 7,
+        "target": "u22"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.26,
+        "source": "u19",
+        "step": 7,
+        "target": "u23"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.26,
+        "source": "u22",
+        "step": 8,
+        "target": "u14"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.3,
+        "source": "u20",
+        "step": 8,
+        "target": "u33"
+      },
+      {
+        "kind": "simulated_activation",
+        "probability": 0.48,
+        "source": "u33",
+        "step": 9,
+        "target": "u34"
+      }
+    ],
+    "graph_type": "simulated_activation_forest",
+    "nodes": [
+      {
+        "activated": true,
+        "activated_at_step": 0,
+        "cohort_id": "residents",
+        "depth": 0,
+        "id": "u01",
+        "label": "模拟用户01",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "residents",
+        "depth": null,
+        "id": "u02",
+        "label": "模拟用户02",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 1,
+        "cohort_id": "residents",
+        "depth": 1,
+        "id": "u03",
+        "label": "模拟用户03",
+        "parent_user_id": "u01",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 2,
+        "cohort_id": "residents",
+        "depth": 2,
+        "id": "u04",
+        "label": "模拟用户04",
+        "parent_user_id": "u03",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 2,
+        "cohort_id": "residents",
+        "depth": 2,
+        "id": "u05",
+        "label": "模拟用户05",
+        "parent_user_id": "u03",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 3,
+        "cohort_id": "residents",
+        "depth": 3,
+        "id": "u06",
+        "label": "模拟用户06",
+        "parent_user_id": "u05",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 3,
+        "cohort_id": "residents",
+        "depth": 3,
+        "id": "u07",
+        "label": "模拟用户07",
+        "parent_user_id": "u05",
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "residents",
+        "depth": null,
+        "id": "u08",
+        "label": "模拟用户08",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 4,
+        "cohort_id": "residents",
+        "depth": 4,
+        "id": "u09",
+        "label": "模拟用户09",
+        "parent_user_id": "u07",
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "residents",
+        "depth": null,
+        "id": "u10",
+        "label": "模拟用户10",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "residents",
+        "depth": null,
+        "id": "u11",
+        "label": "模拟用户11",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "residents",
+        "depth": null,
+        "id": "u12",
+        "label": "模拟用户12",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "students",
+        "depth": null,
+        "id": "u13",
+        "label": "模拟用户13",
+        "parent_user_id": null,
+        "role": "opinion_leader"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 8,
+        "cohort_id": "students",
+        "depth": 8,
+        "id": "u14",
+        "label": "模拟用户14",
+        "parent_user_id": "u22",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 4,
+        "cohort_id": "students",
+        "depth": 4,
+        "id": "u15",
+        "label": "模拟用户15",
+        "parent_user_id": "u06",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 5,
+        "cohort_id": "students",
+        "depth": 5,
+        "id": "u16",
+        "label": "模拟用户16",
+        "parent_user_id": "u15",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 5,
+        "cohort_id": "students",
+        "depth": 5,
+        "id": "u17",
+        "label": "模拟用户17",
+        "parent_user_id": "u15",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 6,
+        "cohort_id": "students",
+        "depth": 6,
+        "id": "u18",
+        "label": "模拟用户18",
+        "parent_user_id": "u16",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 6,
+        "cohort_id": "students",
+        "depth": 6,
+        "id": "u19",
+        "label": "模拟用户19",
+        "parent_user_id": "u17",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 7,
+        "cohort_id": "students",
+        "depth": 7,
+        "id": "u20",
+        "label": "模拟用户20",
+        "parent_user_id": "u18",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 7,
+        "cohort_id": "students",
+        "depth": 7,
+        "id": "u21",
+        "label": "模拟用户21",
+        "parent_user_id": "u19",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 7,
+        "cohort_id": "students",
+        "depth": 7,
+        "id": "u22",
+        "label": "模拟用户22",
+        "parent_user_id": "u18",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 7,
+        "cohort_id": "students",
+        "depth": 7,
+        "id": "u23",
+        "label": "模拟用户23",
+        "parent_user_id": "u19",
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "students",
+        "depth": null,
+        "id": "u24",
+        "label": "模拟用户24",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u25",
+        "label": "模拟用户25",
+        "parent_user_id": null,
+        "role": "media"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u26",
+        "label": "模拟用户26",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u27",
+        "label": "模拟用户27",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u28",
+        "label": "模拟用户28",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u29",
+        "label": "模拟用户29",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u30",
+        "label": "模拟用户30",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u31",
+        "label": "模拟用户31",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u32",
+        "label": "模拟用户32",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 8,
+        "cohort_id": "culture",
+        "depth": 8,
+        "id": "u33",
+        "label": "模拟用户33",
+        "parent_user_id": "u20",
+        "role": "audience"
+      },
+      {
+        "activated": true,
+        "activated_at_step": 9,
+        "cohort_id": "culture",
+        "depth": 9,
+        "id": "u34",
+        "label": "模拟用户34",
+        "parent_user_id": "u33",
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u35",
+        "label": "模拟用户35",
+        "parent_user_id": null,
+        "role": "audience"
+      },
+      {
+        "activated": false,
+        "activated_at_step": null,
+        "cohort_id": "culture",
+        "depth": null,
+        "id": "u36",
+        "label": "模拟用户36",
+        "parent_user_id": null,
+        "role": "audience"
+      }
+    ]
+  },
+  "job_id": "3e6916d2ed6f466599fdc032895cf453",
+  "metadata": {
+    "behavior_rules_applied": false,
+    "content_effect_modeled": false,
+    "content_id": "content-001",
+    "content_modality": "text",
+    "data_kind": "synthetic",
+    "data_provenance_description": "所有新闻、用户、圈层、关系及概率均为人工构造的演示数据，不来自真实平台，不对应真实云南新闻事件。",
+    "data_version": "2026-10-29-demo-v1",
+    "dataset_content_hash": "99848c3e1fa79456d2f4448cb96c52607cb936a939bfbe6e0c62e398b9d88380",
+    "dataset_id": "synthetic-public-service-v1",
+    "dataset_sha256": "99848c3e1fa79456d2f4448cb96c52607cb936a939bfbe6e0c62e398b9d88380",
+    "engine": "ic_demo",
+    "engine_version": "ic-demo-1.0",
+    "event_id": "event-library-demo",
+    "limitations": [
+      "本结果为简化独立级联仿真，当前未调用 NDlib、OASIS 或大模型。",
+      "节点激活表示模型中的采纳或参与状态，不等于真实曝光、阅读、播放、点赞、转发或态度认同。",
+      "内容、模态、事实锚点、角色和画像作为输入元数据保留，不直接改变本模型的激活概率。",
+      "关系方向表示 source_user_id 可影响 target_user_id；概率由输入指定，尚未经真实平台数据校准。",
+      "传播图仅记录本次模拟的成功激活父边，不是现实中的因果传播链；父边取决于固定遍历顺序。",
+      "每步为抽象仿真轮次，不对应真实分钟或小时；传播停止后，曲线以零新增补齐到请求步数。",
+      "圈层激活率分母仅为导入数据中的该圈层人数；空圈层的比例为 null。",
+      "固定数据、参数、随机种子和引擎版本可复现结果，不代表真实传播预测能力。"
+    ],
+    "platform_id": "single-platform-demo",
+    "profile_effect_modeled": false,
+    "publisher_ids": [
+      "u01"
+    ],
+    "random_seed": 20261029,
+    "requested_steps": 12,
+    "result_kind": "simulation",
+    "scenario_name": "方案A 从普通账号发布",
+    "schema_version": "1.0",
+    "time_unit": "step"
+  },
+  "request": {
+    "content_id": "content-001",
+    "dataset_id": "synthetic-public-service-v1",
+    "engine": "ic_demo",
+    "publisher_ids": [
+      "u01"
+    ],
+    "random_seed": 20261029,
+    "scenario_name": "方案A 从普通账号发布",
+    "steps": 12
+  },
+  "summary": {
+    "activation_rate": 0.5277777777777778,
+    "cross_cohort_transmissions": 2,
+    "extinct_step": 10,
+    "finished_reason": "extinct",
+    "initial_publishers": 1,
+    "max_depth": 9,
+    "newly_activated_users": 18,
+    "peak_step": 7,
+    "population_users": 36,
+    "real_exposure_users": null,
+    "requested_steps": 12,
+    "steps_completed": 12,
+    "total_activated_users": 19,
+    "views": null
+  },
+  "timeseries": {
+    "items": [
+      {
+        "activation_rate": 0.027777777777777776,
+        "active_spreaders": 1,
+        "cumulative_activated_users": 1,
+        "new_activated_users": 1,
+        "step": 0
+      },
+      {
+        "activation_rate": 0.05555555555555555,
+        "active_spreaders": 1,
+        "cumulative_activated_users": 2,
+        "new_activated_users": 1,
+        "step": 1
+      },
+      {
+        "activation_rate": 0.1111111111111111,
+        "active_spreaders": 2,
+        "cumulative_activated_users": 4,
+        "new_activated_users": 2,
+        "step": 2
+      },
+      {
+        "activation_rate": 0.16666666666666666,
+        "active_spreaders": 2,
+        "cumulative_activated_users": 6,
+        "new_activated_users": 2,
+        "step": 3
+      },
+      {
+        "activation_rate": 0.2222222222222222,
+        "active_spreaders": 2,
+        "cumulative_activated_users": 8,
+        "new_activated_users": 2,
+        "step": 4
+      },
+      {
+        "activation_rate": 0.2777777777777778,
+        "active_spreaders": 2,
+        "cumulative_activated_users": 10,
+        "new_activated_users": 2,
+        "step": 5
+      },
+      {
+        "activation_rate": 0.3333333333333333,
+        "active_spreaders": 2,
+        "cumulative_activated_users": 12,
+        "new_activated_users": 2,
+        "step": 6
+      },
+      {
+        "activation_rate": 0.4444444444444444,
+        "active_spreaders": 4,
+        "cumulative_activated_users": 16,
+        "new_activated_users": 4,
+        "step": 7
+      },
+      {
+        "activation_rate": 0.5,
+        "active_spreaders": 2,
+        "cumulative_activated_users": 18,
+        "new_activated_users": 2,
+        "step": 8
+      },
+      {
+        "activation_rate": 0.5277777777777778,
+        "active_spreaders": 1,
+        "cumulative_activated_users": 19,
+        "new_activated_users": 1,
+        "step": 9
+      },
+      {
+        "activation_rate": 0.5277777777777778,
+        "active_spreaders": 0,
+        "cumulative_activated_users": 19,
+        "new_activated_users": 0,
+        "step": 10
+      },
+      {
+        "activation_rate": 0.5277777777777778,
+        "active_spreaders": 0,
+        "cumulative_activated_users": 19,
+        "new_activated_users": 0,
+        "step": 11
+      },
+      {
+        "activation_rate": 0.5277777777777778,
+        "active_spreaders": 0,
+        "cumulative_activated_users": 19,
+        "new_activated_users": 0,
+        "step": 12
+      }
+    ],
+    "step_zero_includes_publishers": true,
+    "time_unit": "step"
+  }
+}

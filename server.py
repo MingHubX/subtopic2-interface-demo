@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""Local, dependency-free Task 1 -> Task 2 -> Task 3 demonstration service."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+import re
+import signal
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+from contracts import ValidationError, validate_dataset, validate_simulation
+from model import run_simulation
+
+ROOT = Path(__file__).resolve().parent
+APP_ID = 'subtopic2-interface-demo'
+ROOT_ID = hashlib.sha256(str(ROOT).encode()).hexdigest()[:16]
+MAX_BODY_BYTES = 4 * 1024 * 1024
+ID_PATTERN = re.compile(r'^[A-Za-z0-9_-]{1,80}$')
+JOB_PATTERN = re.compile(r'^[0-9a-f]{32}$')
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False, indent=2).encode('utf-8')
+
+
+def content_hash(value):
+    canonical = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix='.' + path.name + '.', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(encode(value))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def read_json(path):
+    with path.open(encoding='utf-8') as stream:
+        return json.load(stream)
+
+
+class APIError(Exception):
+    def __init__(self, http_status, code, message, **details):
+        self.status, self.code, self.message, self.details = http_status, code, message, details
+        super().__init__(message)
+
+
+class Store:
+    def __init__(self, runtime):
+        self.runtime = runtime
+        self.lock = threading.RLock()
+        self.jobs = {}
+        self.executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='simulation')
+        (runtime / 'datasets').mkdir(parents=True, exist_ok=True)
+        (runtime / 'jobs').mkdir(parents=True, exist_ok=True)
+        for path in (runtime / 'jobs').glob('*/state.json'):
+            try:
+                state = read_json(path)
+                job_id = state['job_id']
+                if not JOB_PATTERN.fullmatch(job_id):
+                    continue
+                if state['status'] in ('queued', 'running'):
+                    state.update(status='failed', finished_at=now(), error={
+                        'code': 'service_restarted',
+                        'message': '上次运行因服务停止而中断，请重新提交；已完成任务仍可读取。',
+                    })
+                    write_json(path, state)
+                self.jobs[job_id] = state
+            except (OSError, ValueError, KeyError):
+                logging.exception('Cannot recover job state: %s', path)
+
+    def dataset_path(self, dataset_id):
+        if not isinstance(dataset_id, str) or not ID_PATTERN.fullmatch(dataset_id):
+            raise APIError(422, 'invalid_dataset_id', '数据集编号格式不正确。', field='dataset_id')
+        return self.runtime / 'datasets' / (dataset_id + '.json')
+
+    def import_dataset(self, payload):
+        dataset = validate_dataset(payload)
+        path = self.dataset_path(dataset['dataset_id'])
+        with self.lock:
+            if path.exists() and content_hash(read_json(path)) != content_hash(dataset):
+                raise APIError(409, 'dataset_conflict', '该数据集编号已用于不同内容，请修改 dataset_id 后重新导入。', field='dataset_id')
+            write_json(path, dataset)
+        return {
+            'dataset_id': dataset['dataset_id'], 'data_version': dataset['data_version'],
+            'data_kind': dataset['provenance']['kind'], 'content_hash': content_hash(dataset),
+            'stats': {key: len(dataset[key]) for key in ('users', 'relations', 'contents', 'cohorts')},
+            'warnings': [
+                '首版只模拟节点激活；内容、模态、画像和角色暂不参与概率计算。',
+                '圈层比例的分母是本次导入的用户，不代表现实平台全部人群。',
+            ],
+        }
+
+    def dataset(self, dataset_id):
+        path = self.dataset_path(dataset_id)
+        with self.lock:
+            if not path.exists():
+                raise APIError(404, 'dataset_not_found', '找不到该数据集，请先导入课题一数据。')
+            return read_json(path)
+
+    def submit(self, payload):
+        if not isinstance(payload, dict):
+            raise APIError(422, 'invalid_request', '请求必须是 JSON 对象。')
+        dataset = self.dataset(payload.get('dataset_id'))
+        request = validate_simulation(payload, dataset)
+        job_id = uuid.uuid4().hex
+        with self.lock:
+            active = sum(j['status'] in ('queued', 'running') for j in self.jobs.values())
+            if active >= 8:
+                raise APIError(429, 'queue_full', '当前演示队列已满，请稍后重试。')
+            folder = self.runtime / 'jobs' / job_id
+            folder.mkdir(parents=True)
+            metadata = {
+                'engine': request['engine'], 'dataset_id': dataset['dataset_id'],
+                'data_version': dataset['data_version'], 'data_kind': dataset['provenance']['kind'],
+                'dataset_content_hash': content_hash(dataset), 'time_unit': 'step',
+                'content_effect_modeled': False,
+            }
+            state = {
+                'job_id': job_id, 'status': 'queued', 'created_at': now(),
+                'started_at': None, 'finished_at': None,
+                'progress': {'completed_steps': 0, 'total_steps': request['steps']},
+                'request': request, 'metadata': metadata, 'summary': None, 'error': None,
+            }
+            write_json(folder / 'dataset.json', dataset)
+            write_json(folder / 'request.json', request)
+            write_json(folder / 'state.json', state)
+            self.jobs[job_id] = state
+            self.executor.submit(self._run, job_id, dataset, request)
+        return {'job_id': job_id, 'status': 'queued', 'status_url': '/api/v1/simulations/' + job_id}
+
+    def _update(self, job_id, **changes):
+        with self.lock:
+            self.jobs[job_id].update(changes)
+            write_json(self.runtime / 'jobs' / job_id / 'state.json', self.jobs[job_id])
+
+    def _run(self, job_id, dataset, request):
+        try:
+            self._update(job_id, status='running', started_at=now())
+
+            def progress(step, total):
+                self._update(job_id, progress={'completed_steps': step, 'total_steps': total})
+
+            result = run_simulation(dataset, request, progress)
+            result['job_id'] = job_id
+            result['request'] = request
+            result['metadata']['dataset_content_hash'] = content_hash(dataset)
+            result['metadata']['schema_version'] = '1.0'
+            write_json(self.runtime / 'jobs' / job_id / 'result.json', result)
+            self._update(job_id, status='completed', finished_at=now(), metadata=result['metadata'],
+                         summary=result['summary'], progress={
+                             'completed_steps': request['steps'], 'total_steps': request['steps'],
+                         })
+        except Exception:
+            logging.exception('Simulation failed: %s', job_id)
+            self._update(job_id, status='failed', finished_at=now(), error={
+                'code': 'simulation_failed', 'message': '仿真运行失败，详细原因已记录在本地服务日志中。',
+            })
+
+    def state(self, job_id):
+        with self.lock:
+            if not JOB_PATTERN.fullmatch(job_id) or job_id not in self.jobs:
+                raise APIError(404, 'job_not_found', '找不到该任务。')
+            state = json.loads(json.dumps(self.jobs[job_id]))
+        prefix = '/api/v1/simulations/' + job_id
+        state['outputs'] = {name: prefix + '/' + name for name in ('timeseries', 'graph', 'cohorts', 'bundle')}
+        return state
+
+    def result(self, job_id):
+        state = self.state(job_id)
+        if state['status'] != 'completed':
+            raise APIError(409, 'result_not_ready', '任务尚未完成，当前没有可读取的完整结果。',
+                           job_id=job_id, status=state['status'], task_error=state['error'])
+        with self.lock:
+            return read_json(self.runtime / 'jobs' / job_id / 'result.json')
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = 'Task2Demo/1.0'
+
+    def log_message(self, fmt, *args):
+        logging.info('%s %s', self.address_string(), fmt % args)
+
+    def _headers(self, status, content_type, length, attachment=None):
+        self.send_response(status)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(length))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        if attachment:
+            self.send_header('Content-Disposition', 'attachment; filename="' + attachment + '"')
+        origin = self.headers.get('Origin')
+        if origin:
+            parsed = urlsplit(origin)
+            if parsed.scheme in ('http', 'https') and parsed.hostname in ('127.0.0.1', 'localhost', '::1'):
+                self.send_header('Access-Control-Allow-Origin', origin)
+                self.send_header('Vary', 'Origin')
+        self.end_headers()
+
+    def _json(self, status, value, attachment=None):
+        data = encode(value)
+        self._headers(status, 'application/json; charset=utf-8', len(data), attachment)
+        self.wfile.write(data)
+
+    def _body(self):
+        if self.headers.get('Transfer-Encoding'):
+            raise APIError(400, 'invalid_body', '请使用带 Content-Length 的 JSON 请求。')
+        if self.headers.get_content_type() != 'application/json':
+            raise APIError(415, 'unsupported_media_type', '请使用 application/json。')
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+        except ValueError:
+            raise APIError(400, 'invalid_length', '请求长度不正确。')
+        if length <= 0:
+            raise APIError(400, 'empty_body', '请求体不能为空。')
+        if length > MAX_BODY_BYTES:
+            raise APIError(413, 'body_too_large', '演示版单次输入最大为 4 MB。')
+        raw = self.rfile.read(length)
+        if len(raw) != length:
+            raise APIError(400, 'invalid_body', '请求体不完整。')
+        try:
+            def reject_constant(value):
+                raise ValueError('Non-finite JSON number: ' + value)
+            return json.loads(raw.decode('utf-8-sig'), parse_constant=reject_constant)
+        except (UnicodeDecodeError, ValueError, RecursionError):
+            raise APIError(400, 'invalid_json', 'JSON 格式不正确，请检查引号、逗号和数值。')
+
+    def _dispatch(self, method):
+        path = urlsplit(self.path).path.rstrip('/') or '/'
+        store = self.server.store
+        if method == 'GET' and path == '/api/v1/health':
+            return self._json(200, {
+                'app_id': APP_ID, 'root_id': ROOT_ID, 'pid': os.getpid(),
+                'boot_id': self.server.boot_id, 'status': 'ok', 'engine': 'ic_demo',
+            })
+        if method == 'GET' and path == '/api/v1/example-dataset':
+            return self._json(200, read_json(ROOT / 'data' / 'sample_dataset.json'))
+        if method == 'GET' and path == '/api/v1/openapi.json':
+            return self._json(200, read_json(ROOT / 'docs' / 'openapi.json'))
+        if method == 'GET' and path == '/api/v1/input-schema':
+            return self._json(200, read_json(ROOT / 'docs' / 'input.schema.json'))
+        if method == 'POST' and path == '/api/v1/datasets':
+            return self._json(201, store.import_dataset(self._body()))
+        if method == 'POST' and path == '/api/v1/simulations':
+            return self._json(202, store.submit(self._body()))
+        match = re.fullmatch(r'/api/v1/datasets/([^/]+)', path)
+        if method == 'GET' and match:
+            return self._json(200, store.dataset(match.group(1)))
+        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|bundle))?', path)
+        if method == 'GET' and match:
+            job_id, resource = match.groups()
+            if resource is None:
+                return self._json(200, store.state(job_id))
+            result = store.result(job_id)
+            if resource == 'bundle':
+                return self._json(200, result, 'simulation-' + job_id + '.json')
+            return self._json(200, {'job_id': job_id, **result[resource], 'metadata': result['metadata']})
+        if method == 'GET' and path in ('/', '/index.html', '/style.css', '/app.js'):
+            name = 'index.html' if path == '/' else path[1:]
+            target = ROOT / 'web' / name
+            if not target.is_file():
+                raise APIError(404, 'not_found', '找不到该页面。')
+            data = target.read_bytes()
+            kind = {'html': 'text/html', 'css': 'text/css', 'js': 'text/javascript'}[name.split('.')[-1]]
+            self._headers(200, kind + '; charset=utf-8', len(data))
+            return self.wfile.write(data)
+        if method == 'GET' and path == '/favicon.ico':
+            self._headers(204, 'image/x-icon', 0)
+            return
+        raise APIError(404, 'not_found', '找不到该接口或页面。')
+
+    def _safe(self, method):
+        try:
+            self._dispatch(method)
+        except ValidationError as exc:
+            self._json(422, {'error': {'code': 'validation_error', 'message': exc.message, 'field': exc.field}})
+        except APIError as exc:
+            self._json(exc.status, {'error': {'code': exc.code, 'message': exc.message, **exc.details}})
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception:
+            logging.exception('Request failed: %s %s', method, self.path)
+            try:
+                self._json(500, {'error': {'code': 'internal_error', 'message': '服务处理失败，请检查本地日志。'}})
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+    def do_GET(self):
+        self._safe('GET')
+
+    def do_POST(self):
+        self._safe('POST')
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        origin = self.headers.get('Origin', '')
+        parsed = urlsplit(origin)
+        if parsed.hostname in ('127.0.0.1', 'localhost', '::1') and parsed.scheme in ('http', 'https'):
+            self.send_header('Access-Control-Allow-Origin', origin)
+            self.send_header('Vary', 'Origin')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
+
+def main():
+    parser = argparse.ArgumentParser(description='课题二输入输出接口演示服务')
+    parser.add_argument('--host', default='127.0.0.1', choices=['127.0.0.1'])
+    parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--runtime', type=Path, default=ROOT / 'runtime')
+    args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error('port must be in 0..65535')
+    runtime = args.runtime.resolve()
+    runtime.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+    store = Store(runtime)
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    server.daemon_threads = True
+    server.store = store
+    server.boot_id = uuid.uuid4().hex
+    port = server.server_address[1]
+    descriptor = {
+        'app_id': APP_ID, 'root_id': ROOT_ID, 'pid': os.getpid(), 'host': args.host,
+        'port': port, 'boot_id': server.boot_id, 'url': f'http://{args.host}:{port}', 'started_at': now(),
+    }
+    write_json(runtime / 'server.json', descriptor)
+
+    def stop(_signum, _frame):
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    print('课题二接口演示已启动：' + descriptor['url'], flush=True)
+    try:
+        server.serve_forever(poll_interval=0.2)
+    finally:
+        server.server_close()
+        store.executor.shutdown(wait=True)
+        try:
+            state = read_json(runtime / 'server.json')
+            if state.get('boot_id') == server.boot_id:
+                (runtime / 'server.json').unlink()
+        except (OSError, ValueError):
+            pass
+
+
+if __name__ == '__main__':
+    main()

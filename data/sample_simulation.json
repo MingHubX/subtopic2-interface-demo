@@ -1,0 +1,9 @@
+{
+  "dataset_id": "synthetic-public-service-v1",
+  "content_id": "content-001",
+  "publisher_ids": ["u01"],
+  "steps": 12,
+  "random_seed": 20261029,
+  "engine": "ic_demo",
+  "scenario_name": "方案A 从普通账号发布"
+}
