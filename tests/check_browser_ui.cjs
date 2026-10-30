@@ -1,0 +1,91 @@
+/* Real Chromium acceptance against the local demo; no external network. */
+const {chromium}=require('playwright');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const ROOT=path.resolve(__dirname,'..');
+const OUT=path.join(ROOT,'output/playwright');
+const BASE=process.env.DEMO_TEST_URL||'http://127.0.0.1:8765';
+const checks=[];
+async function record(name,fn){const details=await fn();checks.push({name,status:'pass',...details});console.log('PASS '+name);}
+async function overflow(page,label){
+ const d=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
+ assert.ok(d.document<=d.viewport+1,`${label}: page overflow ${JSON.stringify(d)}`);return d;
+}
+async function waitDone(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:20000});}
+async function importFile(page,name,data){await page.locator('#fileInput').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await page.locator('#runBtn').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
+(async()=>{
+ await fs.mkdir(OUT,{recursive:true});
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ const context=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor:1});
+ const page=await context.newPage();const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ try{
+  await page.goto(BASE);await page.locator('#exampleBtn').waitFor();
+  await record('initial state disables simulation',async()=>{assert.ok(await page.locator('#runBtn').isDisabled());return {}});
+  await record('empty-state responsive layout',async()=>{const sizes=[];for(const width of [320,360,390,760,768,1024,1440,1920]){await page.setViewportSize({width,height:1000});sizes.push(await overflow(page,'empty '+width));}return {sizes}});
+  await page.setViewportSize({width:1440,height:1000});
+  await page.locator('#exampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
+  await record('multi-publisher UI and exact output consistency',async()=>{
+   await page.locator('#publisherList input[value="u13"]').check();
+   const responsePromise=page.waitForResponse(r=>r.url().endsWith('/api/v1/simulations')&&r.request().method()==='POST');
+   await page.locator('#runBtn').click();const response=await responsePromise;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.deepEqual(request.publisher_ids,['u01','u13']);
+   await waitDone(page);const id=await page.locator('#jobId').textContent();const resultResponse=await context.request.get(BASE+'/api/v1/simulations/'+id+'/bundle');assert.equal(resultResponse.status(),200);const bundle=await resultResponse.json();
+   assert.equal(Number((await page.locator('#kpiTotal').innerText()).replaceAll(',','')),bundle.summary.total_activated_users);
+   assert.equal(Number(await page.locator('#kpiNew').innerText()),bundle.summary.newly_activated_users);
+   assert.equal(Number(await page.locator('#kpiDepth').innerText()),bundle.summary.max_depth);
+   assert.equal(bundle.summary.initial_publishers,2);assert.equal(bundle.metadata.result_kind,'simulation');assert.equal(bundle.summary.real_exposure_users,null);
+   assert.equal(await page.locator('#cohortRows tr').count(),bundle.cohorts.items.length);
+   for(let i=0;i<bundle.cohorts.items.length;i++){const cells=await page.locator('#cohortRows tr').nth(i).locator('td').allTextContents();assert.equal(Number(cells[1]),bundle.cohorts.items[i].population_users);assert.equal(Number(cells[2]),bundle.cohorts.items[i].activated_users);}
+   return {job_id:id,publisher_ids:request.publisher_ids,total_activated:bundle.summary.total_activated_users};
+  });
+  await page.locator('#apiSection summary').click();await page.locator('[data-api="graph"]').click();
+  await page.waitForFunction(()=>document.querySelector('#jsonTitle').textContent.includes('/graph'));
+  await record('completed results and expanded API responsive layout',async()=>{const sizes=[];for(const width of [320,360,390,760,768,1024,1440,1920]){await page.setViewportSize({width,height:1000});await page.waitForTimeout(180);sizes.push(await overflow(page,'results '+width));}return {sizes}});
+  await record('200 percent content scale and reflow',async()=>{
+   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>{document.documentElement.style.zoom='2'});await page.waitForTimeout(700);const scaled=await overflow(page,'CSS zoom 200%');
+   await page.screenshot({path:path.join(OUT,'zoom-200.png'),fullPage:true});
+   await page.evaluate(()=>{document.documentElement.style.zoom=''});
+   await page.setViewportSize({width:720,height:1000});const reflow=await overflow(page,'1440px / 200% equivalent 720 CSS px');
+   return {scaled,reflow,method:'CSS zoom 200% plus 720 CSS px reflow; browser-native zoom setting was not changed'};
+  });
+  await record('keyboard node details and publisher search',async()=>{
+   await page.locator('.graph-node').first().focus();await page.keyboard.press('Enter');assert.ok((await page.locator('#graphDetail').innerText()).includes('激活'));
+   await page.locator('#publisherSearch').fill('u36');assert.equal(await page.locator('#publisherList input').count(),1);assert.ok((await page.locator('#publisherCount').innerText()).includes('已选 2'));
+   await page.locator('#publisherSearch').press('Enter');assert.ok((await page.locator('#runStatus').innerText()).includes('完成'));
+   await page.locator('#publisherSearch').fill('');return {};
+  });
+  // Chromium needs a completed paint after repeated resizes/zoom before a
+  // full-page capture; otherwise screenshot composition can retain old layers.
+  await page.setViewportSize({width:1440,height:1000});await page.waitForTimeout(700);await page.screenshot({path:path.join(OUT,'desktop.png'),fullPage:true});
+  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(700);await page.screenshot({path:path.join(OUT,'mobile-390.png'),fullPage:true});
+  await record('edited and invalid input cannot run stale data',async()=>{
+   await page.locator('#inputDetails summary').click();const previous=await page.locator('#datasetEditor').inputValue();await page.locator('#datasetEditor').fill(previous+' ');assert.ok(await page.locator('#runBtn').isDisabled());
+   await page.locator('#datasetEditor').fill('{ broken json');await page.locator('#applyInput').click();await page.locator('#alert').waitFor({state:'visible'});assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#datasetInfo').isHidden());
+   await page.locator('#exampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);return {};
+  });
+  const sample=JSON.parse(await fs.readFile(path.join(ROOT,'data/sample_dataset.json'),'utf8'));
+  await record('500-user wide graph, long text and empty cohort',async()=>{
+   const data=structuredClone(sample);data.dataset_id='browser-wide-'+Date.now();data.event.title='长标题'.repeat(90);data.provenance.description='x'.repeat(1900);data.contents[0].title='长内容标题'.repeat(50);
+   data.cohorts=[{cohort_id:'one',name:'长圈层名称'.repeat(35)},{cohort_id:'empty',name:'空圈层'}];
+   data.users=Array.from({length:500},(_,i)=>({user_id:'user'+String(i).padStart(3,'0'),display_name:'长用户名'.repeat(35),cohort_id:'one',role:'audience'}));
+   data.relations=data.users.slice(1).map(u=>({source_user_id:'user000',target_user_id:u.user_id,activation_probability:1}));
+   await importFile(page,'wide.json',data);assert.equal(await page.locator('#publisherList input').count(),500);await page.locator('#stepsInput').fill('100');await page.locator('#runBtn').click();await waitDone(page);assert.equal(await page.locator('#kpiTotal').innerText(),'500');assert.equal(await page.locator('#cohortRows tr').filter({hasText:'空圈层'}).locator('.rate').innerText(),'—');
+   const sizes=[];for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:1000});await page.waitForTimeout(180);sizes.push(await overflow(page,'wide 500 '+width));}
+   const graph=await page.locator('#graphPlot').evaluate(e=>({height:e.clientHeight,scrollHeight:e.scrollHeight,width:e.clientWidth,scrollWidth:e.scrollWidth}));assert.ok(graph.height<=430);assert.ok(graph.scrollHeight>graph.height);await page.screenshot({path:path.join(OUT,'large-500.png'),fullPage:true});return {sizes,graph};
+  });
+  await record('100-level deep graph stays within scroll container',async()=>{
+   const data=structuredClone(sample);data.dataset_id='browser-deep-'+Date.now();data.users=Array.from({length:101},(_,i)=>({user_id:'d'+String(i).padStart(3,'0'),display_name:'深度节点'+i,cohort_id:data.cohorts[0].cohort_id,role:'audience'}));data.relations=data.users.slice(1).map((u,i)=>({source_user_id:data.users[i].user_id,target_user_id:u.user_id,activation_probability:1}));
+   await importFile(page,'deep.json',data);await page.locator('#stepsInput').fill('100');await page.locator('#runBtn').click();await waitDone(page);assert.equal(await page.locator('#kpiDepth').innerText(),'100');await page.setViewportSize({width:320,height:1000});await page.waitForTimeout(180);const layout=await overflow(page,'deep 100');const graph=await page.locator('#graphPlot').evaluate(e=>({width:e.clientWidth,scrollWidth:e.scrollWidth,height:e.clientHeight}));assert.ok(graph.scrollWidth>graph.width);return {layout,graph};
+  });
+  await record('service capabilities and Unicode HTTP handling',async()=>{
+   const r=await context.request.get(BASE+'/api/v1/capabilities');assert.equal(r.status(),200);const caps=await r.json();assert.equal(caps.stage,'interface_demo');assert.equal(caps.modeled_features.multi_publisher,true);assert.equal(caps.modeled_features.content_effect,false);
+   const bad=await context.request.post(BASE+'/api/v1/datasets',{headers:{'Content-Type':'application/json'},data:'{"bad\\ud800key":"value"}'});assert.equal(bad.status(),400);const valid=await context.request.get(BASE+'/api/v1/health');assert.equal(valid.status(),200);return {};
+  });
+  assert.deepEqual(errors,[],'browser console/page errors');
+  const report={date:'2026-10-30',browser:'Google Chrome / Playwright',base_url:BASE,checks,console_errors:errors};await fs.writeFile(path.join(OUT,'ui_acceptance.json'),JSON.stringify(report,null,2));
+  console.log(JSON.stringify({checks:checks.length,status:'pass',report:path.join(OUT,'ui_acceptance.json')}));
+ }catch(e){await page.screenshot({path:path.join(OUT,'failure.png'),fullPage:true}).catch(()=>{});await fs.writeFile(path.join(OUT,'ui_failure.json'),JSON.stringify({checks,errors,error:e.stack},null,2));throw e;}
+ finally{await context.close();await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

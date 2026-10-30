@@ -23,3 +23,5 @@ jobs:
         run: python -m unittest discover -s tests -p test_model.py -v
       - name: Check result storage
         run: python -m unittest discover -s tests -p test_storage.py -v
+      - name: Check capabilities and input-output semantics
+        run: python -m unittest discover -s tests -p test_io_review.py -v

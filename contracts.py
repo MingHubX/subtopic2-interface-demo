@@ -37,6 +37,10 @@ def _object(value, field, required=(), optional=()):
 def _text(value, field, maximum=200, empty=False):
     if not isinstance(value, str):
         raise ValidationError(field, "应为字符串")
+    try:
+        value.encode('utf-8')
+    except UnicodeEncodeError:
+        raise ValidationError(field, "包含无效的 Unicode 字符")
     if not empty and not value.strip():
         raise ValidationError(field, "不能为空")
     if len(value) > maximum:

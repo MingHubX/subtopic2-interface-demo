@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 
 from contracts import ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
+from capabilities import service_capabilities
 
 ROOT = Path(__file__).resolve().parent
 APP_ID = 'subtopic2-interface-demo'
@@ -247,7 +248,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             def reject_constant(value):
                 raise ValueError('Non-finite JSON number: ' + value)
-            return json.loads(raw.decode('utf-8-sig'), parse_constant=reject_constant)
+            value = json.loads(raw.decode('utf-8-sig'), parse_constant=reject_constant)
+            # Escaped lone surrogates are legal to parse in Python, but cannot
+            # be saved as UTF-8, including when they occur in unknown keys.
+            json.dumps(value, ensure_ascii=False).encode('utf-8')
+            return value
         except (UnicodeDecodeError, ValueError, RecursionError):
             raise APIError(400, 'invalid_json', 'JSON 格式不正确，请检查引号、逗号和数值。')
 
@@ -261,6 +266,8 @@ class Handler(BaseHTTPRequestHandler):
             })
         if method == 'GET' and path == '/api/v1/example-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_dataset.json'))
+        if method == 'GET' and path == '/api/v1/capabilities':
+            return self._json(200, service_capabilities())
         if method == 'GET' and path == '/api/v1/openapi.json':
             return self._json(200, read_json(ROOT / 'docs' / 'openapi.json'))
         if method == 'GET' and path == '/api/v1/input-schema':

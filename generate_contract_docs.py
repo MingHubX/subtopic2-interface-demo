@@ -1,6 +1,7 @@
 """Generate the machine-readable, versioned input and API contracts."""
 import json
 from pathlib import Path
+from capabilities import service_capabilities
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / 'docs'
@@ -134,13 +135,39 @@ def resource_schema(name):
 
 
 dataset_schema = {k: v for k, v in schema.items() if k != '$schema'}
+import_receipt = obj({
+    'dataset_id': IDENTIFIER, 'data_version': text(80),
+    'data_kind': {'enum': ['synthetic', 'observed', 'mixed']},
+    'content_hash': {'type': 'string', 'pattern': '^[0-9a-f]{64}$'},
+    'stats': obj({k: {'type': 'integer', 'minimum': 0} for k in ('users', 'relations', 'contents', 'cohorts')},
+                 ['users', 'relations', 'contents', 'cohorts']),
+    'warnings': array({'type': 'string'}, 0, 30),
+}, ['dataset_id', 'data_version', 'data_kind', 'content_hash', 'stats', 'warnings'])
+capabilities_schema = {
+    'type': 'object',
+    'required': ['schema_version', 'stage', 'engine', 'engine_version', 'result_kind',
+                 'scope', 'inputs', 'outputs', 'modeled_features', 'limitations'],
+    'properties': {
+        'schema_version': {'const': '1.0'}, 'stage': {'const': 'interface_demo'},
+        'engine': {'const': 'ic_demo'}, 'engine_version': text(80), 'result_kind': {'const': 'simulation'},
+        'scope': {'type': 'object'}, 'inputs': {'type': 'object'}, 'outputs': {'type': 'object'},
+        'modeled_features': {'type': 'object', 'additionalProperties': {'type': 'boolean'}},
+        'limitations': array({'type': 'string'}, 1, 30),
+    },
+    'additionalProperties': False,
+    'example': service_capabilities(),
+}
 spec = {
     'openapi': '3.1.0',
     'info': {'title': '课题二输入输出接口 Demo', 'version': '1.0.0',
              'description': '课题一标准JSON输入，课题三候选方案与结果接口。仅有ic_demo简化模型；节点激活不等于曝光或播放。'},
     'servers': [{'url': 'http://127.0.0.1:8765', 'description': '默认本机地址；若端口占用，以启动器实际显示地址为准。'}],
     'paths': {
-        '/api/v1/datasets': {'post': endpoint('课题一输入', '导入标准数据集', '201', input_name='Dataset')},
+        '/api/v1/health': {'get': endpoint('服务信息', '读取本机服务身份与健康状态')},
+        '/api/v1/capabilities': {'get': endpoint('服务信息', '调用前读取模型能力、限制与指标口径', output=ref('Capabilities'))},
+        '/api/v1/input-schema': {'get': endpoint('服务信息', '读取课题一输入的JSON Schema')},
+        '/api/v1/openapi.json': {'get': endpoint('服务信息', '读取本接口说明')},
+        '/api/v1/datasets': {'post': endpoint('课题一输入', '导入标准数据集', '201', output=ref('ImportReceipt'), input_name='Dataset')},
         '/api/v1/datasets/{dataset_id}': {'get': {
             **endpoint('课题一输入', '读取已导入数据集', output=ref('Dataset')),
             'parameters': [{'in': 'path', 'name': 'dataset_id', 'required': True, 'schema': IDENTIFIER}],
@@ -158,6 +185,7 @@ spec = {
     },
     'components': {'schemas': {
         'Dataset': dataset_schema, 'SimulationRequest': simulation, 'Error': error, 'Metadata': metadata, 'Summary': summary,
+        'ImportReceipt': import_receipt, 'Capabilities': capabilities_schema,
         'TimeseriesResponse': resource_schema('Timeseries'), 'GraphResponse': resource_schema('Graph'), 'CohortsResponse': resource_schema('Cohorts'),
         'Bundle': {'type': 'object', 'required': ['job_id', 'request', 'metadata', 'summary', 'timeseries', 'graph', 'cohorts'],
                    'properties': {'job_id': {'type': 'string'}, 'request': ref('SimulationRequest'), 'metadata': ref('Metadata'),

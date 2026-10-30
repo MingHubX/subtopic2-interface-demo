@@ -18,6 +18,7 @@ data/local/
 Thumbs.db
 .idea/
 .vscode/
+node_modules/
 ~$*
 *.swp
 *.swo
