@@ -151,6 +151,12 @@
             "minLength": 0,
             "maxLength": 20000
           },
+          "stance": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1,
+            "description": "对统一话题命题的内容立场；态度引擎所选内容必须提供。"
+          },
           "metadata": {
             "type": "object",
             "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
@@ -246,6 +252,12 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "opinion": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1,
+            "description": "用户初始态度；态度引擎要求每个用户提供，缺失不补零。"
+          },
           "profile": {
             "type": "object",
             "description": "保留画像，当前不参与概率计算。"
@@ -309,5 +321,5 @@
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "课题一输入课题二的数据结构 v1.0",
-  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。"
+  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。opinion和stance为兼容扩展，使用ic_deffuant_demo时每个用户和所选内容必须提供。"
 }

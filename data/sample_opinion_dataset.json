@@ -1,0 +1,1062 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "synthetic-public-service-opinion-v1",
+  "data_version": "2026-10-30-opinion-demo-v1",
+  "provenance": {
+    "kind": "synthetic",
+    "description": "新闻、用户、关系、接触概率、初始态度与内容立场均为人工构造的合成演示参数；不来自真实平台，不代表实际人群观点。",
+    "source": "本地合成演示"
+  },
+  "platform": {
+    "platform_id": "single-platform-demo",
+    "name": "单平台演示环境"
+  },
+  "event": {
+    "event_id": "event-library-demo",
+    "title": "虚构讨论 是否支持公共图书馆延时开放",
+    "fact_anchor": "仅为虚构软件演示。统一态度命题为“支持公共图书馆延时开放”，-1强烈反对、0中立、+1强烈支持；不对应现实政策或真实用户。"
+  },
+  "contents": [
+    {
+      "content_id": "content-001",
+      "modality": "text",
+      "title": "虚构示例 图书馆晚间开放服务通知",
+      "text": "【仅为虚构演示】支持演示市公共图书馆延长晚间开放时间。stance=0.8是人工设定的数值，不是从文字自动识别得到。",
+      "stance": 0.8
+    }
+  ],
+  "cohorts": [
+    {
+      "cohort_id": "residents",
+      "name": "社区居民圈层"
+    },
+    {
+      "cohort_id": "students",
+      "name": "学生圈层"
+    },
+    {
+      "cohort_id": "culture",
+      "name": "文化兴趣圈层"
+    }
+  ],
+  "users": [
+    {
+      "user_id": "u01",
+      "display_name": "模拟用户01",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.2
+    },
+    {
+      "user_id": "u02",
+      "display_name": "模拟用户02",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.4
+    },
+    {
+      "user_id": "u03",
+      "display_name": "模拟用户03",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.6
+    },
+    {
+      "user_id": "u04",
+      "display_name": "模拟用户04",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.8
+    },
+    {
+      "user_id": "u05",
+      "display_name": "模拟用户05",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.6
+    },
+    {
+      "user_id": "u06",
+      "display_name": "模拟用户06",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.0
+    },
+    {
+      "user_id": "u07",
+      "display_name": "模拟用户07",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.2
+    },
+    {
+      "user_id": "u08",
+      "display_name": "模拟用户08",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.8
+    },
+    {
+      "user_id": "u09",
+      "display_name": "模拟用户09",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.3
+    },
+    {
+      "user_id": "u10",
+      "display_name": "模拟用户10",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.4
+    },
+    {
+      "user_id": "u11",
+      "display_name": "模拟用户11",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.5
+    },
+    {
+      "user_id": "u12",
+      "display_name": "模拟用户12",
+      "cohort_id": "residents",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.1
+    },
+    {
+      "user_id": "u13",
+      "display_name": "模拟用户13",
+      "cohort_id": "students",
+      "role": "opinion_leader",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.2
+    },
+    {
+      "user_id": "u14",
+      "display_name": "模拟用户14",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.4
+    },
+    {
+      "user_id": "u15",
+      "display_name": "模拟用户15",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.6
+    },
+    {
+      "user_id": "u16",
+      "display_name": "模拟用户16",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.8
+    },
+    {
+      "user_id": "u17",
+      "display_name": "模拟用户17",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.6
+    },
+    {
+      "user_id": "u18",
+      "display_name": "模拟用户18",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.0
+    },
+    {
+      "user_id": "u19",
+      "display_name": "模拟用户19",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.2
+    },
+    {
+      "user_id": "u20",
+      "display_name": "模拟用户20",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.8
+    },
+    {
+      "user_id": "u21",
+      "display_name": "模拟用户21",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.3
+    },
+    {
+      "user_id": "u22",
+      "display_name": "模拟用户22",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.4
+    },
+    {
+      "user_id": "u23",
+      "display_name": "模拟用户23",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.5
+    },
+    {
+      "user_id": "u24",
+      "display_name": "模拟用户24",
+      "cohort_id": "students",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.1
+    },
+    {
+      "user_id": "u25",
+      "display_name": "模拟用户25",
+      "cohort_id": "culture",
+      "role": "media",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.2
+    },
+    {
+      "user_id": "u26",
+      "display_name": "模拟用户26",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.4
+    },
+    {
+      "user_id": "u27",
+      "display_name": "模拟用户27",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.6
+    },
+    {
+      "user_id": "u28",
+      "display_name": "模拟用户28",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.8
+    },
+    {
+      "user_id": "u29",
+      "display_name": "模拟用户29",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.6
+    },
+    {
+      "user_id": "u30",
+      "display_name": "模拟用户30",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.0
+    },
+    {
+      "user_id": "u31",
+      "display_name": "模拟用户31",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.2
+    },
+    {
+      "user_id": "u32",
+      "display_name": "模拟用户32",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.8
+    },
+    {
+      "user_id": "u33",
+      "display_name": "模拟用户33",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.3
+    },
+    {
+      "user_id": "u34",
+      "display_name": "模拟用户34",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.4
+    },
+    {
+      "user_id": "u35",
+      "display_name": "模拟用户35",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": 0.5
+    },
+    {
+      "user_id": "u36",
+      "display_name": "模拟用户36",
+      "cohort_id": "culture",
+      "role": "audience",
+      "profile": {
+        "description": "合成画像，仅供输入格式和接口联调；当前不参与概率计算。"
+      },
+      "opinion": -0.1
+    }
+  ],
+  "relations": [
+    {
+      "source_user_id": "u01",
+      "target_user_id": "u02",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u01",
+      "target_user_id": "u03",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u01",
+      "target_user_id": "u05",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u02",
+      "target_user_id": "u03",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u02",
+      "target_user_id": "u04",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u02",
+      "target_user_id": "u06",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u03",
+      "target_user_id": "u04",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u03",
+      "target_user_id": "u05",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u03",
+      "target_user_id": "u07",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u04",
+      "target_user_id": "u05",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u04",
+      "target_user_id": "u06",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u04",
+      "target_user_id": "u08",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u05",
+      "target_user_id": "u06",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u05",
+      "target_user_id": "u07",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u05",
+      "target_user_id": "u09",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u06",
+      "target_user_id": "u07",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u06",
+      "target_user_id": "u08",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u06",
+      "target_user_id": "u10",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u06",
+      "target_user_id": "u15",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u07",
+      "target_user_id": "u08",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u07",
+      "target_user_id": "u09",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u07",
+      "target_user_id": "u11",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u08",
+      "target_user_id": "u09",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u08",
+      "target_user_id": "u10",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u08",
+      "target_user_id": "u12",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u09",
+      "target_user_id": "u01",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u09",
+      "target_user_id": "u10",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u09",
+      "target_user_id": "u11",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u10",
+      "target_user_id": "u02",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u10",
+      "target_user_id": "u11",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u10",
+      "target_user_id": "u12",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u11",
+      "target_user_id": "u01",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u11",
+      "target_user_id": "u03",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u11",
+      "target_user_id": "u12",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u11",
+      "target_user_id": "u26",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u12",
+      "target_user_id": "u01",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u12",
+      "target_user_id": "u02",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u12",
+      "target_user_id": "u04",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u01",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u03",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u05",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u07",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u09",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u11",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u14",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u15",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u17",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u19",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u21",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u23",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u25",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u27",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u29",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u31",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u33",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u13",
+      "target_user_id": "u35",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u14",
+      "target_user_id": "u15",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u14",
+      "target_user_id": "u16",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u14",
+      "target_user_id": "u18",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u15",
+      "target_user_id": "u16",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u15",
+      "target_user_id": "u17",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u15",
+      "target_user_id": "u19",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u16",
+      "target_user_id": "u17",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u16",
+      "target_user_id": "u18",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u16",
+      "target_user_id": "u20",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u17",
+      "target_user_id": "u18",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u17",
+      "target_user_id": "u19",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u17",
+      "target_user_id": "u21",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u18",
+      "target_user_id": "u19",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u18",
+      "target_user_id": "u20",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u18",
+      "target_user_id": "u22",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u19",
+      "target_user_id": "u20",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u19",
+      "target_user_id": "u21",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u19",
+      "target_user_id": "u23",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u20",
+      "target_user_id": "u21",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u20",
+      "target_user_id": "u22",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u20",
+      "target_user_id": "u24",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u20",
+      "target_user_id": "u33",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u21",
+      "target_user_id": "u13",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u21",
+      "target_user_id": "u22",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u21",
+      "target_user_id": "u23",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u22",
+      "target_user_id": "u14",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u22",
+      "target_user_id": "u23",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u22",
+      "target_user_id": "u24",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u23",
+      "target_user_id": "u13",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u23",
+      "target_user_id": "u15",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u23",
+      "target_user_id": "u24",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u24",
+      "target_user_id": "u13",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u24",
+      "target_user_id": "u14",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u24",
+      "target_user_id": "u16",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u25",
+      "target_user_id": "u26",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u25",
+      "target_user_id": "u27",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u25",
+      "target_user_id": "u29",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u26",
+      "target_user_id": "u27",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u26",
+      "target_user_id": "u28",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u26",
+      "target_user_id": "u30",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u27",
+      "target_user_id": "u28",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u27",
+      "target_user_id": "u29",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u27",
+      "target_user_id": "u31",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u28",
+      "target_user_id": "u29",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u28",
+      "target_user_id": "u30",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u28",
+      "target_user_id": "u32",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u29",
+      "target_user_id": "u07",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u29",
+      "target_user_id": "u30",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u29",
+      "target_user_id": "u31",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u29",
+      "target_user_id": "u33",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u30",
+      "target_user_id": "u31",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u30",
+      "target_user_id": "u32",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u30",
+      "target_user_id": "u34",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u31",
+      "target_user_id": "u32",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u31",
+      "target_user_id": "u33",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u31",
+      "target_user_id": "u35",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u32",
+      "target_user_id": "u33",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u32",
+      "target_user_id": "u34",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u32",
+      "target_user_id": "u36",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u33",
+      "target_user_id": "u25",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u33",
+      "target_user_id": "u34",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u33",
+      "target_user_id": "u35",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u34",
+      "target_user_id": "u17",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u34",
+      "target_user_id": "u26",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u34",
+      "target_user_id": "u35",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u34",
+      "target_user_id": "u36",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u35",
+      "target_user_id": "u25",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u35",
+      "target_user_id": "u27",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u35",
+      "target_user_id": "u36",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u36",
+      "target_user_id": "u25",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u36",
+      "target_user_id": "u26",
+      "activation_probability": 0.85
+    },
+    {
+      "source_user_id": "u36",
+      "target_user_id": "u28",
+      "activation_probability": 0.85
+    }
+  ],
+  "behavior_rules": {
+    "description": "本对象用于预留课题一行为规则输入；当前 ic_demo 不执行其中的规则。"
+  },
+  "metadata": {
+    "suggested_publishers": [
+      {
+        "user_id": "u01",
+        "description": "方案A 普通账号"
+      },
+      {
+        "user_id": "u13",
+        "description": "方案B 跨圈层连接较多的账号"
+      }
+    ],
+    "relation_direction": "源用户可影响目标用户，不是未经转换的关注边。"
+  }
+}

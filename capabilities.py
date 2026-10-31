@@ -1,7 +1,7 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
-from contracts import ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION
-from model import ENGINE_VERSION
+from contracts import ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION
+from model import ENGINE_VERSION, OPINION_ENGINE_VERSION
 
 
 def service_capabilities():
@@ -11,6 +11,21 @@ def service_capabilities():
         'stage': 'interface_demo',
         'engine': ENGINE,
         'engine_version': ENGINE_VERSION,
+        'available_engines': [
+            {
+                'engine': ENGINE, 'engine_version': ENGINE_VERSION,
+                'required_inputs': ['users', 'relations', 'publisher_ids'],
+                'modeled_features': {'opinion_dynamics': False, 'numeric_content_stance': False,
+                                     'endorse_criticize_actions': False, 'text_semantics': False},
+            },
+            {
+                'engine': OPINION_ENGINE, 'engine_version': OPINION_ENGINE_VERSION,
+                'required_inputs': ['users[].opinion', 'contents[selected].stance',
+                                    'relations', 'publisher_ids'],
+                'modeled_features': {'opinion_dynamics': True, 'numeric_content_stance': True,
+                                     'endorse_criticize_actions': True, 'text_semantics': False},
+            },
+        ],
         'result_kind': 'simulation',
         'scope': {
             'platforms_per_dataset': 1, 'events_per_dataset': 1,
@@ -18,6 +33,7 @@ def service_capabilities():
             'max_steps': MAX_STEPS, 'max_request_bytes': 4 * 1024 * 1024,
             'time_unit': 'step', 'population_scope': 'imported_users',
             'membership_rule': 'one_primary_cohort_per_user',
+            'opinion_range': [-1, 1], 'confidence_threshold_range': [0, 2],
         },
         'inputs': {
             'propagation': ['users.user_id', 'relations.source_user_id',
@@ -33,11 +49,13 @@ def service_capabilities():
             'timeseries': '第0至请求轮次的新增与累计模拟激活；step不对应真实时钟。',
             'graph': '全部导入节点及本次模拟的成功激活父边，不是现实因果链。',
             'cohorts': '按唯一主圈层统计；分母为导入人数，空圈层比例为null。',
+            'opinions': '仅 ic_deffuant_demo 提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。',
             'unavailable_metrics': ['real_exposure_users', 'views'],
             'unavailable_value': None,
         },
         'modeled_features': {
             'multi_publisher': True, 'content_effect': False,
+            'opinion_dynamics_available': True,
             'modality_effect': False, 'heterogeneous_agent_behavior': False,
             'platform_recommendation': False, 'cross_platform': False,
             'fact_consistency_check': False, 'key_node_identification': False,
@@ -48,5 +66,7 @@ def service_capabilities():
             '仅完成输入、简化传播计算与结果接口的工程闭环，不代表课题二全部要求已满足。',
             '节点激活不等于真实曝光、阅读、播放、转发或态度认同；来源标签不会改变结果类型。',
             '当前未集成NDlib、OASIS或大模型；参数和结果尚未经过真实数据校准与独立回测。',
+            '顶层 engine 和 modeled_features 描述默认基础 IC；各引擎的额外能力见 available_engines。',
+            '态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。',
         ],
     }

@@ -9,6 +9,7 @@ import json
 import random
 
 from contracts import validate_dataset, validate_simulation
+from opinion_model import ENGINE_VERSION as OPINION_ENGINE_VERSION, run_opinion_simulation
 
 ENGINE_VERSION = "ic-demo-1.0"
 
@@ -16,6 +17,8 @@ ENGINE_VERSION = "ic-demo-1.0"
 def run_simulation(dataset, request, progress_callback=None):
     dataset = validate_dataset(dataset)
     request = validate_simulation(request, dataset)
+    if request["engine"] == "ic_deffuant_demo":
+        return run_opinion_simulation(dataset, request, progress_callback)
     users = {x["user_id"]: x for x in dataset["users"]}
     ordered = sorted(users)
     adjacency = {uid: [] for uid in ordered}

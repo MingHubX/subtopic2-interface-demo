@@ -96,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
 
         print("4/4 获取课题三需要的数据接口结果……")
         results = {name: api(args.base_url, f"{status_path}/{name}") for name in ("timeseries", "graph", "cohorts", "bundle")}
+        if 'opinions' in status.get('outputs', {}):
+            results['opinions'] = api(args.base_url, f"{status_path}/opinions")
         output_dir = args.output.expanduser().resolve() / job_id
         output_dir.mkdir(parents=True, exist_ok=False)
         save_json(output_dir / "import_response.json", imported)
@@ -106,7 +108,9 @@ def main(argv: list[str] | None = None) -> int:
         summary = results["bundle"]["summary"]
         print(f"完成：模拟激活 {summary['total_activated_users']} / {summary['population_users']} 个节点。")
         print(f"结果目录：{output_dir}")
-        print("说明：这是简化 IC 仿真，激活数不等于真实曝光或播放量；内容文本与模态不直接改变激活概率。")
+        if 'opinions' in results:
+            print(f"态度变化：{summary['opinion_changed_users']} 人；平均态度 {summary['initial_mean_opinion']:.3f} → {summary['final_mean_opinion']:.3f}。")
+        print("说明：这是机制仿真，激活数不等于真实曝光或播放量；文字语义与模态未参与计算。")
         return 0
     except (RuntimeError, KeyError, ValueError, OSError) as exc:
         print(f"运行失败：{exc}", file=sys.stderr)

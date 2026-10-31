@@ -5,6 +5,13 @@ import re
 
 SCHEMA_VERSION = "1.0"
 ENGINE = "ic_demo"
+OPINION_ENGINE = "ic_deffuant_demo"
+OPINION_DEFAULTS = {
+    "confidence_threshold": 0.5,
+    "convergence_rate": 0.25,
+    "endorse_probability": 0.6,
+    "criticize_probability": 0.2,
+}
 MAX_USERS = 500
 MAX_RELATIONS = 10000
 MAX_STEPS = 100
@@ -78,6 +85,14 @@ def _probability(value, field):
     return float(value)
 
 
+def _bounded_number(value, field, minimum, maximum):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValidationError(field, f"应为 {minimum} 至 {maximum} 之间的数值，不能使用布尔值")
+    if not minimum <= value <= maximum or not math.isfinite(value):
+        raise ValidationError(field, f"须为 {minimum} 至 {maximum} 之间的有限数值")
+    return float(value)
+
+
 def _metadata(value, field, depth=0):
     """复制有限深度的纯 JSON 元数据，拒绝非有限数字及非 JSON 对象。"""
     if depth > 5:
@@ -143,7 +158,7 @@ def validate_dataset(payload):
     content_ids = set()
     for i, p in enumerate(_list(payload["contents"], "dataset.contents", 1, 30)):
         f = f"dataset.contents[{i}]"
-        _object(p, f, ("content_id", "modality", "title", "text"), ("metadata",))
+        _object(p, f, ("content_id", "modality", "title", "text"), ("stance", "metadata"))
         cid = _id(p["content_id"], f + ".content_id")
         if cid in content_ids:
             raise ValidationError(f + ".content_id", "内容编号重复")
@@ -151,6 +166,8 @@ def validate_dataset(payload):
         if p["modality"] not in ("text", "image_text", "short_video"):
             raise ValidationError(f + ".modality", "须为 text、image_text 或 short_video")
         item = {"content_id": cid, "modality": p["modality"], "title": _text(p["title"], f + ".title", 300), "text": _text(p["text"], f + ".text", 20000, empty=p["modality"] != "text")}
+        if "stance" in p:
+            item["stance"] = _bounded_number(p["stance"], f + ".stance", -1, 1)
         _optional_metadata(p, item, f)
         out["contents"].append(item)
 
@@ -171,7 +188,7 @@ def validate_dataset(payload):
     user_ids = set()
     for i, p in enumerate(_list(payload["users"], "dataset.users", 1, MAX_USERS)):
         f = f"dataset.users[{i}]"
-        _object(p, f, ("user_id", "display_name", "cohort_id", "role"), ("profile", "metadata"))
+        _object(p, f, ("user_id", "display_name", "cohort_id", "role"), ("opinion", "profile", "metadata"))
         uid = _id(p["user_id"], f + ".user_id")
         if uid in user_ids:
             raise ValidationError(f + ".user_id", "用户编号重复")
@@ -181,6 +198,8 @@ def validate_dataset(payload):
             raise ValidationError(f + ".cohort_id", "引用的圈层不存在")
         role = _id(p["role"], f + ".role")
         item = {"user_id": uid, "display_name": _text(p["display_name"], f + ".display_name"), "cohort_id": cid, "role": role}
+        if "opinion" in p:
+            item["opinion"] = _bounded_number(p["opinion"], f + ".opinion", -1, 1)
         _optional_metadata(p, item, f, ("profile", "metadata"))
         out["users"].append(item)
 
@@ -205,7 +224,7 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
@@ -223,9 +242,24 @@ def validate_simulation(payload, dataset):
             raise ValidationError(f"simulation.publisher_ids[{i}]", "发布用户重复")
         seen.add(uid)
     engine = payload.get("engine", ENGINE)
-    if engine != ENGINE:
-        raise ValidationError("simulation.engine", "当前仅实现 ic_demo；NDlib 和 OASIS 尚未接入")
-    return {
+    if engine not in (ENGINE, OPINION_ENGINE):
+        raise ValidationError("simulation.engine", "当前支持 ic_demo 和 ic_deffuant_demo；NDlib 和 OASIS 尚未接入")
+    opinion_parameters = None
+    if engine == OPINION_ENGINE:
+        for i, user in enumerate(dataset["users"]):
+            if "opinion" not in user:
+                raise ValidationError(f"dataset.users[{i}].opinion", "态度模式要求每个用户提供明确的初始态度，范围为 -1 至 1")
+        content = next(x for x in dataset["contents"] if x["content_id"] == cid)
+        if "stance" not in content:
+            raise ValidationError("simulation.content_id", "态度模式要求所选内容提供 stance（-1 至 1），请修改数据集后重新导入")
+        parameters = _object(payload.get("opinion_parameters", {}), "simulation.opinion_parameters", optional=tuple(OPINION_DEFAULTS))
+        opinion_parameters = {
+            name: _bounded_number(parameters.get(name, default), f"simulation.opinion_parameters.{name}", 0, 2 if name == "confidence_threshold" else 1)
+            for name, default in OPINION_DEFAULTS.items()
+        }
+    elif "opinion_parameters" in payload:
+        raise ValidationError("simulation.opinion_parameters", "仅 ic_deffuant_demo 支持态度参数；请切换引擎或移除此字段")
+    result = {
         "dataset_id": did,
         "content_id": cid,
         "publisher_ids": sorted(seen),
@@ -234,3 +268,6 @@ def validate_simulation(payload, dataset):
         "engine": engine,
         "scenario_name": _text(payload.get("scenario_name", "演示发布方案"), "simulation.scenario_name", 200),
     }
+    if opinion_parameters is not None:
+        result["opinion_parameters"] = opinion_parameters
+    return result

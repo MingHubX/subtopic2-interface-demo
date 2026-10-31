@@ -25,3 +25,5 @@ jobs:
         run: python -m unittest discover -s tests -p test_storage.py -v
       - name: Check capabilities and input-output semantics
         run: python -m unittest discover -s tests -p test_io_review.py -v
+      - name: Check opinion diffusion and service persistence
+        run: python -m unittest discover -s tests -p 'test_opinion*.py' -v

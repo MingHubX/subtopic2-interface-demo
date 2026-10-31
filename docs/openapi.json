@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "1.0.0",
-    "description": "课题一标准JSON输入，课题三候选方案与结果接口。仅有ic_demo简化模型；节点激活不等于曝光或播放。"
+    "version": "1.1.0",
+    "description": "课题一标准JSON输入，课题三候选方案与结果接口。默认ic_demo；可选ic_deffuant_demo进行数值立场相关传播和有界信任更新。节点激活和赞同/反驳行为均为模拟代理，不等于真实曝光或转发。"
   },
   "servers": [
     {
@@ -665,6 +665,96 @@
         }
       }
     },
+    "/api/v1/example-opinion-dataset": {
+      "get": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "取得带初始态度和内容立场的合成样例",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/simulations": {
       "post": {
         "tags": [
@@ -1187,6 +1277,107 @@
         ]
       }
     },
+    "/api/v1/simulations/{job_id}/opinions": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "读取态度轨迹和有界信任更新记录；基础IC返回409 output_not_available",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpinionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/simulations/{job_id}/bundle": {
       "get": {
         "tags": [
@@ -1444,6 +1635,12 @@
                   "minLength": 0,
                   "maxLength": 20000
                 },
+                "stance": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1,
+                  "description": "对统一话题命题的内容立场；态度引擎所选内容必须提供。"
+                },
                 "metadata": {
                   "type": "object",
                   "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
@@ -1539,6 +1736,12 @@
                   "minLength": 1,
                   "maxLength": 80
                 },
+                "opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1,
+                  "description": "用户初始态度；态度引擎要求每个用户提供，缺失不补零。"
+                },
                 "profile": {
                   "type": "object",
                   "description": "保留画像，当前不参与概率计算。"
@@ -1601,7 +1804,7 @@
         },
         "additionalProperties": false,
         "title": "课题一输入课题二的数据结构 v1.0",
-        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。"
+        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。opinion和stance为兼容扩展，使用ic_deffuant_demo时每个用户和所选内容必须提供。"
       },
       "SimulationRequest": {
         "type": "object",
@@ -1650,9 +1853,45 @@
           "engine": {
             "type": "string",
             "enum": [
-              "ic_demo"
+              "ic_demo",
+              "ic_deffuant_demo"
             ],
             "default": "ic_demo"
+          },
+          "opinion_parameters": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "confidence_threshold": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2,
+                "default": 0.5,
+                "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+              },
+              "convergence_rate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.25,
+                "description": "接收者向可接受消息平均立场靠近的比例。"
+              },
+              "endorse_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.6,
+                "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+              },
+              "criticize_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.2,
+                "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+              }
+            },
+            "additionalProperties": false
           },
           "scenario_name": {
             "type": "string",
@@ -1661,7 +1900,31 @@
             "default": "演示发布方案"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "engine": {
+                  "const": "ic_deffuant_demo"
+                }
+              },
+              "required": [
+                "engine"
+              ]
+            },
+            "then": {
+              "description": "服务另检查数据集中每个用户有opinion且所选内容有stance。省略的参数按默认值补齐。"
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "opinion_parameters"
+                ]
+              }
+            }
+          }
+        ]
       },
       "Error": {
         "type": "object",
@@ -1703,7 +1966,10 @@
         ],
         "properties": {
           "engine": {
-            "const": "ic_demo"
+            "enum": [
+              "ic_demo",
+              "ic_deffuant_demo"
+            ]
           },
           "dataset_id": {
             "type": "string",
@@ -1727,7 +1993,54 @@
             "const": "step"
           },
           "content_effect_modeled": {
+            "type": "boolean",
+            "description": "新引擎只计算显式数值立场，不理解正文语义。"
+          },
+          "opinion_effect_modeled": {
+            "type": "boolean"
+          },
+          "text_semantics_modeled": {
             "const": false
+          },
+          "opinion_parameters": {
+            "type": "object",
+            "required": [
+              "confidence_threshold",
+              "convergence_rate",
+              "endorse_probability",
+              "criticize_probability"
+            ],
+            "properties": {
+              "confidence_threshold": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2,
+                "default": 0.5,
+                "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+              },
+              "convergence_rate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.25,
+                "description": "接收者向可接受消息平均立场靠近的比例。"
+              },
+              "endorse_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.6,
+                "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+              },
+              "criticize_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.2,
+                "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+              }
+            },
+            "additionalProperties": false
           },
           "limitations": {
             "type": "array",
@@ -1792,6 +2105,32 @@
           },
           "views": {
             "type": "null"
+          },
+          "opinion_changed_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "simulated_contacts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "endorse_transmissions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "criticize_transmissions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "initial_mean_opinion": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "final_mean_opinion": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
           }
         },
         "additionalProperties": true
@@ -1915,6 +2254,48 @@
               "type": "boolean"
             }
           },
+          "available_engines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "engine",
+                "engine_version",
+                "required_inputs",
+                "modeled_features"
+              ],
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "ic_demo",
+                    "ic_deffuant_demo"
+                  ]
+                },
+                "engine_version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "required_inputs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 0,
+                  "maxItems": 30
+                },
+                "modeled_features": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
           "limitations": {
             "type": "array",
             "items": {
@@ -1930,6 +2311,39 @@
           "stage": "interface_demo",
           "engine": "ic_demo",
           "engine_version": "ic-demo-1.0",
+          "available_engines": [
+            {
+              "engine": "ic_demo",
+              "engine_version": "ic-demo-1.0",
+              "required_inputs": [
+                "users",
+                "relations",
+                "publisher_ids"
+              ],
+              "modeled_features": {
+                "opinion_dynamics": false,
+                "numeric_content_stance": false,
+                "endorse_criticize_actions": false,
+                "text_semantics": false
+              }
+            },
+            {
+              "engine": "ic_deffuant_demo",
+              "engine_version": "ic-deffuant-demo-1.0",
+              "required_inputs": [
+                "users[].opinion",
+                "contents[selected].stance",
+                "relations",
+                "publisher_ids"
+              ],
+              "modeled_features": {
+                "opinion_dynamics": true,
+                "numeric_content_stance": true,
+                "endorse_criticize_actions": true,
+                "text_semantics": false
+              }
+            }
+          ],
           "result_kind": "simulation",
           "scope": {
             "platforms_per_dataset": 1,
@@ -1940,7 +2354,15 @@
             "max_request_bytes": 4194304,
             "time_unit": "step",
             "population_scope": "imported_users",
-            "membership_rule": "one_primary_cohort_per_user"
+            "membership_rule": "one_primary_cohort_per_user",
+            "opinion_range": [
+              -1,
+              1
+            ],
+            "confidence_threshold_range": [
+              0,
+              2
+            ]
           },
           "inputs": {
             "propagation": [
@@ -1971,6 +2393,7 @@
             "timeseries": "第0至请求轮次的新增与累计模拟激活；step不对应真实时钟。",
             "graph": "全部导入节点及本次模拟的成功激活父边，不是现实因果链。",
             "cohorts": "按唯一主圈层统计；分母为导入人数，空圈层比例为null。",
+            "opinions": "仅 ic_deffuant_demo 提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。",
             "unavailable_metrics": [
               "real_exposure_users",
               "views"
@@ -1980,6 +2403,7 @@
           "modeled_features": {
             "multi_publisher": true,
             "content_effect": false,
+            "opinion_dynamics_available": true,
             "modality_effect": false,
             "heterogeneous_agent_behavior": false,
             "platform_recommendation": false,
@@ -1993,9 +2417,270 @@
           "limitations": [
             "仅完成输入、简化传播计算与结果接口的工程闭环，不代表课题二全部要求已满足。",
             "节点激活不等于真实曝光、阅读、播放、转发或态度认同；来源标签不会改变结果类型。",
-            "当前未集成NDlib、OASIS或大模型；参数和结果尚未经过真实数据校准与独立回测。"
+            "当前未集成NDlib、OASIS或大模型；参数和结果尚未经过真实数据校准与独立回测。",
+            "顶层 engine 和 modeled_features 描述默认基础 IC；各引擎的额外能力见 available_engines。",
+            "态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。"
           ]
         }
+      },
+      "OpinionParameters": {
+        "type": "object",
+        "required": [
+          "confidence_threshold",
+          "convergence_rate",
+          "endorse_probability",
+          "criticize_probability"
+        ],
+        "properties": {
+          "confidence_threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2,
+            "default": 0.5,
+            "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+          },
+          "convergence_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.25,
+            "description": "接收者向可接受消息平均立场靠近的比例。"
+          },
+          "endorse_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.6,
+            "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+          },
+          "criticize_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.2,
+            "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Opinions": {
+        "type": "object",
+        "required": [
+          "model",
+          "parameters",
+          "content_stance",
+          "items",
+          "timeseries",
+          "events"
+        ],
+        "properties": {
+          "model": {
+            "const": "deffuant_inspired_one_sided"
+          },
+          "parameters": {
+            "type": "object",
+            "required": [
+              "confidence_threshold",
+              "convergence_rate",
+              "endorse_probability",
+              "criticize_probability"
+            ],
+            "properties": {
+              "confidence_threshold": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2,
+                "default": 0.5,
+                "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+              },
+              "convergence_rate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.25,
+                "description": "接收者向可接受消息平均立场靠近的比例。"
+              },
+              "endorse_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.6,
+                "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+              },
+              "criticize_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.2,
+                "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+              }
+            },
+            "additionalProperties": false
+          },
+          "content_stance": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "user_id",
+                "initial_opinion",
+                "final_opinion",
+                "opinion_change",
+                "contact_count",
+                "update_count"
+              ],
+              "properties": {
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "initial_opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "final_opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "opinion_change": {
+                  "type": "number",
+                  "minimum": -2,
+                  "maximum": 2
+                },
+                "contact_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "update_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "timeseries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "step",
+                "mean_opinion",
+                "mean_absolute_opinion",
+                "changed_users",
+                "contact_count",
+                "updates"
+              ],
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "mean_opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "mean_absolute_opinion": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "changed_users": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "contact_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "updates": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 101
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "target",
+                "step",
+                "opinion_before",
+                "opinion_after",
+                "contact_count",
+                "accepted_message_count",
+                "accepted_mean_stance"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "opinion_before": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "opinion_after": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "contact_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 500
+                },
+                "accepted_message_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "accepted_mean_stance": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 10000
+          }
+        },
+        "additionalProperties": false
       },
       "TimeseriesResponse": {
         "type": "object",
@@ -2129,6 +2814,32 @@
                     "integer",
                     "null"
                   ]
+                },
+                "initial_opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "final_opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "message_stance": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "propagation_action": {
+                  "enum": [
+                    "seed",
+                    "endorse",
+                    "criticize",
+                    null
+                  ]
                 }
               },
               "additionalProperties": false
@@ -2168,6 +2879,27 @@
                   "const": "simulated_activation"
                 },
                 "probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "action": {
+                  "enum": [
+                    "endorse",
+                    "criticize"
+                  ]
+                },
+                "message_stance": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "contact_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "action_probability": {
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
@@ -2261,6 +2993,233 @@
             },
             "minItems": 1,
             "maxItems": 100
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OpinionsResponse": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "metadata",
+          "model",
+          "parameters",
+          "content_stance",
+          "items",
+          "timeseries",
+          "events"
+        ],
+        "properties": {
+          "model": {
+            "const": "deffuant_inspired_one_sided"
+          },
+          "parameters": {
+            "type": "object",
+            "required": [
+              "confidence_threshold",
+              "convergence_rate",
+              "endorse_probability",
+              "criticize_probability"
+            ],
+            "properties": {
+              "confidence_threshold": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2,
+                "default": 0.5,
+                "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+              },
+              "convergence_rate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.25,
+                "description": "接收者向可接受消息平均立场靠近的比例。"
+              },
+              "endorse_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.6,
+                "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+              },
+              "criticize_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.2,
+                "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+              }
+            },
+            "additionalProperties": false
+          },
+          "content_stance": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "user_id",
+                "initial_opinion",
+                "final_opinion",
+                "opinion_change",
+                "contact_count",
+                "update_count"
+              ],
+              "properties": {
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "initial_opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "final_opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "opinion_change": {
+                  "type": "number",
+                  "minimum": -2,
+                  "maximum": 2
+                },
+                "contact_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "update_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "timeseries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "step",
+                "mean_opinion",
+                "mean_absolute_opinion",
+                "changed_users",
+                "contact_count",
+                "updates"
+              ],
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "mean_opinion": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "mean_absolute_opinion": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "changed_users": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "contact_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "updates": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 101
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "target",
+                "step",
+                "opinion_before",
+                "opinion_after",
+                "contact_count",
+                "accepted_message_count",
+                "accepted_mean_stance"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "opinion_before": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "opinion_after": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "contact_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 500
+                },
+                "accepted_message_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "accepted_mean_stance": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 10000
           },
           "job_id": {
             "type": "string"
@@ -2417,6 +3376,32 @@
                         "integer",
                         "null"
                       ]
+                    },
+                    "initial_opinion": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "final_opinion": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "message_stance": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "propagation_action": {
+                      "enum": [
+                        "seed",
+                        "endorse",
+                        "criticize",
+                        null
+                      ]
                     }
                   },
                   "additionalProperties": false
@@ -2456,6 +3441,27 @@
                       "const": "simulated_activation"
                     },
                     "probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "action": {
+                      "enum": [
+                        "endorse",
+                        "criticize"
+                      ]
+                    },
+                    "message_stance": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "contact_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "action_probability": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
@@ -2541,6 +3547,225 @@
                 },
                 "minItems": 1,
                 "maxItems": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "opinions": {
+            "type": "object",
+            "required": [
+              "model",
+              "parameters",
+              "content_stance",
+              "items",
+              "timeseries",
+              "events"
+            ],
+            "properties": {
+              "model": {
+                "const": "deffuant_inspired_one_sided"
+              },
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "confidence_threshold",
+                  "convergence_rate",
+                  "endorse_probability",
+                  "criticize_probability"
+                ],
+                "properties": {
+                  "confidence_threshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 2,
+                    "default": 0.5,
+                    "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+                  },
+                  "convergence_rate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.25,
+                    "description": "接收者向可接受消息平均立场靠近的比例。"
+                  },
+                  "endorse_probability": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.6,
+                    "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+                  },
+                  "criticize_probability": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.2,
+                    "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "content_stance": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "user_id",
+                    "initial_opinion",
+                    "final_opinion",
+                    "opinion_change",
+                    "contact_count",
+                    "update_count"
+                  ],
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "initial_opinion": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "final_opinion": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "opinion_change": {
+                      "type": "number",
+                      "minimum": -2,
+                      "maximum": 2
+                    },
+                    "contact_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "update_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 500
+              },
+              "timeseries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "step",
+                    "mean_opinion",
+                    "mean_absolute_opinion",
+                    "changed_users",
+                    "contact_count",
+                    "updates"
+                  ],
+                  "properties": {
+                    "step": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "mean_opinion": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "mean_absolute_opinion": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "changed_users": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "contact_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10000
+                    },
+                    "updates": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 2,
+                "maxItems": 101
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "target",
+                    "step",
+                    "opinion_before",
+                    "opinion_after",
+                    "contact_count",
+                    "accepted_message_count",
+                    "accepted_mean_stance"
+                  ],
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "step": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "opinion_before": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "opinion_after": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "contact_count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 500
+                    },
+                    "accepted_message_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "accepted_mean_stance": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": -1,
+                      "maximum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 10000
               }
             },
             "additionalProperties": false
