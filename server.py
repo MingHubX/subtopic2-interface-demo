@@ -104,7 +104,7 @@ class Store:
         dataset = validate_dataset(payload)
         path = self.dataset_path(dataset['dataset_id'])
         with self.lock:
-            if path.exists() and content_hash(read_json(path)) != content_hash(dataset):
+            if path.exists() and content_hash(validate_dataset(read_json(path))) != content_hash(dataset):
                 raise APIError(409, 'dataset_conflict', '该数据集编号已用于不同内容，请修改 dataset_id 后重新导入。', field='dataset_id')
             write_json(path, dataset)
         return {
@@ -112,7 +112,7 @@ class Store:
             'data_kind': dataset['provenance']['kind'], 'content_hash': content_hash(dataset),
             'stats': {key: len(dataset[key]) for key in ('users', 'relations', 'contents', 'cohorts')},
             'warnings': [
-                '传播机制由请求的 engine 选择；态度模式只读取显式 opinion 和 stance，正文、模态、画像和角色不会自动改变概率。',
+                '本演示使用数值规则进行仿真，不会自动理解正文、图片、视频、用户画像或角色含义。',
                 '圈层比例的分母是本次导入的用户，不代表现实平台全部人群。',
             ],
         }
@@ -122,7 +122,7 @@ class Store:
         with self.lock:
             if not path.exists():
                 raise APIError(404, 'dataset_not_found', '找不到该数据集，请先导入课题一数据。')
-            return read_json(path)
+            return validate_dataset(read_json(path))
 
     def submit(self, payload):
         if not isinstance(payload, dict):

@@ -1,0 +1,244 @@
+{
+  "generator_version": "structured-opinion-demo-2.0",
+  "generation_seed": 20261031,
+  "data_kind": "synthetic",
+  "empirically_calibrated": false,
+  "dataset_id": "synthetic-yunnan-opinion-v2-20261031",
+  "dataset_sha256": "cd13ed2686024f0f322da8bbd5c00a61ba90adfc29c77c71a16107e67fbc0092",
+  "opinion_axis": {
+    "negative_label": "负面评价",
+    "neutral_label": "中性观望",
+    "positive_label": "正面评价",
+    "description": "对本合成云南旅游案例的总体评价，不代表对所有云南旅游的真实判断"
+  },
+  "assumptions": [
+    "所有账号、内容、用户属性、关系、态度及概率均为合成，不是平台采样或用户调查。",
+    "圈层大小、角色比例、混合态度分布和各项系数是机制演示假设，未据真实平台估计。",
+    "圈层内连接倾向高于跨圈层连接；少量桥接者可连接不同圈层，保留部分互惠关系。",
+    "角色和个体抽样权重使潜在影响出度不均匀；没有拟合或声称满足某个幂律指数。",
+    "每个圈层均包含对合成旅游案例的正面、中性观望和负面评价；圈层标签不决定用户态度。",
+    "活跃度和关系强度在生成阶段影响网络及接触概率；profile本身不新增运行时行为机制。",
+    "概率表示抽象轮次中的单次模拟接触机会，不是实际曝光率、阅读率或转发率。",
+    "没有为传播规模挑选种子或反向调节参数；默认模拟种子与数据生成种子分开保存。",
+    "地区标签仅用于云南背景的合成描述，跨圈层分布且不决定态度或连接权重，不是实际行政人群样本。"
+  ],
+  "contact_probability_formula": "clip(0.04 + 0.35*target_activity + 0.25*relationship_strength + 0.15*source_activity, 0.02, 0.70)",
+  "population": {
+    "users": 240,
+    "cohorts": 6,
+    "contents": 3,
+    "roles": {
+      "audience": 200,
+      "community_organizer": 14,
+      "media": 8,
+      "opinion_leader": 18
+    },
+    "regions": {
+      "丽江市": 26,
+      "云南其他地区": 55,
+      "云南省外": 50,
+      "大理州": 29,
+      "昆明市": 58,
+      "西双版纳州": 22
+    },
+    "opinion_bins": {
+      "negative_below_minus_0_2": 68,
+      "neutral_minus_0_2_to_0_2": 69,
+      "positive_above_0_2": 103
+    },
+    "initial_opinion": {
+      "min": -0.963,
+      "p10": -0.5728,
+      "p25": -0.26575,
+      "median": 0.074,
+      "p75": 0.4645,
+      "p90": 0.625,
+      "max": 0.98,
+      "mean": 0.06938
+    },
+    "activity_level": {
+      "min": 0.0346,
+      "p10": 0.09167,
+      "p25": 0.17897,
+      "median": 0.32795,
+      "p75": 0.49443,
+      "p90": 0.66732,
+      "max": 0.858,
+      "mean": 0.35576
+    },
+    "by_cohort": [
+      {
+        "cohort_id": "local_livelihood",
+        "name": "本地民生关注圈",
+        "users": 64,
+        "opinion_bins": {
+          "negative_below_minus_0_2": 19,
+          "neutral_minus_0_2_to_0_2": 15,
+          "positive_above_0_2": 30
+        }
+      },
+      {
+        "cohort_id": "visitor_discussion",
+        "name": "省外出游讨论圈",
+        "users": 52,
+        "opinion_bins": {
+          "negative_below_minus_0_2": 17,
+          "neutral_minus_0_2_to_0_2": 15,
+          "positive_above_0_2": 20
+        }
+      },
+      {
+        "cohort_id": "tourism_services",
+        "name": "文旅服务从业圈",
+        "users": 44,
+        "opinion_bins": {
+          "negative_below_minus_0_2": 10,
+          "neutral_minus_0_2_to_0_2": 18,
+          "positive_above_0_2": 16
+        }
+      },
+      {
+        "cohort_id": "transport_attention",
+        "name": "交通出行关注圈",
+        "users": 36,
+        "opinion_bins": {
+          "negative_below_minus_0_2": 11,
+          "neutral_minus_0_2_to_0_2": 9,
+          "positive_above_0_2": 16
+        }
+      },
+      {
+        "cohort_id": "culture_sharing",
+        "name": "文化内容传播圈",
+        "users": 28,
+        "opinion_bins": {
+          "negative_below_minus_0_2": 6,
+          "neutral_minus_0_2_to_0_2": 7,
+          "positive_above_0_2": 15
+        }
+      },
+      {
+        "cohort_id": "public_info",
+        "name": "公共资讯交流圈",
+        "users": 16,
+        "opinion_bins": {
+          "negative_below_minus_0_2": 5,
+          "neutral_minus_0_2_to_0_2": 5,
+          "positive_above_0_2": 6
+        }
+      }
+    ]
+  },
+  "network": {
+    "directed_edges": 2280,
+    "self_loops": 0,
+    "duplicate_edges": 0,
+    "directed_density": 0.0397489539748954,
+    "within_cohort_edges": 1449,
+    "cross_cohort_edges": 831,
+    "cross_cohort_fraction": 0.36447368421052634,
+    "reciprocal_directed_edges": 506,
+    "reciprocity_fraction": 0.2219298245614035,
+    "relationship_types": {
+      "broadcast_subscription": 300,
+      "cross_cohort_bridge": 150,
+      "frequent_interaction": 351,
+      "occasional_link": 467,
+      "reciprocal_interaction": 148,
+      "shared_interest": 864
+    },
+    "in_degree": {
+      "min": 2,
+      "p10": 4.0,
+      "p25": 6.0,
+      "median": 9.0,
+      "p75": 12.0,
+      "p90": 16.0,
+      "max": 24,
+      "mean": 9.5
+    },
+    "out_degree": {
+      "min": 0,
+      "p10": 2.0,
+      "p25": 3.0,
+      "median": 6.0,
+      "p75": 11.0,
+      "p90": 19.0,
+      "max": 82,
+      "mean": 9.5
+    },
+    "zero_out_degree_users": 2,
+    "isolated_users": 0,
+    "weak_component_sizes": [
+      240
+    ],
+    "top_out_degree": [
+      {
+        "user_id": "u187",
+        "role": "opinion_leader",
+        "out_degree": 82
+      },
+      {
+        "user_id": "u116",
+        "role": "media",
+        "out_degree": 79
+      },
+      {
+        "user_id": "u053",
+        "role": "media",
+        "out_degree": 68
+      },
+      {
+        "user_id": "u001",
+        "role": "media",
+        "out_degree": 51
+      },
+      {
+        "user_id": "u030",
+        "role": "opinion_leader",
+        "out_degree": 45
+      },
+      {
+        "user_id": "u228",
+        "role": "media",
+        "out_degree": 41
+      },
+      {
+        "user_id": "u095",
+        "role": "opinion_leader",
+        "out_degree": 39
+      },
+      {
+        "user_id": "u090",
+        "role": "media",
+        "out_degree": 37
+      },
+      {
+        "user_id": "u219",
+        "role": "opinion_leader",
+        "out_degree": 37
+      },
+      {
+        "user_id": "u141",
+        "role": "media",
+        "out_degree": 36
+      }
+    ],
+    "default_publisher_out_degree": 51
+  },
+  "contact_probability": {
+    "min": 0.08804,
+    "p10": 0.2294,
+    "p25": 0.287,
+    "median": 0.35279,
+    "p75": 0.42572,
+    "p90": 0.49575,
+    "max": 0.66325,
+    "mean": 0.35686
+  },
+  "limits": {
+    "serialized_dataset_bytes": 848554,
+    "max_request_bytes": 4194304
+  },
+  "interpretation": "这些统计只描述云南背景的合成样例，不是云南行政人群、实际平台或现实社交网络测量值；单次仿真结果与真实传播预测能力无等价关系。"
+}

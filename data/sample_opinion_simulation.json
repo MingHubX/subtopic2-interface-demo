@@ -1,13 +1,13 @@
 {
-  "dataset_id": "synthetic-public-service-opinion-v1",
+  "dataset_id": "synthetic-yunnan-opinion-v2-20261031",
   "content_id": "content-001",
   "publisher_ids": [
-    "u01"
+    "u001"
   ],
   "steps": 12,
   "random_seed": 20261029,
   "engine": "ic_deffuant_demo",
-  "scenario_name": "有界信任态度传播演示",
+  "scenario_name": "云南旅游正负舆论合成演示",
   "opinion_parameters": {
     "confidence_threshold": 0.5,
     "convergence_rate": 0.25,

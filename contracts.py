@@ -106,6 +106,10 @@ def _metadata(value, field, depth=0):
             raise ValidationError(field, "元数据整数须在 64 位有符号整数范围内")
         if not math.isfinite(value):
             raise ValidationError(field, "元数据不能包含 NaN 或 Infinity")
+        # JSON has one numeric type. Browsers serialize 28.0 as 28; retain a
+        # single representation so equivalent imports share one fingerprint.
+        if isinstance(value, float) and value.is_integer() and -(2**63) <= value <= 2**63 - 1:
+            return int(value)
         return value
     if isinstance(value, list):
         _list(value, field, maximum=100)

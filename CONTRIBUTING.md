@@ -12,13 +12,14 @@
 
 ## 提交前检查
 
-在项目根目录运行下面四组离线检查，无需启动服务，也不调用付费接口：
+在项目根目录运行下面五组离线检查，无需启动服务，也不调用付费接口：
 
 ```sh
 python3 -m unittest discover -s tests -p test_model.py -v
 python3 -m unittest discover -s tests -p test_storage.py -v
 python3 -m unittest discover -s tests -p test_io_review.py -v
 python3 -m unittest discover -s tests -p 'test_opinion*.py' -v
+python3 -m unittest discover -s tests -p test_demo_data.py -v
 ```
 
 Windows 环境按实际 Python 安装方式将 `python3` 换为 `python` 或 `py`。这里给出的是操作方法，不代表已经在 Windows 上实测。

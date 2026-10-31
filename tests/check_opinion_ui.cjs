@@ -9,18 +9,38 @@ const checks=[];
 async function record(name,fn){await fn();checks.push({name,status:'pass'});console.log('PASS '+name);}
 async function done(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:20000});}
 async function ready(page){await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
-async function run(page){const pending=page.waitForResponse(r=>r.url().endsWith('/api/v1/simulations')&&r.request().method()==='POST');await page.locator('#runBtn').click();const response=await pending;assert.equal(response.status(),202);await done(page);return response.request().postDataJSON();}
+async function run(page){const pending=page.waitForResponse(r=>r.url().endsWith('/api/v1/simulations')&&r.request().method()==='POST');await page.locator('#runBtn').click();const response=await pending;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.equal(request.engine,'ic_deffuant_demo');assert.ok(request.opinion_parameters);assert.equal(Object.keys(request.opinion_parameters).length,4);await done(page);return request;}
+async function upload(page,data,name){await page.locator('#fileInput').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await page.waitForFunction(id=>document.querySelector('#datasetSource').textContent.includes(id),data.dataset_id,{timeout:15000});}
 (async()=>{
   await fs.mkdir(OUT,{recursive:true});
   const browser=await chromium.launch({channel:'chrome',headless:true});
   const context=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor:1});
-  const page=await context.newPage(),errors=[];
+  const page=await context.newPage(),errors=[],submissions=[];
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/v1/simulations')submissions.push(request.postDataJSON())});
   try{
     await page.goto(BASE);
-    await record('opinion example enables explicit engine and parameters',async()=>{
+    await record('page exposes one attitude model and one primary example action',async()=>{
+      assert.equal(await page.locator('#exampleBtn').count(),0);assert.equal(await page.locator('#engineSelect').count(),0);
+      assert.equal(await page.locator('.load-actions .button.primary').count(),1);
+      assert.equal(await page.locator('#opinionExampleBtn').textContent(),'加载态度传播示例');
+      assert.ok(await page.locator('#opinionSettings').isVisible());assert.ok(await page.locator('#runBtn').isDisabled());
+      assert.equal(await page.locator('a[href="/api/v1/example-dataset"]').count(),0);
+    });
+    await record('opinion example always sends the attitude engine and complete parameters',async()=>{
+      const template=await (await context.request.get(BASE+'/api/v1/example-opinion-dataset')).json();
       await page.locator('#opinionExampleBtn').click();await ready(page);
-      assert.equal(await page.locator('#engineSelect').inputValue(),'ic_deffuant_demo');
+      assert.equal(Number(await page.locator('#statUsers').textContent()),template.users.length);
+      assert.equal(Number(await page.locator('#statCohorts').textContent()),template.cohorts.length);
+      assert.equal(await page.locator('#contentSelect option').count(),template.contents.length);assert.ok(template.contents.length>=3);
+      assert.ok((await page.locator('#sourceBadge').textContent()).includes('合成'));
+      assert.ok((await page.locator('#syntheticPeople').textContent()).includes('媒体账号'));
+      const axis=template.event.metadata.opinion_axis;assert.ok(axis);
+      const labels=await page.locator('#opinionAxisDescription').textContent();
+      [axis.negative_label,axis.neutral_label,axis.positive_label].forEach(label=>assert.ok(labels.includes(label)));
+      const region=template.users.find(user=>typeof user.profile?.region==='string')?.profile.region;
+      assert.ok(region);assert.ok((await page.locator('#syntheticRegions').textContent()).includes(region));
+      assert.ok((await page.locator('#opinionActionsCaption').textContent()).includes('针对所接触消息'));
       assert.ok(await page.locator('#opinionSettings').isVisible());
       const request=await run(page);assert.equal(request.engine,'ic_deffuant_demo');
       assert.equal(request.opinion_parameters.confidence_threshold,.5);
@@ -40,6 +60,17 @@ async function run(page){const pending=page.waitForResponse(r=>r.url().endsWith(
       const download=await downloadPromise;const downloaded=JSON.parse(await fs.readFile(await download.path(),'utf8'));
       assert.deepEqual(downloaded.opinions,result.opinions);
     });
+    await record('content variants keep the same model and update the selected stance',async()=>{
+      const template=await (await context.request.get(BASE+'/api/v1/example-opinion-dataset')).json();
+      const content=template.contents[1];
+      await page.locator('#contentSelect').selectOption(content.content_id);
+      assert.ok(await page.locator('#resultBody').isHidden());
+      const request=await run(page);assert.equal(request.content_id,content.content_id);
+      const id=await page.locator('#jobId').textContent();
+      const result=await (await context.request.get(BASE+'/api/v1/simulations/'+id+'/bundle')).json();
+      assert.equal(result.opinions.content_stance,content.stance);
+      assert.equal(result.metadata.engine,'ic_deffuant_demo');
+    });
     await record('parameter edits invalidate previous results and requests use new values',async()=>{
       await page.locator('#convergenceInput').fill('0.5');
       assert.ok(await page.locator('#resultBody').isHidden());
@@ -47,44 +78,41 @@ async function run(page){const pending=page.waitForResponse(r=>r.url().endsWith(
       assert.ok(await page.locator('#apiOpinions').isDisabled());
       const request=await run(page);assert.equal(request.opinion_parameters.convergence_rate,.5);
     });
-    await record('switching engine clears attitude results and keeps baseline available',async()=>{
-      await page.locator('#engineSelect').selectOption('ic_demo');
-      assert.ok(await page.locator('#opinionSettings').isHidden());
-      assert.ok(await page.locator('#resultBody').isHidden());
-      const request=await run(page);assert.equal(request.engine,'ic_demo');
-      assert.ok(!Object.hasOwn(request,'opinion_parameters'));
-      assert.ok(await page.locator('#opinionResults').isHidden());
-      assert.ok(await page.locator('#apiOpinions').isDisabled());
-      const id=await page.locator('#jobId').textContent();
-      const response=await context.request.get(BASE+'/api/v1/simulations/'+id+'/opinions');
-      assert.equal(response.status(),409);
-      assert.equal((await response.json()).error.code,'output_not_available');
+    await record('missing user opinions or content stance block submission',async()=>{
+      const template=await (await context.request.get(BASE+'/api/v1/example-opinion-dataset')).json();
+      for(const field of ['opinion','stance']){
+        const data=structuredClone(template);data.dataset_id='opinion-missing-'+field+'-'+Date.now();
+        if(field==='opinion')delete data.users[0].opinion;else data.contents.forEach(content=>{delete content.stance});
+        const before=submissions.length;await upload(page,data,'missing-'+field+'.json');
+        assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#apiSubmit').isDisabled());
+        assert.ok((await page.locator('#opinionReadiness').textContent()).includes(field));
+        assert.ok(await page.locator('#resultBody').isHidden());assert.equal(submissions.length,before);
+        const missing=await context.request.post(BASE+'/api/v1/simulations',{data:{dataset_id:data.dataset_id,content_id:data.contents[0].content_id,publisher_ids:[data.users[0].user_id],engine:'ic_deffuant_demo'}});
+        assert.equal(missing.status(),422);assert.ok(!Object.hasOwn(await missing.json(),'job_id'));
+      }
     });
-    await record('missing opinions block the attitude engine before submission',async()=>{
-      await page.locator('#exampleBtn').click();await ready(page);
-      await page.locator('#engineSelect').selectOption('ic_deffuant_demo');
-      assert.ok(await page.locator('#runBtn').isDisabled());
-      assert.ok(await page.locator('#apiSubmit').isDisabled());
-      assert.ok((await page.locator('#opinionReadiness').textContent()).includes('opinion'));
-      await page.locator('#engineSelect').selectOption('ic_demo');await ready(page);
-    });
-    await record('HTTP rejects missing opinions and invalid parameters without returning a job',async()=>{
-      const basic=await (await context.request.get(BASE+'/api/v1/example-dataset')).json();
-      const missing=await context.request.post(BASE+'/api/v1/simulations',{data:{dataset_id:basic.dataset_id,content_id:basic.contents[0].content_id,publisher_ids:[basic.users[0].user_id],engine:'ic_deffuant_demo'}});
-      assert.equal(missing.status(),422);assert.ok(!Object.hasOwn(await missing.json(),'job_id'));
+    await record('invalid parameters block the page and are rejected by HTTP',async()=>{
+      await page.locator('#opinionExampleBtn').click();await ready(page);
+      await page.locator('#confidenceInput').fill('2.1');
+      assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#apiSubmit').isDisabled());
+      assert.ok((await page.locator('#opinionReadiness').textContent()).includes('门槛'));
       const opinion=await (await context.request.get(BASE+'/api/v1/example-opinion-dataset')).json();
       const invalid=await context.request.post(BASE+'/api/v1/simulations',{data:{dataset_id:opinion.dataset_id,content_id:opinion.contents[0].content_id,publisher_ids:[opinion.users[0].user_id],engine:'ic_deffuant_demo',opinion_parameters:{confidence_threshold:2.1}}});
       assert.equal(invalid.status(),422);assert.ok(!Object.hasOwn(await invalid.json(),'job_id'));
+      await page.locator('#confidenceInput').fill('0.5');await ready(page);
     });
     await record('non-forwarder attitude follows the hand calculation and labels remain text',async()=>{
       const response=await context.request.get(BASE+'/api/v1/example-opinion-dataset');assert.equal(response.status(),200);
       const data=await response.json();data.dataset_id='opinion-browser-'+Date.now();
+      if(data.event.metadata)delete data.event.metadata.opinion_axis;
       const cohort=data.cohorts[0].cohort_id;
       data.users=[{user_id:'op-seed',display_name:'种子用户',cohort_id:cohort,role:'media',opinion:.6},{user_id:'op-receiver',display_name:'<img src=x onerror=alert(1)>',cohort_id:cohort,role:'audience',opinion:.2}];
       data.contents[0].stance=.6;data.relations=[{source_user_id:'op-seed',target_user_id:'op-receiver',activation_probability:1}];
-      await page.locator('#engineSelect').selectOption('ic_deffuant_demo');
-      await page.locator('#fileInput').setInputFiles({name:'opinion-known-case.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+      await upload(page,data,'opinion-known-case.json');
       await ready(page);
+      assert.ok(await page.locator('#syntheticRegions').isHidden());
+      const fallback=await page.locator('#opinionAxisDescription').textContent();
+      assert.ok(fallback.includes('反对'));assert.ok(fallback.includes('支持'));assert.ok(!fallback.includes('负面评价'));
       await page.locator('#convergenceInput').fill('0.25');await page.locator('#confidenceInput').fill('0.5');
       await page.locator('#endorseInput').fill('0');await page.locator('#criticizeInput').fill('0');
       await run(page);
@@ -111,6 +139,8 @@ async function run(page){const pending=page.waitForResponse(r=>r.url().endsWith(
       await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(OUT,'opinion-mobile.png'),fullPage:true});
     });
     assert.deepEqual(errors,[]);
+    assert.ok(submissions.length>=3);
+    submissions.forEach(request=>{assert.equal(request.engine,'ic_deffuant_demo');assert.equal(Object.keys(request.opinion_parameters).length,4)});
     const report={status:'pass',checks,errors};await fs.writeFile(path.join(OUT,'opinion-ui-report.json'),JSON.stringify(report,null,2));
     console.log(JSON.stringify({status:'pass',checks:checks.length,report:path.join(OUT,'opinion-ui-report.json')}));
   }catch(error){await page.screenshot({path:path.join(OUT,'failure.png'),fullPage:true}).catch(()=>{});throw error;}

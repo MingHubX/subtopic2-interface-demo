@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const assert=require('node:assert/strict');
-const OUT=path.resolve(__dirname,'../output/playwright/readable_20261030');
+const OUT=path.resolve(__dirname,'../output/playwright/viewport-layout');
 const BASE=process.env.DEMO_TEST_URL||'http://127.0.0.1:8765';
 const measurements=[];
 async function measure(page,state,width,zoom){
@@ -41,7 +41,7 @@ async function measure(page,state,width,zoom){
     await page.goto(BASE);
     for(const width of [320,768,1440,2001,2560,4002])for(const zoom of [.67,.75,1,1.25,2])await measure(page,'empty',width,zoom);
     await page.evaluate(()=>{document.documentElement.style.zoom=''});await page.setViewportSize({width:2001,height:1100});
-    await page.locator('#exampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
+    await page.locator('#opinionExampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
     await page.locator('#runBtn').click();await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'));
     await page.locator('#apiSection summary').click();await page.locator('[data-api="graph"]').click();
     await page.waitForFunction(()=>document.querySelector('#jsonTitle').textContent.includes('/graph'));
@@ -51,7 +51,7 @@ async function measure(page,state,width,zoom){
       await page.screenshot({path:path.join(OUT,name)});
     }
     assert.deepEqual(errors,[]);
-    await fs.writeFile(path.join(OUT,'layout-report.json'),JSON.stringify({date:'2026-10-30',browser:'Chrome',zoom_method:'CSS zoom, not native browser zoom',checks:measurements.length,measurements,errors},null,2));
+    await fs.writeFile(path.join(OUT,'layout-report.json'),JSON.stringify({run_at:new Date().toISOString(),browser:'Chrome',zoom_method:'CSS zoom, not native browser zoom',checks:measurements.length,measurements,errors},null,2));
     console.log(JSON.stringify({status:'pass',checks:measurements.length,report:path.join(OUT,'layout-report.json')}));
   }catch(e){await page.screenshot({path:path.join(OUT,'failure.png')});throw e;}
   finally{await context.close();await browser.close();}

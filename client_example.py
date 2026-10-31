@@ -58,8 +58,8 @@ def save_json(path: Path, payload: dict) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8765", help="演示服务地址")
-    parser.add_argument("--dataset", type=Path, default=ROOT / "data" / "sample_dataset.json", help="课题一标准数据 JSON")
-    parser.add_argument("--request", type=Path, default=ROOT / "data" / "sample_simulation.json", help="课题三候选方案 JSON")
+    parser.add_argument("--dataset", type=Path, default=ROOT / "data" / "sample_opinion_dataset.json", help="课题一标准数据 JSON，默认使用态度传播样例")
+    parser.add_argument("--request", type=Path, default=ROOT / "data" / "sample_opinion_simulation.json", help="课题三候选方案 JSON，默认使用态度传播方案")
     parser.add_argument("--output", type=Path, default=ROOT / "output" / "client_example", help="结果保存目录，每次运行新建 job_id 子目录")
     parser.add_argument("--timeout", type=float, default=60, help="等待任务完成的最长秒数")
     args = parser.parse_args(argv)

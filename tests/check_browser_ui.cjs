@@ -22,15 +22,42 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  try{
-  await page.goto(BASE);await page.locator('#exampleBtn').waitFor();
+  const sample=JSON.parse(await fs.readFile(path.join(ROOT,'data/sample_opinion_dataset.json'),'utf8'));
+  assert.ok(sample.users.length>=2);
+  const secondPublisher=sample.users[Math.min(12,sample.users.length-1)].user_id;
+  const expectedPublishers=[sample.users[0].user_id,secondPublisher].sort();
+  const searchUser=sample.users[Math.min(35,sample.users.length-1)].user_id;
+  await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
   await record('initial state disables simulation',async()=>{assert.ok(await page.locator('#runBtn').isDisabled());return {}});
   await record('empty-state responsive layout',async()=>{const sizes=[];for(const width of [320,360,390,760,768,1024,1440,1920]){await page.setViewportSize({width,height:1000});sizes.push(await overflow(page,'empty '+width));}return {sizes}});
   await page.setViewportSize({width:1440,height:1000});
-  await page.locator('#exampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
+  await page.locator('#opinionExampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
+  await record('structured synthetic sample exposes its actual counts and assumptions',async()=>{
+   assert.equal(Number((await page.locator('#statUsers').textContent()).replaceAll(',','')),sample.users.length);
+   assert.equal(Number((await page.locator('#statRelations').textContent()).replaceAll(',','')),sample.relations.length);
+   assert.equal(Number((await page.locator('#statCohorts').textContent()).replaceAll(',','')),sample.cohorts.length);
+   assert.equal(await page.locator('#contentSelect option').count(),sample.contents.length);assert.ok(sample.contents.length>=3);
+   assert.ok((await page.locator('#sourceBadge').textContent()).includes('合成'));
+   await page.locator('#syntheticSummary summary').click();
+   assert.ok((await page.locator('#syntheticPeople').textContent()).includes('媒体账号'));
+   assert.ok((await page.locator('#syntheticOpinions').textContent()).includes('−0.2'));
+   assert.ok((await page.locator('#syntheticNetwork').textContent()).includes('跨圈层'));
+   const axis=sample.event.metadata.opinion_axis;assert.ok(axis);
+   const axisText=await page.locator('#opinionAxisDescription').textContent();
+   [axis.negative_label,axis.neutral_label,axis.positive_label].forEach(label=>assert.ok(axisText.includes(label)));
+   const regions=[...new Set(sample.users.map(user=>user.profile?.region).filter(region=>typeof region==='string'))];
+   assert.ok(regions.length>1);assert.ok(await page.locator('#syntheticRegions').isVisible());
+   const regionText=await page.locator('#syntheticRegions').textContent();regions.forEach(region=>assert.ok(regionText.includes(region)));
+   assert.ok(regionText.includes('不代表真实地区人群比例'));
+   assert.ok((await page.locator('#opinionActionsCaption').textContent()).includes('非正负面总量'));
+   const first=page.locator('#publisherList input').first().locator('..').locator('small');
+   assert.ok((await first.textContent()).includes('媒体账号'));assert.ok((await first.textContent()).includes('合成活跃'));
+   return {users:sample.users.length,relations:sample.relations.length,contents:sample.contents.length,cohorts:sample.cohorts.length};
+  });
   await record('multi-publisher UI and exact output consistency',async()=>{
-   await page.locator('#publisherList input[value="u13"]').check();
+   await page.locator('#publisherList input[value="'+secondPublisher+'"]').check();
    const responsePromise=page.waitForResponse(r=>r.url().endsWith('/api/v1/simulations')&&r.request().method()==='POST');
-   await page.locator('#runBtn').click();const response=await responsePromise;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.deepEqual(request.publisher_ids,['u01','u13']);
+   await page.locator('#runBtn').click();const response=await responsePromise;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.deepEqual(request.publisher_ids,expectedPublishers);assert.equal(request.engine,'ic_deffuant_demo');
    await waitDone(page);const id=await page.locator('#jobId').textContent();const resultResponse=await context.request.get(BASE+'/api/v1/simulations/'+id+'/bundle');assert.equal(resultResponse.status(),200);const bundle=await resultResponse.json();
    assert.equal(Number((await page.locator('#kpiTotal').innerText()).replaceAll(',','')),bundle.summary.total_activated_users);
    assert.equal(Number(await page.locator('#kpiNew').innerText()),bundle.summary.newly_activated_users);
@@ -52,7 +79,7 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
   });
   await record('keyboard node details and publisher search',async()=>{
    await page.locator('.graph-node').first().focus();await page.keyboard.press('Enter');assert.ok((await page.locator('#graphDetail').innerText()).includes('激活'));
-   await page.locator('#publisherSearch').fill('u36');assert.equal(await page.locator('#publisherList input').count(),1);assert.ok((await page.locator('#publisherCount').innerText()).includes('已选 2'));
+   await page.locator('#publisherSearch').fill(searchUser);assert.equal(await page.locator('#publisherList input').count(),1);assert.ok((await page.locator('#publisherCount').innerText()).includes('已选 2'));
    await page.locator('#publisherSearch').press('Enter');assert.ok((await page.locator('#runStatus').innerText()).includes('完成'));
    await page.locator('#publisherSearch').fill('');return {};
   });
@@ -61,30 +88,38 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
   await page.setViewportSize({width:1440,height:1000});await page.waitForTimeout(700);await page.screenshot({path:path.join(OUT,'desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(700);await page.screenshot({path:path.join(OUT,'mobile-390.png'),fullPage:true});
   await record('edited and invalid input cannot run stale data',async()=>{
-   await page.locator('#inputDetails summary').click();const previous=await page.locator('#datasetEditor').inputValue();await page.locator('#datasetEditor').fill(previous+' ');assert.ok(await page.locator('#runBtn').isDisabled());
+   const details=page.locator('#inputDetails');
+   if(!await details.evaluate(el=>el.open))await details.locator('summary').click();
+   const editor=page.locator('#datasetEditor');await editor.waitFor({state:'visible'});assert.ok(await editor.isEditable());
+   const previous=await editor.inputValue();
+   // A user edits a large imported JSON in place. Re-sending its whole value
+   // through fill is both unnecessary and expensive for the structured sample.
+   await editor.press('ControlOrMeta+End');await editor.press('Space');
+   const changed=await editor.inputValue();assert.equal(changed.length,previous.length+1);
+   assert.ok(changed.endsWith(' ')&&changed.slice(0,-1)===previous,'one keyboard edit must change the input');
+   assert.ok(await page.locator('#runBtn').isDisabled());
    await page.locator('#datasetEditor').fill('{ broken json');await page.locator('#applyInput').click();await page.locator('#alert').waitFor({state:'visible'});assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#datasetInfo').isHidden());
-   await page.locator('#exampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);return {};
+   await page.locator('#opinionExampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);return {};
   });
-  const sample=JSON.parse(await fs.readFile(path.join(ROOT,'data/sample_dataset.json'),'utf8'));
   await record('500-user wide graph, long text and empty cohort',async()=>{
    const data=structuredClone(sample);data.dataset_id='browser-wide-'+Date.now();data.event.title='长标题'.repeat(90);data.provenance.description='x'.repeat(1900);data.contents[0].title='长内容标题'.repeat(50);
    data.cohorts=[{cohort_id:'one',name:'长圈层名称'.repeat(35)},{cohort_id:'empty',name:'空圈层'}];
-   data.users=Array.from({length:500},(_,i)=>({user_id:'user'+String(i).padStart(3,'0'),display_name:'长用户名'.repeat(35),cohort_id:'one',role:'audience'}));
+   data.users=Array.from({length:500},(_,i)=>({user_id:'user'+String(i).padStart(3,'0'),display_name:'长用户名'.repeat(35),cohort_id:'one',role:'audience',opinion:0}));
    data.relations=data.users.slice(1).map(u=>({source_user_id:'user000',target_user_id:u.user_id,activation_probability:1}));
-   await importFile(page,'wide.json',data);assert.equal(await page.locator('#publisherList input').count(),500);await page.locator('#stepsInput').fill('100');await page.locator('#runBtn').click();await waitDone(page);assert.equal(await page.locator('#kpiTotal').innerText(),'500');assert.equal(await page.locator('#cohortRows tr').filter({hasText:'空圈层'}).locator('.rate').innerText(),'—');
+   await importFile(page,'wide.json',data);assert.equal(await page.locator('#publisherList input').count(),500);await page.locator('#stepsInput').fill('100');await page.locator('#endorseInput').fill('1');await page.locator('#criticizeInput').fill('1');await page.locator('#runBtn').click();await waitDone(page);assert.equal(await page.locator('#kpiTotal').innerText(),'500');assert.equal(await page.locator('#cohortRows tr').filter({hasText:'空圈层'}).locator('.rate').innerText(),'—');
    const sizes=[];for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:1000});await page.waitForTimeout(180);sizes.push(await overflow(page,'wide 500 '+width));}
    const graph=await page.locator('#graphPlot').evaluate(e=>({height:e.clientHeight,scrollHeight:e.scrollHeight,width:e.clientWidth,scrollWidth:e.scrollWidth}));assert.ok(graph.height<=430);assert.ok(graph.scrollHeight>graph.height);await page.screenshot({path:path.join(OUT,'large-500.png'),fullPage:true});return {sizes,graph};
   });
   await record('100-level deep graph stays within scroll container',async()=>{
-   const data=structuredClone(sample);data.dataset_id='browser-deep-'+Date.now();data.users=Array.from({length:101},(_,i)=>({user_id:'d'+String(i).padStart(3,'0'),display_name:'深度节点'+i,cohort_id:data.cohorts[0].cohort_id,role:'audience'}));data.relations=data.users.slice(1).map((u,i)=>({source_user_id:data.users[i].user_id,target_user_id:u.user_id,activation_probability:1}));
-   await importFile(page,'deep.json',data);await page.locator('#stepsInput').fill('100');await page.locator('#runBtn').click();await waitDone(page);assert.equal(await page.locator('#kpiDepth').innerText(),'100');await page.setViewportSize({width:320,height:1000});await page.waitForTimeout(180);const layout=await overflow(page,'deep 100');const graph=await page.locator('#graphPlot').evaluate(e=>({width:e.clientWidth,scrollWidth:e.scrollWidth,height:e.clientHeight}));assert.ok(graph.scrollWidth>graph.width);return {layout,graph};
+   const data=structuredClone(sample);data.dataset_id='browser-deep-'+Date.now();data.users=Array.from({length:101},(_,i)=>({user_id:'d'+String(i).padStart(3,'0'),display_name:'深度节点'+i,cohort_id:data.cohorts[0].cohort_id,role:'audience',opinion:0}));data.relations=data.users.slice(1).map((u,i)=>({source_user_id:data.users[i].user_id,target_user_id:u.user_id,activation_probability:1}));
+   await importFile(page,'deep.json',data);await page.locator('#stepsInput').fill('100');await page.locator('#endorseInput').fill('1');await page.locator('#criticizeInput').fill('1');await page.locator('#runBtn').click();await waitDone(page);assert.equal(await page.locator('#kpiDepth').innerText(),'100');await page.setViewportSize({width:320,height:1000});await page.waitForTimeout(180);const layout=await overflow(page,'deep 100');const graph=await page.locator('#graphPlot').evaluate(e=>({width:e.clientWidth,scrollWidth:e.scrollWidth,height:e.clientHeight}));assert.ok(graph.scrollWidth>graph.width);return {layout,graph};
   });
   await record('service capabilities and Unicode HTTP handling',async()=>{
    const r=await context.request.get(BASE+'/api/v1/capabilities');assert.equal(r.status(),200);const caps=await r.json();assert.equal(caps.stage,'interface_demo');assert.equal(caps.modeled_features.multi_publisher,true);assert.equal(caps.modeled_features.content_effect,false);
    const bad=await context.request.post(BASE+'/api/v1/datasets',{headers:{'Content-Type':'application/json'},data:'{"bad\\ud800key":"value"}'});assert.equal(bad.status(),400);const valid=await context.request.get(BASE+'/api/v1/health');assert.equal(valid.status(),200);return {};
   });
   assert.deepEqual(errors,[],'browser console/page errors');
-  const report={date:'2026-10-30',browser:'Google Chrome / Playwright',base_url:BASE,checks,console_errors:errors};await fs.writeFile(path.join(OUT,'ui_acceptance.json'),JSON.stringify(report,null,2));
+  const report={run_at:new Date().toISOString(),browser:'Google Chrome / Playwright',base_url:BASE,checks,console_errors:errors};await fs.writeFile(path.join(OUT,'ui_acceptance.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify({checks:checks.length,status:'pass',report:path.join(OUT,'ui_acceptance.json')}));
  }catch(e){await page.screenshot({path:path.join(OUT,'failure.png'),fullPage:true}).catch(()=>{});await fs.writeFile(path.join(OUT,'ui_failure.json'),JSON.stringify({checks,errors,error:e.stack},null,2));throw e;}
  finally{await context.close();await browser.close();}
