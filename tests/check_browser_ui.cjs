@@ -22,7 +22,7 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  try{
-  const sample=JSON.parse(await fs.readFile(path.join(ROOT,'data/sample_opinion_dataset.json'),'utf8'));
+  const sample=JSON.parse(await fs.readFile(path.join(ROOT,'data/sample_agent_dataset.json'),'utf8'));
   assert.ok(sample.users.length>=2);
   const secondPublisher=sample.users[Math.min(12,sample.users.length-1)].user_id;
   const expectedPublishers=[sample.users[0].user_id,secondPublisher].sort();
@@ -57,7 +57,7 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
   await record('multi-publisher UI and exact output consistency',async()=>{
    await page.locator('#publisherList input[value="'+secondPublisher+'"]').check();
    const responsePromise=page.waitForResponse(r=>r.url().endsWith('/api/v1/simulations')&&r.request().method()==='POST');
-   await page.locator('#runBtn').click();const response=await responsePromise;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.deepEqual(request.publisher_ids,expectedPublishers);assert.equal(request.engine,'ic_deffuant_demo');
+   await page.locator('#runBtn').click();const response=await responsePromise;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.deepEqual(request.publisher_ids,expectedPublishers);assert.equal(request.engine,'local_agent_demo');
    await waitDone(page);const id=await page.locator('#jobId').textContent();const resultResponse=await context.request.get(BASE+'/api/v1/simulations/'+id+'/bundle');assert.equal(resultResponse.status(),200);const bundle=await resultResponse.json();
    assert.equal(Number((await page.locator('#kpiTotal').innerText()).replaceAll(',','')),bundle.summary.total_activated_users);
    assert.equal(Number(await page.locator('#kpiNew').innerText()),bundle.summary.newly_activated_users);
@@ -103,7 +103,7 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
   });
   // These two tests exercise worst-case graph geometry, independently of time-decayed contact.
   // Strip time only from these layout fixtures so all p=1 links are deterministically present.
-  const legacyLayout=async route=>{const request=route.request().postDataJSON();delete request.time_parameters;await route.continue({postData:JSON.stringify(request)});};
+  const legacyLayout=async route=>{const request=route.request().postDataJSON();request.engine='ic_deffuant_demo';delete request.agent_parameters;delete request.time_parameters;await route.continue({postData:JSON.stringify(request)});};
   await page.route('**/api/v1/simulations',legacyLayout);
   await record('500-user wide graph, long text and empty cohort',async()=>{
    const data=structuredClone(sample);data.dataset_id='browser-wide-'+Date.now();data.event.title='长标题'.repeat(90);data.provenance.description='x'.repeat(1900);data.contents[0].title='长内容标题'.repeat(50);

@@ -31,3 +31,5 @@ jobs:
         run: python -m unittest discover -s tests -p test_demo_data.py -v
       - name: Check simulated time and information decay
         run: python -m unittest discover -s tests -p 'test_time*.py' -v
+      - name: Check local agent decisions, paths and persistence
+        run: python -m unittest discover -s tests -p 'test_agent*.py' -v

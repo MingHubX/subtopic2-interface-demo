@@ -8,7 +8,7 @@ DOCS = ROOT / 'docs'
 DOCS.mkdir(exist_ok=True)
 
 IDENTIFIER = {'type': 'string', 'pattern': '^[A-Za-z0-9_-]{1,80}$', 'minLength': 1, 'maxLength': 80}
-ENGINES = ['ic_demo', 'ic_deffuant_demo']
+ENGINES = ['ic_demo', 'ic_deffuant_demo', 'local_agent_demo']
 OPINION = {'type': 'number', 'minimum': -1, 'maximum': 1}
 PROBABILITY = {'type': 'number', 'minimum': 0, 'maximum': 1}
 
@@ -41,7 +41,7 @@ schema = obj({
     'cohorts': array(obj({'cohort_id': IDENTIFIER, 'name': text()}, ['cohort_id', 'name'], True), 1, 100),
     'users': array(obj({'user_id': IDENTIFIER, 'display_name': text(), 'cohort_id': IDENTIFIER,
                         'role': IDENTIFIER, 'opinion': {**OPINION, 'description': '用户初始态度；态度引擎要求每个用户提供，缺失不补零。'},
-                        'profile': {'type': 'object', 'description': '保留画像，当前不参与概率计算。'}},
+                        'profile': {'type': 'object', 'description': '兼容画像对象。local_agent_demo读取activity_level（0..1）和interests（最多30条、每条1..100字符）；缺少时使用规则默认值。其他引擎只保留画像。'}},
                        ['user_id', 'display_name', 'cohort_id', 'role'], True), 1, 500),
     'relations': array(obj({'source_user_id': IDENTIFIER, 'target_user_id': IDENTIFIER,
                             'activation_probability': {'type': 'number', 'minimum': 0, 'maximum': 1}},
@@ -51,7 +51,7 @@ schema = obj({
 schema.update({
     '$schema': 'https://json-schema.org/draft/2020-12/schema',
     'title': '课题一输入课题二的数据结构 v1.0',
-    'description': '结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。opinion和stance为兼容扩展，使用ic_deffuant_demo时每个用户和所选内容必须提供。',
+    'description': '结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。ic_deffuant_demo与local_agent_demo要求每个用户提供opinion、所选内容提供stance；本地Agent另按引擎检查计算画像字段。',
 })
 schema['properties']['contents']['items']['allOf'] = [{
     'if': {'properties': {'modality': {'const': 'text'}}, 'required': ['modality']},
@@ -76,6 +76,27 @@ time_parameter_properties = {
 }
 time_parameters = obj(time_parameter_properties, [])
 normalized_time_parameters = obj(time_parameter_properties, time_parameter_properties)
+agent_parameter_properties = {
+    'memory_limit': {'type': 'integer', 'minimum': 5, 'maximum': 100, 'default': 40,
+                     'description': '每个用户保留的外部接触记忆上限；完整接触账本另行保存。'},
+    'retrieval_count': {'type': 'integer', 'minimum': 1, 'maximum': 10, 'default': 5,
+                        'description': '一次决策最多检索的记忆数，不得大于memory_limit。'},
+    'max_posts_per_agent': {'type': 'integer', 'minimum': 1, 'maximum': 5, 'default': 3,
+                            'description': '每位用户在本次任务中的发帖总上限，包含种子帖。'},
+    'cooldown_steps': {'type': 'integer', 'minimum': 1, 'maximum': 10, 'default': 2,
+                       'description': '同一用户两次发表之间的最小轮次间隔。'},
+    'reflection_interval': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 3,
+                            'description': '规则反思的轮次间隔；需要至少两条已接触消息作为依据。'},
+}
+agent_parameters = obj(agent_parameter_properties, [])
+normalized_agent_parameters = obj(agent_parameter_properties, agent_parameter_properties)
+# There are only five valid memory limits below the retrieval maximum.
+agent_parameter_constraints = [{
+    'if': {'properties': {'memory_limit': {'const': limit}}, 'required': ['memory_limit']},
+    'then': {'properties': {'retrieval_count': {'maximum': limit}}},
+} for limit in range(5, 10)]
+agent_parameters['allOf'] = agent_parameter_constraints
+normalized_agent_parameters['allOf'] = agent_parameter_constraints
 simulation = obj({
     'dataset_id': IDENTIFIER, 'content_id': IDENTIFIER,
     'publisher_ids': {**array(IDENTIFIER, 1, 500), 'uniqueItems': True},
@@ -84,12 +105,17 @@ simulation = obj({
     'engine': {'type': 'string', 'enum': ENGINES, 'default': 'ic_demo'},
     'opinion_parameters': opinion_parameters,
     'time_parameters': time_parameters,
+    'agent_parameters': agent_parameters,
     'scenario_name': {**text(200), 'default': '演示发布方案'},
 }, ['dataset_id', 'content_id', 'publisher_ids'])
 simulation['allOf'] = [{
-    'if': {'properties': {'engine': {'const': 'ic_deffuant_demo'}}, 'required': ['engine']},
-    'then': {'description': '服务另检查数据集中每个用户有opinion且所选内容有stance。省略的参数按默认值补齐。'},
+    'if': {'properties': {'engine': {'enum': ['ic_deffuant_demo', 'local_agent_demo']}}, 'required': ['engine']},
+    'then': {'description': '服务另检查数据集中每个用户有opinion且所选内容有stance。local_agent_demo会补齐时间参数；历史态度引擎省略整个时间对象时仍无衰减。'},
     'else': {'not': {'anyOf': [{'required': ['opinion_parameters']}, {'required': ['time_parameters']}]}},
+}, {
+    'if': {'properties': {'engine': {'const': 'local_agent_demo'}}, 'required': ['engine']},
+    'then': {'description': '仅使用本地规则策略；不接受大模型、密钥或网络调用配置。'},
+    'else': {'not': {'required': ['agent_parameters']}},
 }]
 
 error = obj({'error': {'type': 'object', 'required': ['code', 'message'], 'properties': {
@@ -103,6 +129,12 @@ metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version
                            'opinion_parameters': normalized_opinion_parameters,
                            'time_parameters': normalized_time_parameters,
                            'time_decay_modeled': {'type': 'boolean'},
+                           'agent_parameters': normalized_agent_parameters,
+                           'agent_policy': {'const': 'local_rules'},
+                           'agent_effect_modeled': {'type': 'boolean'},
+                           'memory_retrieval_mode': {'const': 'recency_importance_structured_relevance'},
+                           'reflection_mode': {'const': 'evidence_based_rule_summary'},
+                           'llm_used': {'const': False},
                            'elapsed_time_unit': {'const': 'minute'},
                            'limitations': array({'type': 'string'}, 0, 30)},
             'additionalProperties': True}
@@ -111,7 +143,7 @@ summary = {'type': 'object', 'properties': {
     'activation_rate': {'type': 'number', 'minimum': 0, 'maximum': 1},
     'peak_step': {'type': ['integer', 'null'], 'description': '排除第0步；无新增激活时为null。'},
     'real_exposure_users': {'type': 'null'}, 'views': {'type': 'null'},
-    **{k: {'type': 'integer', 'minimum': 0} for k in ['opinion_changed_users', 'simulated_contacts', 'endorse_transmissions', 'criticize_transmissions']},
+    **{k: {'type': 'integer', 'minimum': 0} for k in ['opinion_changed_users', 'simulated_contacts', 'endorse_transmissions', 'criticize_transmissions', 'comment_transmissions', 'total_posts', 'repeated_publications', 'agent_decisions', 'agent_reflections']},
     'initial_mean_opinion': OPINION, 'final_mean_opinion': OPINION,
     'simulated_duration_minutes': {'type': 'number', 'minimum': 0},
     'peak_time_minutes': {'type': ['number', 'null'], 'minimum': 0},
@@ -122,6 +154,8 @@ time_item = obj({
     **{k: {'type': 'integer', 'minimum': 0} for k in ['step', 'new_activated_users', 'cumulative_activated_users', 'active_spreaders']},
     'activation_rate': {'type': 'number', 'minimum': 0, 'maximum': 1},
     'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
+    'new_posts': {'type': 'integer', 'minimum': 0, 'maximum': 500},
+    'cumulative_posts': {'type': 'integer', 'minimum': 0, 'maximum': 2500},
 }, ['step', 'new_activated_users', 'cumulative_activated_users', 'active_spreaders', 'activation_rate'])
 node = {'type': 'object', 'required': ['id', 'label', 'cohort_id', 'activated', 'activated_at_step', 'parent_user_id', 'depth'],
         'properties': {'id': IDENTIFIER, 'label': text(), 'cohort_id': IDENTIFIER, 'role': IDENTIFIER,
@@ -129,15 +163,17 @@ node = {'type': 'object', 'required': ['id', 'label', 'cohort_id', 'activated', 
                        'parent_user_id': {'type': ['string', 'null']}, 'depth': {'type': ['integer', 'null']},
                        'initial_opinion': OPINION, 'final_opinion': OPINION,
                        'message_stance': {**OPINION, 'type': ['number', 'null']},
-                       'propagation_action': {'enum': ['seed', 'endorse', 'criticize', None]}},
+                       'propagation_action': {'enum': ['seed', 'endorse', 'criticize', 'comment', None]}},
         'additionalProperties': False}
 node['properties']['activated_at_minutes'] = {'type': ['number', 'null'], 'minimum': 0}
 edge = obj({'source': IDENTIFIER, 'target': IDENTIFIER, 'step': {'type': 'integer', 'minimum': 1},
             'kind': {'const': 'simulated_activation'}, 'probability': PROBABILITY,
-            'action': {'enum': ['endorse', 'criticize']}, 'message_stance': OPINION,
+            'action': {'enum': ['endorse', 'criticize', 'comment']}, 'message_stance': OPINION,
             'contact_probability': PROBABILITY, 'action_probability': PROBABILITY,
             'base_contact_probability': PROBABILITY, 'freshness_factor': PROBABILITY,
-            'elapsed_minutes': {'type': 'number', 'minimum': 0}},
+            'elapsed_minutes': {'type': 'number', 'minimum': 0},
+            'contact_step': {'type': 'integer', 'minimum': 1, 'maximum': 100},
+            'contact_elapsed_minutes': {'type': 'number', 'minimum': 0}},
            ['source', 'target', 'step', 'kind', 'probability'])
 cohort_item = {'type': 'object', 'required': ['cohort_id', 'name', 'population_users', 'activated_users', 'activation_rate', 'first_activation_step', 'seed_users'],
                'properties': {'cohort_id': IDENTIFIER, 'name': text(),
@@ -184,8 +220,72 @@ opinions = obj({
     'model': {'const': 'deffuant_inspired_one_sided'},
     'parameters': normalized_opinion_parameters, 'content_stance': OPINION,
     'items': array(opinion_item, 1, 500), 'timeseries': array(opinion_time, 2, 101),
-    'events': array(opinion_event, 0, 10000),
+    'events': array(opinion_event, 0, 50000),
 }, ['model', 'parameters', 'content_stance', 'items', 'timeseries', 'events'])
+
+ACTION = {'enum': ['ignore', 'read', 'endorse', 'criticize', 'comment']}
+PUBLISH_ACTION = {'enum': ['endorse', 'criticize', 'comment']}
+NULL_ID = {**IDENTIFIER, 'type': ['string', 'null']}
+STEP = {'type': 'integer', 'minimum': 0, 'maximum': 100}
+MINUTES = {'type': 'number', 'minimum': 0, 'maximum': 144000}
+evidence_ids = {**array(IDENTIFIER, 0, 100), 'uniqueItems': True}
+memory = obj({
+    'memory_id': IDENTIFIER, 'post_id': IDENTIFIER, 'observation_id': IDENTIFIER,
+    'source_user_id': IDENTIFIER, 'step': STEP, 'stance': OPINION,
+    'importance': PROBABILITY, 'summary': text(25000),
+}, ['memory_id', 'post_id', 'observation_id', 'source_user_id', 'step', 'stance', 'importance', 'summary'])
+reflection = obj({
+    'reflection_id': IDENTIFIER, 'step': STEP, 'evidence_memory_ids': evidence_ids,
+    'mean_stance': OPINION, 'summary': text(25000),
+}, ['reflection_id', 'step', 'evidence_memory_ids', 'mean_stance', 'summary'])
+plan = obj({
+    'plan_id': IDENTIFIER, 'action': PUBLISH_ACTION, 'source_post_id': IDENTIFIER,
+    'observation_id': IDENTIFIER, 'evidence_memory_ids': evidence_ids,
+    'created_step': STEP, 'scheduled_step': {'type': 'integer', 'minimum': 1, 'maximum': 110},
+    'reason': text(25000),
+}, ['plan_id', 'action', 'source_post_id', 'observation_id', 'evidence_memory_ids', 'created_step', 'scheduled_step', 'reason'])
+agent_item = obj({
+    'user_id': IDENTIFIER, 'role': IDENTIFIER,
+    'profile_used': obj({'activity_level': PROBABILITY, 'interests': array(text(100), 0, 30)}, ['activity_level', 'interests']),
+    'opinion': OPINION, 'memory_count': {'type': 'integer', 'minimum': 0, 'maximum': 100},
+    'post_count': {'type': 'integer', 'minimum': 0, 'maximum': 5},
+    'seen_posts': {**array(IDENTIFIER, 0, 2500), 'uniqueItems': True},
+    'memories': array(memory, 0, 100), 'reflections': array(reflection, 0, 100),
+    'plan': {'anyOf': [plan, {'type': 'null'}]},
+}, ['user_id', 'role', 'profile_used', 'opinion', 'memory_count', 'post_count', 'seen_posts', 'memories', 'reflections', 'plan'])
+decision = obj({
+    'decision_id': IDENTIFIER, 'user_id': IDENTIFIER, 'step': STEP, 'elapsed_minutes': MINUTES,
+    'action': ACTION, 'source_post_id': NULL_ID, 'observation_id': NULL_ID,
+    'evidence_memory_ids': evidence_ids,
+    'scheduled_step': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 110},
+    'reason': text(25000), 'executed': {'type': 'boolean', 'description': '本轮是否实际生成新帖；阅读、忽略和延后计划均为false。'},
+}, ['decision_id', 'user_id', 'step', 'elapsed_minutes', 'action', 'source_post_id', 'observation_id', 'evidence_memory_ids', 'scheduled_step', 'reason', 'executed'])
+agents = obj({
+    'policy': {'const': 'local_rules'}, 'parameters': normalized_agent_parameters,
+    'items': array(agent_item, 1, 500), 'decisions': array(decision, 0, 50000),
+}, ['policy', 'parameters', 'items', 'decisions'])
+post = obj({
+    'post_id': IDENTIFIER, 'author_id': IDENTIFIER, 'parent_post_id': NULL_ID,
+    'root_post_id': IDENTIFIER, 'source_observation_id': NULL_ID,
+    'step': STEP, 'elapsed_minutes': MINUTES, 'stance': OPINION,
+    'action': {'enum': ['seed', 'endorse', 'criticize', 'comment']},
+    'text': text(25000, 0), 'depth': {'type': 'integer', 'minimum': 0, 'maximum': 100},
+}, ['post_id', 'author_id', 'parent_post_id', 'root_post_id', 'source_observation_id', 'step', 'elapsed_minutes', 'stance', 'action', 'text', 'depth'])
+post_edge = obj({
+    'source_post_id': IDENTIFIER, 'target_post_id': IDENTIFIER,
+    'source_user_id': IDENTIFIER, 'target_user_id': IDENTIFIER, 'observation_id': IDENTIFIER,
+    'step': STEP, 'elapsed_minutes': MINUTES, 'action': PUBLISH_ACTION,
+}, ['source_post_id', 'target_post_id', 'source_user_id', 'target_user_id', 'observation_id', 'step', 'elapsed_minutes', 'action'])
+observation = obj({
+    'observation_id': IDENTIFIER, 'memory_id': IDENTIFIER, 'post_id': IDENTIFIER,
+    'source_user_id': IDENTIFIER, 'target_user_id': IDENTIFIER,
+    'step': STEP, 'elapsed_minutes': MINUTES, 'base_contact_probability': PROBABILITY,
+    'contact_probability': PROBABILITY, 'freshness_factor': PROBABILITY,
+}, ['observation_id', 'memory_id', 'post_id', 'source_user_id', 'target_user_id', 'step', 'elapsed_minutes', 'base_contact_probability', 'contact_probability', 'freshness_factor'])
+propagation = obj({
+    'graph_type': {'const': 'simulated_post_forest'}, 'posts': array(post, 1, 2500),
+    'edges': array(post_edge, 0, 2499), 'observations': array(observation, 0, 50000),
+}, ['graph_type', 'posts', 'edges', 'observations'])
 
 
 def response(schema_value, description='成功'):
@@ -210,7 +310,8 @@ def endpoint(tag, summary_text, success_code='200', output=None, input_name=None
 
 
 def resource_schema(name):
-    original = {'Timeseries': series, 'Graph': graph, 'Cohorts': cohorts, 'Opinions': opinions}[name]
+    original = {'Timeseries': series, 'Graph': graph, 'Cohorts': cohorts, 'Opinions': opinions,
+                'Agents': agents, 'Propagation': propagation}[name]
     return {**original, 'required': ['job_id', 'metadata'] + original['required'],
             'properties': {**original['properties'], 'job_id': {'type': 'string'}, 'metadata': ref('Metadata')}}
 
@@ -237,7 +338,7 @@ capabilities_schema = {
             'engine': {'enum': ENGINES}, 'engine_version': text(80),
             'required_inputs': array({'type': 'string'}, 0, 30),
             'modeled_features': {'type': 'object', 'additionalProperties': {'type': 'boolean'}},
-        }, ['engine', 'engine_version', 'required_inputs', 'modeled_features']), 2, 2),
+        }, ['engine', 'engine_version', 'required_inputs', 'modeled_features']), 3, 3),
         'limitations': array({'type': 'string'}, 1, 30),
     },
     'additionalProperties': False,
@@ -245,8 +346,8 @@ capabilities_schema = {
 }
 spec = {
     'openapi': '3.1.0',
-    'info': {'title': '课题二输入输出接口 Demo', 'version': '1.2.0',
-             'description': '课题一标准JSON输入，课题三候选方案与结果接口。页面使用ic_deffuant_demo进行数值立场相关传播、有界信任更新和可配置仿真时间衰减；历史ic_demo仍兼容。节点激活和赞同/反驳行为均为模拟代理，不等于真实曝光或转发。'},
+    'info': {'title': '课题二输入输出接口 Demo', 'version': '1.3.0',
+             'description': '课题一标准JSON输入，课题三候选方案与结果接口。页面使用local_agent_demo运行独立记忆、规则决策、有界信任更新及话题时间衰减；无大模型调用，历史ic_demo与ic_deffuant_demo仍兼容。模拟接触和发表不能解释为真实曝光或转发。'},
     'servers': [{'url': 'http://127.0.0.1:8765', 'description': '默认本机地址；若端口占用，以启动器实际显示地址为准。'}],
     'paths': {
         '/api/v1/health': {'get': endpoint('服务信息', '读取本机服务身份与健康状态')},
@@ -260,6 +361,7 @@ spec = {
         }},
         '/api/v1/example-dataset': {'get': endpoint('课题一输入', '取得合成样例', output=ref('Dataset'))},
         '/api/v1/example-opinion-dataset': {'get': endpoint('课题一输入', '取得带初始态度和内容立场的合成样例', output=ref('Dataset'))},
+        '/api/v1/example-agent-dataset': {'get': endpoint('课题一输入', '取得本地用户Agent云南旅游合成样例', output=ref('Dataset'))},
         '/api/v1/simulations': {'post': endpoint('课题三输出', '提交候选发布方案', '202', output={
             'type': 'object', 'required': ['job_id', 'status', 'status_url'], 'properties': {
                 'job_id': {'type': 'string'}, 'status': {'enum': ['queued']}, 'status_url': {'type': 'string'},
@@ -269,6 +371,8 @@ spec = {
         '/api/v1/simulations/{job_id}/graph': {'get': endpoint('课题三输出', '读取模拟激活图', job=True, output=ref('GraphResponse'))},
         '/api/v1/simulations/{job_id}/cohorts': {'get': endpoint('课题三输出', '读取圈层激活结果', job=True, output=ref('CohortsResponse'))},
         '/api/v1/simulations/{job_id}/opinions': {'get': endpoint('课题三输出', '读取态度轨迹和有界信任更新记录；基础IC返回409 output_not_available', job=True, output=ref('OpinionsResponse'))},
+        '/api/v1/simulations/{job_id}/agents': {'get': endpoint('课题三输出', '读取本地用户Agent状态、记忆、规则反思和决策', job=True, output=ref('AgentsResponse'))},
+        '/api/v1/simulations/{job_id}/propagation': {'get': endpoint('课题三输出', '读取完整帖子传播路径与模拟接触证据', job=True, output=ref('PropagationResponse'))},
         '/api/v1/simulations/{job_id}/bundle': {'get': endpoint('课题三输出', '下载完整结果JSON', job=True, output=ref('Bundle'))},
     },
     'components': {'schemas': {
@@ -276,11 +380,15 @@ spec = {
         'ImportReceipt': import_receipt, 'Capabilities': capabilities_schema,
         'OpinionParameters': normalized_opinion_parameters, 'Opinions': opinions,
         'TimeParameters': normalized_time_parameters,
+        'AgentParameters': normalized_agent_parameters, 'Agents': agents, 'Propagation': propagation,
         'TimeseriesResponse': resource_schema('Timeseries'), 'GraphResponse': resource_schema('Graph'), 'CohortsResponse': resource_schema('Cohorts'), 'OpinionsResponse': resource_schema('Opinions'),
+        'AgentsResponse': resource_schema('Agents'), 'PropagationResponse': resource_schema('Propagation'),
         'Bundle': {'type': 'object', 'required': ['job_id', 'request', 'metadata', 'summary', 'timeseries', 'graph', 'cohorts'],
                    'properties': {'job_id': {'type': 'string'}, 'request': ref('SimulationRequest'), 'metadata': ref('Metadata'),
                                   'summary': ref('Summary'), 'timeseries': series, 'graph': graph, 'cohorts': cohorts,
-                                  'opinions': opinions}, 'additionalProperties': False},
+                                  'opinions': opinions, 'agents': agents, 'propagation': propagation}, 'additionalProperties': False,
+                   'allOf': [{'if': {'properties': {'metadata': {'properties': {'engine': {'const': 'local_agent_demo'}}, 'required': ['engine']}}, 'required': ['metadata']},
+                              'then': {'required': ['opinions', 'agents', 'propagation']}}]},
         'JobState': {'type': 'object', 'required': ['job_id', 'status', 'progress', 'request', 'metadata', 'summary', 'outputs', 'error'],
                      'properties': {'job_id': {'type': 'string'}, 'status': {'enum': ['queued', 'running', 'completed', 'failed']},
                                     'progress': obj({'completed_steps': {'type': 'integer'}, 'total_steps': {'type': 'integer'}}, ['completed_steps', 'total_steps']),

@@ -6,6 +6,14 @@ import re
 SCHEMA_VERSION = "1.0"
 ENGINE = "ic_demo"
 OPINION_ENGINE = "ic_deffuant_demo"
+AGENT_ENGINE = "local_agent_demo"
+AGENT_DEFAULTS = {
+    "memory_limit": 40,
+    "retrieval_count": 5,
+    "max_posts_per_agent": 3,
+    "cooldown_steps": 2,
+    "reflection_interval": 3,
+}
 OPINION_DEFAULTS = {
     "confidence_threshold": 0.5,
     "convergence_rate": 0.25,
@@ -229,7 +237,7 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
@@ -247,10 +255,10 @@ def validate_simulation(payload, dataset):
             raise ValidationError(f"simulation.publisher_ids[{i}]", "发布用户重复")
         seen.add(uid)
     engine = payload.get("engine", ENGINE)
-    if engine not in (ENGINE, OPINION_ENGINE):
-        raise ValidationError("simulation.engine", "当前支持 ic_demo 和 ic_deffuant_demo；NDlib 和 OASIS 尚未接入")
+    if engine not in (ENGINE, OPINION_ENGINE, AGENT_ENGINE):
+        raise ValidationError("simulation.engine", "当前支持 ic_demo、ic_deffuant_demo 和 local_agent_demo；尚未接入大模型决策")
     opinion_parameters = None
-    if engine == OPINION_ENGINE:
+    if engine in (OPINION_ENGINE, AGENT_ENGINE):
         for i, user in enumerate(dataset["users"]):
             if "opinion" not in user:
                 raise ValidationError(f"dataset.users[{i}].opinion", "态度模式要求每个用户提供明确的初始态度，范围为 -1 至 1")
@@ -262,8 +270,17 @@ def validate_simulation(payload, dataset):
             name: _bounded_number(parameters.get(name, default), f"simulation.opinion_parameters.{name}", 0, 2 if name == "confidence_threshold" else 1)
             for name, default in OPINION_DEFAULTS.items()
         }
+        if engine == AGENT_ENGINE:
+            for i, user in enumerate(dataset["users"]):
+                profile = user.get("profile", {})
+                field = f"dataset.users[{i}].profile"
+                if "activity_level" in profile:
+                    _bounded_number(profile["activity_level"], field + ".activity_level", 0, 1)
+                if "interests" in profile:
+                    for j, value in enumerate(_list(profile["interests"], field + ".interests", 0, 30)):
+                        _text(value, f"{field}.interests[{j}]", 100)
     elif "opinion_parameters" in payload:
-        raise ValidationError("simulation.opinion_parameters", "仅 ic_deffuant_demo 支持态度参数；请切换引擎或移除此字段")
+        raise ValidationError("simulation.opinion_parameters", "态度参数仅适用于 ic_deffuant_demo 和 local_agent_demo")
     result = {
         "dataset_id": did,
         "content_id": cid,
@@ -275,12 +292,25 @@ def validate_simulation(payload, dataset):
     }
     if opinion_parameters is not None:
         result["opinion_parameters"] = opinion_parameters
-    if "time_parameters" in payload:
-        if engine != OPINION_ENGINE:
-            raise ValidationError("simulation.time_parameters", "时间衰减参数仅适用于态度传播引擎 ic_deffuant_demo")
-        parameters = _object(payload["time_parameters"], "simulation.time_parameters", optional=tuple(TIME_DEFAULTS))
+    if "time_parameters" in payload or engine == AGENT_ENGINE:
+        if engine not in (OPINION_ENGINE, AGENT_ENGINE):
+            raise ValidationError("simulation.time_parameters", "时间衰减参数仅适用于态度传播及用户 Agent 引擎")
+        parameters = _object(payload.get("time_parameters", {}), "simulation.time_parameters", optional=tuple(TIME_DEFAULTS))
         result["time_parameters"] = {
             name: _bounded_number(parameters.get(name, default), f"simulation.time_parameters.{name}", 1, 1440 if name == "step_minutes" else 43200)
             for name, default in TIME_DEFAULTS.items()
         }
+    if "agent_parameters" in payload or engine == AGENT_ENGINE:
+        if engine != AGENT_ENGINE:
+            raise ValidationError("simulation.agent_parameters", "用户 Agent 参数仅适用于 local_agent_demo")
+        parameters = _object(payload.get("agent_parameters", {}), "simulation.agent_parameters", optional=tuple(AGENT_DEFAULTS))
+        bounds = {"memory_limit": (5, 100), "retrieval_count": (1, 10),
+                  "max_posts_per_agent": (1, 5), "cooldown_steps": (1, 10),
+                  "reflection_interval": (1, 20)}
+        result["agent_parameters"] = {
+            name: _integer(parameters.get(name, default), f"simulation.agent_parameters.{name}", *bounds[name])
+            for name, default in AGENT_DEFAULTS.items()
+        }
+        if result["agent_parameters"]["retrieval_count"] > result["agent_parameters"]["memory_limit"]:
+            raise ValidationError("simulation.agent_parameters.retrieval_count", "检索条数不能大于每人记忆容量")
     return result

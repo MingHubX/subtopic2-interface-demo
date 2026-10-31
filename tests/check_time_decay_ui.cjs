@@ -116,7 +116,7 @@ async function bundle(page,context){const id=await page.locator('#jobId').textCo
       await page.evaluate(()=>{document.documentElement.style.zoom=''});await page.setViewportSize({width:1440,height:1100});await page.screenshot({path:path.join(OUT,'time-desktop.png'),fullPage:true});
       await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(OUT,'time-mobile.png'),fullPage:true});
     });
-    assert.deepEqual(errors,[]);submissions.forEach(request=>{assert.equal(request.engine,'ic_deffuant_demo');assert.ok(request.time_parameters);assert.ok(request.opinion_parameters)});
+    assert.deepEqual(errors,[]);submissions.forEach(request=>{assert.equal(request.engine,'local_agent_demo');assert.ok(request.time_parameters);assert.ok(request.opinion_parameters)});
     const report={status:'pass',checks,errors};await fs.writeFile(path.join(OUT,'time-ui-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({status:'pass',checks:checks.length,report:path.join(OUT,'time-ui-report.json')}));
   }catch(error){await page.screenshot({path:path.join(OUT,'failure.png'),fullPage:true}).catch(()=>{});throw error;}
   finally{await context.close();await browser.close();}

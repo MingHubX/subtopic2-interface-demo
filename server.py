@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from contracts import OPINION_ENGINE, ValidationError, validate_dataset, validate_simulation
+from contracts import AGENT_ENGINE, OPINION_ENGINE, ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
 from capabilities import service_capabilities
 
@@ -146,6 +146,12 @@ class Store:
             if 'time_parameters' in request:
                 metadata.update(time_parameters=dict(request['time_parameters']),
                                 time_decay_modeled=True, elapsed_time_unit='minute')
+            if request['engine'] == AGENT_ENGINE:
+                metadata.update(agent_parameters=dict(request['agent_parameters']),
+                                agent_policy='local_rules', agent_effect_modeled=True,
+                                profile_effect_modeled=True, llm_used=False,
+                                memory_retrieval_mode='recency_importance_structured_relevance',
+                                reflection_mode='evidence_based_rule_summary')
             state = {
                 'job_id': job_id, 'status': 'queued', 'created_at': now(),
                 'started_at': None, 'finished_at': None,
@@ -194,8 +200,10 @@ class Store:
             state = json.loads(json.dumps(self.jobs[job_id]))
         prefix = '/api/v1/simulations/' + job_id
         state['outputs'] = {name: prefix + '/' + name for name in ('timeseries', 'graph', 'cohorts', 'bundle')}
-        if state.get('request', {}).get('engine') == OPINION_ENGINE:
+        if state.get('request', {}).get('engine') in (OPINION_ENGINE, AGENT_ENGINE):
             state['outputs']['opinions'] = prefix + '/opinions'
+        if state.get('request', {}).get('engine') == AGENT_ENGINE:
+            state['outputs'].update(agents=prefix + '/agents', propagation=prefix + '/propagation')
         return state
 
     def result(self, job_id):
@@ -208,7 +216,7 @@ class Store:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'Task2Demo/1.1'
+    server_version = 'Task2Demo/1.3'
 
     def log_message(self, fmt, *args):
         logging.info('%s %s', self.address_string(), fmt % args)
@@ -274,6 +282,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, read_json(ROOT / 'data' / 'sample_dataset.json'))
         if method == 'GET' and path == '/api/v1/example-opinion-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_opinion_dataset.json'))
+        if method == 'GET' and path == '/api/v1/example-agent-dataset':
+            return self._json(200, read_json(ROOT / 'data' / 'sample_agent_dataset.json'))
         if method == 'GET' and path == '/api/v1/capabilities':
             return self._json(200, service_capabilities())
         if method == 'GET' and path == '/api/v1/openapi.json':
@@ -287,7 +297,7 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r'/api/v1/datasets/([^/]+)', path)
         if method == 'GET' and match:
             return self._json(200, store.dataset(match.group(1)))
-        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|bundle))?', path)
+        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|agents|propagation|bundle))?', path)
         if method == 'GET' and match:
             job_id, resource = match.groups()
             if resource is None:
@@ -296,7 +306,7 @@ class Handler(BaseHTTPRequestHandler):
             if resource == 'bundle':
                 return self._json(200, result, 'simulation-' + job_id + '.json')
             if resource not in result:
-                raise APIError(409, 'output_not_available', '本次任务使用基础 IC 模型，没有态度演化结果；请选择 IC＋态度演化后重新运行。')
+                raise APIError(409, 'output_not_available', '本次任务没有该类输出，请按任务引擎与 outputs 列表读取结果。')
             return self._json(200, {'job_id': job_id, **result[resource], 'metadata': result['metadata']})
         if method == 'GET' and path in ('/', '/index.html', '/style.css', '/app.js'):
             name = 'index.html' if path == '/' else path[1:]

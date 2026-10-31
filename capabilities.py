@@ -1,7 +1,7 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
-from contracts import ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION
-from model import ENGINE_VERSION, OPINION_ENGINE_VERSION
+from contracts import AGENT_ENGINE, AGENT_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION
+from model import AGENT_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
 
 
 def service_capabilities():
@@ -27,6 +27,17 @@ def service_capabilities():
                                      'endorse_criticize_actions': True, 'text_semantics': False,
                                      'time_decay': True},
             },
+            {
+                'engine': AGENT_ENGINE, 'engine_version': AGENT_ENGINE_VERSION,
+                'required_inputs': ['users[].opinion', 'contents[selected].stance',
+                                    'relations', 'publisher_ids'],
+                'modeled_features': {'opinion_dynamics': True, 'numeric_content_stance': True,
+                                     'endorse_criticize_actions': True, 'text_semantics': False,
+                                     'time_decay': True, 'individual_memory': True,
+                                     'rule_based_reflection': True, 'deferred_planning': True,
+                                     'repeated_publication': True, 'profile_based_decisions': True,
+                                     'llm_decisions': False},
+            },
         ],
         'result_kind': 'simulation',
         'scope': {
@@ -39,6 +50,9 @@ def service_capabilities():
             'simulated_time': {'unit': 'minute', 'step_minutes_range': [1, 1440],
                                'half_life_minutes_range': [1, 43200],
                                'origin': 'initial_publication', 'repost_resets_age': False},
+            'local_agents': {'policy': 'local_rules', 'default_parameters': dict(AGENT_DEFAULTS),
+                             'max_posts_per_agent': 5, 'memory_limit_per_agent': 100,
+                             'future_llm_policy_implemented': False},
         },
         'inputs': {
             'propagation': ['users.user_id', 'relations.source_user_id',
@@ -48,13 +62,18 @@ def service_capabilities():
             'stored_without_behavior_effect': ['contents', 'users.role', 'users.profile',
                                              'behavior_rules', 'event.fact_anchor', 'platform'],
             'probability_source': 'provided_by_input_not_automatically_calibrated',
+            'agent_behavior': ['users.role', 'users.profile.activity_level', 'users.profile.interests',
+                               'users.opinion', 'contents[selected].stance', 'agent_parameters',
+                               'own_observed_posts', 'own_retrieved_memories', 'own_rule_reflections'],
         },
         'outputs': {
             'summary': '导入用户中的模拟节点激活规模，包含初始发布节点。',
             'timeseries': '第0至请求轮次的新增与累计模拟激活；step不对应真实时钟。',
             'graph': '全部导入节点及本次模拟的成功激活父边，不是现实因果链。',
             'cohorts': '按唯一主圈层统计；分母为导入人数，空圈层比例为null。',
-            'opinions': '仅 ic_deffuant_demo 提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。',
+            'opinions': 'ic_deffuant_demo和local_agent_demo提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。',
+            'agents': '仅 local_agent_demo 提供各用户自身记忆、规则反思、待办及行为决策记录；不调用大模型。',
+            'propagation': '仅 local_agent_demo 提供全部模拟接触、帖子和有来源证据的帖子传播边；用户可多次发表。',
             'unavailable_metrics': ['real_exposure_users', 'views'],
             'unavailable_value': None,
         },
@@ -62,6 +81,7 @@ def service_capabilities():
             'multi_publisher': True, 'content_effect': False,
             'opinion_dynamics_available': True,
             'time_decay_available': True,
+            'local_agents_available': True,
             'modality_effect': False, 'heterogeneous_agent_behavior': False,
             'platform_recommendation': False, 'cross_platform': False,
             'fact_consistency_check': False, 'key_node_identification': False,
@@ -75,5 +95,8 @@ def service_capabilities():
             '顶层 engine 和 modeled_features 描述默认基础 IC；各引擎的额外能力见 available_engines。',
             '态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。',
             '时间步长与信息半衰期是仿真假设；指数新鲜度只降低接触机会，尚未用真实时间戳校准。',
+            'local_agent_demo借鉴Generative Agents的记忆、检索、反思和规划架构；本版是规则实现，没有复现原论文的大模型智能体。',
+            'Agent兴趣匹配是接收者与来源作者的兴趣标签重合规则，反思是基于已有证据的规则摘要；地区与职业描述不用于推断态度。',
+            '用户首次参与森林只用于人数概览，完整多次发表路径以propagation中的帖子及接触账本为准。',
         ],
     }
