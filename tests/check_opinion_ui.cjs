@@ -43,6 +43,7 @@ async function upload(page,data,name){await page.locator('#fileInput').setInputF
       assert.ok((await page.locator('#opinionActionsCaption').textContent()).includes('针对所接触消息'));
       assert.ok(await page.locator('#opinionSettings').isVisible());
       const request=await run(page);assert.equal(request.engine,'ic_deffuant_demo');
+      assert.deepEqual(request.time_parameters,{step_minutes:30,half_life_minutes:180});
       assert.equal(request.opinion_parameters.confidence_threshold,.5);
       assert.equal(request.opinion_parameters.convergence_rate,.25);
       assert.ok(await page.locator('#opinionResults').isVisible());
@@ -102,6 +103,10 @@ async function upload(page,data,name){await page.locator('#fileInput').setInputF
       await page.locator('#confidenceInput').fill('0.5');await ready(page);
     });
     await record('non-forwarder attitude follows the hand calculation and labels remain text',async()=>{
+      // Isolate the original bounded-confidence arithmetic from stochastic time-decayed contact.
+      // The product always sends time parameters; only this deterministic legacy math fixture omits them.
+      const legacyMath=async route=>{const request=route.request().postDataJSON();delete request.time_parameters;await route.continue({postData:JSON.stringify(request)});};
+      await page.route('**/api/v1/simulations',legacyMath);
       const response=await context.request.get(BASE+'/api/v1/example-opinion-dataset');assert.equal(response.status(),200);
       const data=await response.json();data.dataset_id='opinion-browser-'+Date.now();
       if(data.event.metadata)delete data.event.metadata.opinion_axis;
@@ -128,6 +133,9 @@ async function upload(page,data,name){await page.locator('#fileInput').setInputF
       assert.ok(Math.abs(receiver.final_opinion-.3)<1e-12);
       assert.equal(result.graph.nodes.find(node=>node.id==='op-receiver').activated,false);
       assert.equal(result.summary.criticize_transmissions,0);
+      assert.ok(await page.locator('#timeResults').isHidden());
+      assert.ok((await page.locator('#chartPlot svg').textContent()).includes('仿真步数'));
+      await page.unroute('**/api/v1/simulations',legacyMath);
     });
     await record('attitude controls, chart and table stay inside the page at each width',async()=>{
       for(const width of [320,390,768,1440,2560]){

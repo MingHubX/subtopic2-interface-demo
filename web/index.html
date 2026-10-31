@@ -87,7 +87,15 @@
           </div>
           <p id="opinionReadiness" class="opinion-readiness" role="status" hidden></p>
         </div>
-        <p class="model-note" id="modelNote">传播前按用户与消息立场的接近程度，选择赞同、反驳或不传播；态度在轮末按接纳门槛调整。边概率表示模拟接触概率，一步是仿真轮次，不对应真实时间。当前未使用文字语义。</p>
+        <div id="timeSettings" class="opinion-settings">
+          <p><strong>时间与信息衰减</strong> · 从首发时刻开始计时。经过一个半衰期，信息新鲜度降为 50%，模拟接触概率也相应降低。</p>
+          <div class="form-grid">
+            <div class="field"><label for="stepMinutesInput">每步时长（分钟，1–1440）</label><input id="stepMinutesInput" type="number" min="1" max="1440" step="any" value="30" required disabled></div>
+            <div class="field"><label for="halfLifeHoursInput">信息半衰期（小时，1 分钟–720 小时）</label><input id="halfLifeHoursInput" type="number" min="0.016666666666666666" max="720" step="any" value="3" required disabled></div>
+          </div>
+          <p class="opinion-readiness" id="timeReadiness" role="status" hidden></p>
+        </div>
+        <p class="model-note" id="modelNote">传播前按用户与消息立场的接近程度，选择赞同、反驳或不传播；态度在轮末按接纳门槛调整。信息越旧，接触机会越少；转发和反驳不重置首发年龄，也不会使态度自动归零。时间参数为合成场景设定，尚未标定真实事件的传播速度。当前未使用文字语义。</p>
         <div class="run-row"><button class="button primary" id="runBtn" type="submit" disabled>开始仿真 <span aria-hidden="true">→</span></button><span class="status" id="runStatus" role="status" aria-live="polite">导入数据后即可运行</span></div>
         <div class="progress-track" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
       </form>
@@ -98,7 +106,8 @@
       <div id="resultBody" hidden>
         <p class="result-meta" id="resultMeta"></p>
         <div class="kpis"><div class="kpi"><div class="label">累计激活节点</div><div class="value" id="kpiTotal">—</div><div class="caption">包含初始发布用户</div></div><div class="kpi"><div class="label">新增激活节点</div><div class="value" id="kpiNew">—</div><div class="caption">不含初始发布用户</div></div><div class="kpi"><div class="label">到达圈层</div><div class="value" id="kpiCohorts">—</div><div class="caption">存在已激活节点的圈层</div></div><div class="kpi"><div class="label">最大传播深度</div><div class="value" id="kpiDepth">—</div><div class="caption">由发布用户向外的激活层数</div></div></div>
-        <div class="visuals"><section class="visual-panel"><div class="visual-head"><div><h3>时间演化曲线</h3><p>横轴为仿真步数，纵轴为节点数</p></div></div><div id="chartPlot" class="plot chart-plot" tabindex="0" role="region" aria-label="时间曲线，可横向滚动"></div><p class="plot-help">窄屏可在图内左右滚动，保持文字与曲线清晰。</p><div class="legend"><span><i class="dot"></i>累计激活</span><span><i class="dot bar"></i>本轮新增激活</span></div></section><section class="visual-panel"><div class="visual-head"><div><h3>模拟激活传播图</h3><p>只显示本次成功激活的连接，非原始关系网络</p></div></div><div id="graphPlot" class="plot graph-plot" tabindex="0" role="region" aria-label="模拟传播图，可横向或纵向滚动"></div><p id="graphDetail" class="node-detail" role="status">点击节点或用 Tab 聚焦，查看完整用户信息。</p><div class="legend" id="graphLegend"></div></section></div>
+        <section id="timeResults" class="visual-panel" style="margin-bottom:1.25rem" aria-labelledby="timeResultsTitle" hidden><div class="visual-head"><h3 id="timeResultsTitle">信息新鲜度随时间下降</h3><p id="timeSummary"></p></div><div id="freshnessPlot" class="plot" tabindex="0" role="region" aria-label="信息新鲜度曲线，纵轴零到百分之百，可横向滚动"></div><p class="plot-help" id="timeResultNote">新鲜度乘以基础接触概率；它不是态度分值。横轴为场景中的仿真经过时间，与程序计算耗时不同。</p></section>
+        <div class="visuals"><section class="visual-panel"><div class="visual-head"><div><h3>时间演化曲线</h3><p id="chartAxisDescription">横轴为仿真经过时间，纵轴为节点数</p></div></div><div id="chartPlot" class="plot chart-plot" tabindex="0" role="region" aria-label="时间曲线，可横向滚动"></div><p class="plot-help">窄屏可在图内左右滚动；数据点提示保留仿真轮次。</p><div class="legend"><span><i class="dot"></i>累计激活</span><span><i class="dot bar"></i>本轮新增激活</span></div></section><section class="visual-panel"><div class="visual-head"><div><h3>模拟激活传播图</h3><p>只显示本次成功激活的连接，非原始关系网络</p></div></div><div id="graphPlot" class="plot graph-plot" tabindex="0" role="region" aria-label="模拟传播图，可横向或纵向滚动"></div><p id="graphDetail" class="node-detail" role="status">点击节点或用 Tab 聚焦，查看完整用户信息。</p><div class="legend" id="graphLegend"></div></section></div>
         <section class="table-section"><h3>圈层激活统计</h3><p>按导入数据中的用户去重。比例的分母是该圈层在本次数据集中的用户数。</p><div class="table-scroll" tabindex="0" role="region" aria-label="圈层激活统计，可横向滚动"><table><caption class="sr-only">各圈层用户数、激活人数、激活比例和首次激活步数</caption><thead><tr><th scope="col">圈层</th><th scope="col" class="numeric">用户数</th><th scope="col" class="numeric">已激活</th><th scope="col" class="numeric">激活比例</th><th scope="col" class="numeric">首次激活步数</th></tr></thead><tbody id="cohortRows"></tbody></table></div></section>
         <section id="opinionResults" class="opinion-results" aria-labelledby="opinionTitle" hidden>
           <h3 id="opinionTitle">用户态度怎样变化</h3>
@@ -141,8 +150,16 @@
   function activityLabel(user){const value=user.profile?.activity_level;if(state.dataset?.provenance?.kind!=='synthetic'||typeof value!=='number'||!Number.isFinite(value)||value<0||value>1)return '';return '合成活跃：'+(value>=.66?'高':value>=.33?'中':'低');}
   const OPINION_ENGINE='ic_deffuant_demo';
   const opinionFields=[['confidence_threshold','confidenceInput',0,2,'观点接纳门槛'],['convergence_rate','convergenceInput',0,1,'态度调整比例'],['endorse_probability','endorseInput',0,1,'赞同式传播倾向'],['criticize_probability','criticizeInput',0,1,'反驳式传播倾向']];
+  const timeFields=['stepMinutesInput','halfLifeHoursInput'];
   const signed=n=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(3):'—';
   function opinionParameters(){const values={};opinionFields.forEach(([key,id,min,max,label])=>{const raw=$(id).value.trim(),value=Number(raw);if(!raw||!Number.isFinite(value)||value<min||value>max)throw new Error(label+'应为 '+min+' 到 '+max+' 的有限数值。');values[key]=value});return values;}
+  function timeParameters(){
+    const stepRaw=$('stepMinutesInput').value.trim(),halfRaw=$('halfLifeHoursInput').value.trim(),step=Number(stepRaw),hours=Number(halfRaw);
+    if(!stepRaw||!Number.isFinite(step)||step<1||step>1440)throw new Error('每步时长应为 1 到 1440 分钟的有限数值。');
+    if(!halfRaw||!Number.isFinite(hours)||hours<1/60||hours>720)throw new Error('信息半衰期应为 1 分钟到 720 小时之间的有限数值（小时填写，最小约 0.016667）。');
+    return {step_minutes:step,half_life_minutes:hours*60};
+  }
+  function timeProblem(){if(!state.dataset)return '';try{timeParameters()}catch(error){return error.message}return '';}
   function opinionProblem(){
     if(!state.dataset)return '';
     const missing=state.dataset.users.filter(u=>typeof u.opinion!=='number'||!Number.isFinite(u.opinion)||u.opinion< -1||u.opinion>1);
@@ -160,11 +177,12 @@
   function notify(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true},2200);}
   function flow(stage){[1,2,3].forEach(i=>{const el=$('flow'+i);el.classList.toggle('done',i<stage);el.classList.toggle('active',i===stage);if(i===stage)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});}
   function updateControls(){
-    const busy=state.importing||state.running,ready=!!state.dataset,problem=opinionProblem();
+    const busy=state.importing||state.running,ready=!!state.dataset,opinionIssue=opinionProblem(),timeIssue=timeProblem(),problem=opinionIssue||timeIssue;
     ['opinionExampleBtn','fileInput','applyInput','datasetEditor'].forEach(id=>{$(id).disabled=busy});
     ['contentSelect','publisherSearch','stepsInput','seedInput','scenarioInput','clearPublishers'].forEach(id=>{$(id).disabled=busy||!ready});
     opinionFields.forEach(([,id])=>{$(id).disabled=busy||!ready});
-    updateModelInfo(problem);
+    timeFields.forEach(id=>{$(id).disabled=busy||!ready});
+    updateModelInfo(opinionIssue);$('timeReadiness').textContent=timeIssue;$('timeReadiness').hidden=!timeIssue;
     document.querySelectorAll('#publisherList input').forEach(el=>{el.disabled=busy||!ready});
     $('runBtn').disabled=busy||!ready||state.dirty||!state.publishers.size||!!problem;
     $('downloadInput').disabled=busy||!ready;$('downloadResults').disabled=busy||!state.outputs;$('copyJob').disabled=!state.job;
@@ -175,7 +193,7 @@
     $('editorStatus').classList.toggle('dirty-note',state.dirty);
   }
   async function api(path,options={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const response=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})},signal:controller.signal});let payload;try{payload=await response.json()}catch(e){throw new Error('服务未返回有效 JSON，请确认演示服务已正常启动。')}if(!response.ok){const detail=payload.error||{};throw new Error((detail.field?detail.field+'：':'')+(detail.message||'请求失败（'+response.status+'）'))}return payload}catch(e){if(e.name==='AbortError')throw new Error('请求超时，请检查服务状态后重试。');if(e instanceof TypeError)throw new Error('无法连接演示服务，请确认已经启动服务，并通过本地网页地址访问。');throw e}finally{clearTimeout(timeout)}}
-  function clearResults(){state.pollToken++;state.apiSeq++;state.apiReading=false;state.job=null;state.outputs=null;state.json=null;$('resultEmpty').hidden=false;$('resultBody').hidden=true;$('opinionResults').hidden=true;$('opinionRows').replaceChildren();$('opinionPlot').replaceChildren();$('jobId').textContent='尚未提交';$('jsonTitle').textContent='接口响应';$('jsonOutput').textContent='运行仿真后，在接口列表中选择一项。';$('copyJson').disabled=true;$('progressBar').style.width='0%';document.querySelectorAll('.endpoint').forEach(b=>b.classList.remove('selected'));}
+  function clearResults(){state.pollToken++;state.apiSeq++;state.apiReading=false;state.job=null;state.outputs=null;state.json=null;$('resultEmpty').hidden=false;$('resultBody').hidden=true;$('opinionResults').hidden=true;$('timeResults').hidden=true;$('freshnessPlot').replaceChildren();$('opinionRows').replaceChildren();$('opinionPlot').replaceChildren();$('jobId').textContent='尚未提交';$('jsonTitle').textContent='接口响应';$('jsonOutput').textContent='运行仿真后，在接口列表中选择一项。';$('copyJson').disabled=true;$('progressBar').style.width='0%';document.querySelectorAll('.endpoint').forEach(b=>b.classList.remove('selected'));}
   function clearDataset(){state.dataset=null;state.receipt=null;state.publishers.clear();state.dirty=false;clearResults();$('datasetEmpty').hidden=false;$('datasetInfo').hidden=true;$('syntheticSummary').hidden=true;$('sourceBadge').textContent='等待导入数据';$('sourceBadge').className='pill wait';$('contentSelect').replaceChildren(new Option('请先导入数据',''));$('publisherSearch').value='';$('publisherList').replaceChildren();const hint=document.createElement('p');hint.className='publisher-empty';hint.textContent='导入数据后选择一个或多个用户。';$('publisherList').append(hint);$('publisherCount').textContent='尚未导入用户';$('contentHint').textContent='内容与模态信息将随任务保存。';$('runStatus').textContent='导入数据后即可运行';flow(1);updateControls();}
   async function importDataset(read){
     if(state.importing||state.running)return;
@@ -234,27 +252,47 @@
     if(!state.publishers.size)throw new Error('请至少选择一名初始发布用户。');
     const problem=opinionProblem();if(problem)throw new Error(problem);
     const request={dataset_id:state.dataset.dataset_id,content_id:$('contentSelect').value,publisher_ids:state.dataset.users.filter(u=>state.publishers.has(u.user_id)).map(u=>u.user_id),steps,random_seed:seed,engine:OPINION_ENGINE,scenario_name:$('scenarioInput').value.trim()||'演示方案'};
-    request.opinion_parameters=opinionParameters();return request;
+    request.opinion_parameters=opinionParameters();request.time_parameters=timeParameters();return request;
   }
   async function runSimulation(){if(state.running||state.importing)return;clearError();let request;try{request=buildRequest()}catch(e){showError(e);return}clearResults();state.running=true;flow(2);$('runStatus').textContent='正在提交任务…';updateControls();try{const submitted=await api('/api/v1/simulations',{method:'POST',body:JSON.stringify(request)});state.job=submitted;$('jobId').textContent=submitted.job_id;showJson('提交任务响应',{request,response:submitted});selectEndpoint('submit');const token=++state.pollToken;let finished=false,failures=0;for(let attempt=0;attempt<180&&token===state.pollToken;attempt++){if(attempt>0)await new Promise(resolve=>setTimeout(resolve,800));let job;try{job=await api('/api/v1/simulations/'+encodeURIComponent(submitted.job_id));failures=0}catch(e){failures++;if(failures>=3)throw e;$('runStatus').textContent='暂时无法查询，正在重试…';continue}state.job=job;const p=job.progress||{};const total=number(p.total_steps)||request.steps,done=number(p.completed_steps);$('progressBar').style.width=Math.min(100,100*done/total)+'%';$('runStatus').textContent=job.status==='queued'?'任务已排队…':job.status==='running'?'正在仿真 · '+done+' / '+total+' 步':'正在获取结果…';if(job.status==='failed'){const err=job.error;throw new Error('仿真失败：'+(typeof err==='string'?err:(err?.message||'请查看任务详情。')))}if(job.status==='completed'){const base='/api/v1/simulations/'+encodeURIComponent(job.job_id);const [timeseries,graph,cohorts]=await Promise.all([api(base+'/timeseries'),api(base+'/graph'),api(base+'/cohorts')]);const opinions=await api(base+'/opinions');state.outputs={timeseries,graph,cohorts,opinions};renderResults(job);showJson('任务状态与结果摘要',job);selectEndpoint('status');$('progressBar').style.width='100%';$('runStatus').textContent='仿真完成，结果已可通过接口读取';flow(3);finished=true;break}}if(!finished&&token===state.pollToken)throw new Error('任务尚未完成，页面已停止等待。请保留任务编号，通过状态接口继续查询。')}catch(e){$('runStatus').textContent='本次操作未完成';showError(e)}finally{state.running=false;updateControls();}}
-  function renderResults(job){const s=job.summary||{};const cohortItems=state.outputs.cohorts.items||[];$('resultEmpty').hidden=true;$('resultBody').hidden=false;$('kpiTotal').textContent=format(s.total_activated_users);$('kpiNew').textContent=format(s.newly_activated_users);$('kpiCohorts').textContent=cohortItems.filter(c=>number(c.activated_users)>0).length+' / '+cohortItems.length;$('kpiDepth').textContent=format(s.max_depth);const req=job.request||{},meta=job.metadata||{};$('resultMeta').textContent=[req.scenario_name||'演示方案','数据版本 '+(meta.data_version||state.dataset?.data_version||'—'),'随机种子 '+(req.random_seed??meta.random_seed??'—'),'共 '+format(s.requested_steps??req.steps)+' 个模拟步'].join(' · ');drawChart(state.outputs.timeseries.items||[]);drawGraph(state.outputs.graph);renderCohorts(cohortItems);renderOpinions(state.outputs.opinions,s);}
+  function renderResults(job){const s=job.summary||{};const cohortItems=state.outputs.cohorts.items||[];$('resultEmpty').hidden=true;$('resultBody').hidden=false;$('kpiTotal').textContent=format(s.total_activated_users);$('kpiNew').textContent=format(s.newly_activated_users);$('kpiCohorts').textContent=cohortItems.filter(c=>number(c.activated_users)>0).length+' / '+cohortItems.length;$('kpiDepth').textContent=format(s.max_depth);const req=job.request||{},meta=job.metadata||{};$('resultMeta').textContent=[req.scenario_name||'演示方案','数据版本 '+(meta.data_version||state.dataset?.data_version||'—'),'随机种子 '+(req.random_seed??meta.random_seed??'—'),'共 '+format(s.requested_steps??req.steps)+' 个模拟步'].join(' · ');const items=state.outputs.timeseries.items||[];renderTimeResults(items,s,meta.time_parameters||req.time_parameters);drawChart(items);drawGraph(state.outputs.graph);renderCohorts(cohortItems);renderOpinions(state.outputs.opinions,s);}
   const NS='http://www.w3.org/2000/svg';
   const uiScale=()=>Math.max(1,parseFloat(getComputedStyle(document.documentElement).fontSize)/16);
   function svgEl(tag,attrs={},text){const node=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));if(text!==undefined)node.textContent=String(text);return node;}
+  const compact=n=>Number(n).toLocaleString('zh-CN',{maximumFractionDigits:3});
+  const hasMinutes=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
+  function elapsedLabel(minutes){return hasMinutes(minutes)?(minutes>=60?compact(minutes/60)+' 小时（'+compact(minutes)+' 分钟）':compact(minutes)+' 分钟'):'';}
+  function plotTime(items){const timed=items.length>0&&items.every(row=>hasMinutes(row.elapsed_minutes)),max=Math.max(1,...items.map(row=>number(timed?row.elapsed_minutes:row.step))),divisor=timed&&max>=60?60:1;return {timed,max,value:row=>number(timed?row.elapsed_minutes:row.step),tick:row=>compact(number(timed?row.elapsed_minutes:row.step)/divisor),title:timed?'仿真经过时间（'+(divisor===60?'小时':'分钟')+'）':'仿真步数',tooltip:row=>'第 '+row.step+' 步'+(timed?' · 仿真经过 '+elapsedLabel(row.elapsed_minutes):'')};}
+  function renderTimeResults(items,summary,parameters){
+    const enabled=items.length>0&&items.every(row=>hasMinutes(row.elapsed_minutes)&&typeof row.freshness_factor==='number'&&Number.isFinite(row.freshness_factor));$('timeResults').hidden=!enabled;if(!enabled){$('freshnessPlot').replaceChildren();return;}
+    const duration=hasMinutes(summary.simulated_duration_minutes)?summary.simulated_duration_minutes:items.at(-1).elapsed_minutes;
+    $('timeSummary').textContent='仿真经过 '+elapsedLabel(duration)+(parameters?' · 每步 '+elapsedLabel(parameters.step_minutes)+' · 信息半衰期 '+elapsedLabel(parameters.half_life_minutes):'')+' · 末轮信息新鲜度 '+percent(summary.final_freshness_factor??items.at(-1).freshness_factor)+'。';
+    drawFreshnessChart(items);
+  }
+  function drawFreshnessChart(items){
+    const target=$('freshnessPlot');target.replaceChildren();if($('timeResults').hidden||!items.length)return;
+    const scale=uiScale(),W=Math.max(520,Math.round(target.clientWidth/scale-20)),H=230,pad={l:58,r:28,t:23,b:46},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b,axis=plotTime(items),x=row=>pad.l+iw*axis.value(row)/axis.max,y=value=>pad.t+ih*(1-Math.max(0,Math.min(1,number(value))));
+    const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'信息新鲜度从百分之百按半衰期下降，横轴为仿真经过时间，纵轴零到百分之百'});svg.style.width=W*scale+'px';svg.style.height=H*scale+'px';target.append(svg);
+    [0,.25,.5,.75,1].forEach(value=>{svg.append(svgEl('line',{x1:pad.l,y1:y(value),x2:W-pad.r,y2:y(value),stroke:'#e4ece8'}));svg.append(svgEl('text',{x:pad.l-10,y:y(value)+5,'text-anchor':'end',fill:'#667e72','font-size':13},value*100+'%'))});
+    svg.append(svgEl('path',{d:items.map((row,i)=>(i?'L':'M')+x(row)+','+y(row.freshness_factor)).join(' '),fill:'none',stroke:'#bf8840','stroke-width':2.6}));
+    const skip=Math.max(1,Math.ceil(items.length/7));items.forEach((row,i)=>{const circle=svgEl('circle',{cx:x(row),cy:y(row.freshness_factor),r:items.length>40?1.8:3.2,fill:'#fff',stroke:'#bf8840','stroke-width':1.5,'data-step':row.step,'data-elapsed-minutes':row.elapsed_minutes,'data-freshness-factor':row.freshness_factor});circle.append(svgEl('title',{},axis.tooltip(row)+' · 信息新鲜度 '+percent(row.freshness_factor)));svg.append(circle);if(i%skip===0||i===items.length-1)svg.append(svgEl('text',{x:x(row),y:H-pad.b+24,'text-anchor':'middle',fill:'#667e72','font-size':13},axis.tick(row)))});
+    svg.append(svgEl('text',{x:W-pad.r,y:H-3,'text-anchor':'end',fill:'#667e72','font-size':12},axis.title));
+  }
   function drawChart(items){
     const target=$('chartPlot');target.replaceChildren();if(!items.length)return;
     const scale=uiScale(),W=Math.max(520,Math.round(target.clientWidth/scale-20)),H=330,pad={l:54,r:26,t:24,b:49},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
-    const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'累计激活节点与本轮新增激活节点，横轴为仿真步数，纵轴为节点数'});svg.style.width=W*scale+'px';svg.style.height=H*scale+'px';target.append(svg);
-    const maxCount=Math.max(1,...items.map(x=>number(x.cumulative_activated_users))),tick=Math.max(1,Math.ceil(maxCount/4)),ymax=Math.ceil(maxCount/tick)*tick,maxStep=Math.max(1,...items.map(x=>number(x.step)));
-    const x=n=>pad.l+iw*number(n)/maxStep,y=n=>H-pad.b-ih*number(n)/ymax;
+    const axis=plotTime(items);$('chartAxisDescription').textContent='横轴为'+axis.title+'，纵轴为节点数';
+    const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'累计激活节点与本轮新增激活节点，横轴为'+axis.title+'，纵轴为节点数'});svg.style.width=W*scale+'px';svg.style.height=H*scale+'px';target.append(svg);
+    const maxCount=Math.max(1,...items.map(x=>number(x.cumulative_activated_users))),tick=Math.max(1,Math.ceil(maxCount/4)),ymax=Math.ceil(maxCount/tick)*tick;
+    const x=row=>pad.l+iw*axis.value(row)/axis.max,y=n=>H-pad.b-ih*number(n)/ymax;
     for(let value=0;value<=ymax;value+=tick){const yy=y(value);svg.append(svgEl('line',{x1:pad.l,y1:yy,x2:W-pad.r,y2:yy,stroke:'#e4ece8','stroke-width':1}));svg.append(svgEl('text',{x:pad.l-10,y:yy+5,'text-anchor':'end',fill:'#667e72','font-size':13},format(value)))}
     const barWidth=Math.max(2,Math.min(24,iw/(items.length*1.8)));
-    items.forEach(row=>{const yy=y(row.new_activated_users),b=svgEl('rect',{x:x(row.step)-barWidth/2,y:yy,width:barWidth,height:Math.max(0,H-pad.b-yy),fill:'#9bd4c7',rx:2});b.append(svgEl('title',{},'第 '+row.step+' 步新增激活 '+row.new_activated_users));svg.append(b)});
-    const d=items.map((row,i)=>(i?'L':'M')+x(row.step)+','+y(row.cumulative_activated_users)).join(' ');
-    svg.append(svgEl('path',{d:d+' L'+x(items.at(-1).step)+','+(H-pad.b)+' L'+x(items[0].step)+','+(H-pad.b)+' Z',fill:'#315ecc',opacity:.05}));svg.append(svgEl('path',{d,fill:'none',stroke:'#315ecc','stroke-width':2.6,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    items.forEach(row=>{const yy=y(row.new_activated_users),b=svgEl('rect',{x:x(row)-barWidth/2,y:yy,width:barWidth,height:Math.max(0,H-pad.b-yy),fill:'#9bd4c7',rx:2});b.append(svgEl('title',{},axis.tooltip(row)+' · 新增激活 '+row.new_activated_users));svg.append(b)});
+    const d=items.map((row,i)=>(i?'L':'M')+x(row)+','+y(row.cumulative_activated_users)).join(' ');
+    svg.append(svgEl('path',{d:d+' L'+x(items.at(-1))+','+(H-pad.b)+' L'+x(items[0])+','+(H-pad.b)+' Z',fill:'#315ecc',opacity:.05}));svg.append(svgEl('path',{d,fill:'none',stroke:'#315ecc','stroke-width':2.6,'stroke-linejoin':'round','stroke-linecap':'round'}));
     let lastLabel=-Infinity;const skip=Math.max(1,Math.ceil(items.length/7));
-    items.forEach((row,i)=>{const xx=x(row.step);if((i%skip===0&&xx<W-pad.r-32)||i===items.length-1){if(xx-lastLabel>27){svg.append(svgEl('text',{x:xx,y:H-pad.b+24,'text-anchor':'middle',fill:'#667e72','font-size':13},row.step));lastLabel=xx}}const c=svgEl('circle',{cx:xx,cy:y(row.cumulative_activated_users),r:items.length>40?1.6:3.5,fill:'#fff',stroke:'#315ecc','stroke-width':1.7});c.append(svgEl('title',{},'第 '+row.step+' 步：累计激活 '+row.cumulative_activated_users+'，新增 '+row.new_activated_users));svg.append(c)});
-    svg.append(svgEl('text',{x:W-pad.r,y:H-3,'text-anchor':'end',fill:'#667e72','font-size':12},'仿真步数'));
+    items.forEach((row,i)=>{const xx=x(row);if((i%skip===0&&xx<W-pad.r-32)||i===items.length-1){if(xx-lastLabel>27){svg.append(svgEl('text',{x:xx,y:H-pad.b+24,'text-anchor':'middle',fill:'#667e72','font-size':13},axis.tick(row)));lastLabel=xx}}const c=svgEl('circle',{cx:xx,cy:y(row.cumulative_activated_users),r:items.length>40?1.6:3.5,fill:'#fff',stroke:'#315ecc','stroke-width':1.7,'data-step':row.step});c.append(svgEl('title',{},axis.tooltip(row)+' · 累计激活 '+row.cumulative_activated_users+'，新增 '+row.new_activated_users));svg.append(c)});
+    svg.append(svgEl('text',{x:W-pad.r,y:H-3,'text-anchor':'end',fill:'#667e72','font-size':12},axis.title));
   }
   function drawGraph(graph){
     const target=$('graphPlot'),legend=$('graphLegend');target.replaceChildren();legend.replaceChildren();$('graphDetail').textContent='点击节点或用 Tab 聚焦，查看完整用户信息。';
@@ -265,8 +303,8 @@
     const defs=svgEl('defs'),marker=svgEl('marker',{id:'graphArrow',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'});marker.append(svgEl('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'#a8c2b5'}));defs.append(marker);svg.append(defs);
     const pos=new Map(),cohorts=state.dataset?.cohorts||[],colors=new Map(cohorts.map((c,i)=>[c.cohort_id,i<palette.length?palette[i]:`hsl(${Math.round(i*137.508)%360} 48% 43%)`]));
     groups.forEach((nodes,depth)=>{const xx=maxDepth===0?W/2:60+(W-120)*depth/maxDepth;svg.append(svgEl('text',{x:xx,y:23,'text-anchor':'middle',fill:'#678170','font-size':13},depth===0?'初始发布':'第 '+depth+' 层'));nodes.forEach((n,i)=>pos.set(n.id,{x:xx,y:50+(H-90)*(i+.5)/nodes.length}))});
-    (graph.edges||[]).forEach(e=>{const a=pos.get(e.source),b=pos.get(e.target);if(!a||!b)return;const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,line=svgEl('line',{x1:a.x+dx/len*11,y1:a.y+dy/len*11,x2:b.x-dx/len*15,y2:b.y-dy/len*15,stroke:'#bfd1c6','stroke-width':1.5,'marker-end':'url(#graphArrow)'});line.append(svgEl('title',{},e.source+' → '+e.target+'，第 '+e.step+' 步'));svg.append(line)});
-    active.forEach(n=>{const a=pos.get(n.id);if(!a)return;const seed=n.parent_user_id===null||n.parent_user_id===undefined,cohort=cohorts.find(c=>c.cohort_id===n.cohort_id),full=(n.label||n.id)+'（'+n.id+'） · '+(cohort?.name||n.cohort_id)+' · 第 '+n.activated_at_step+' 步激活'+(seed?' · 初始发布用户':' · 来源 '+n.parent_user_id)+(typeof n.final_opinion==='number'?' · 态度 '+signed(n.initial_opinion)+' → '+signed(n.final_opinion):''),g=svgEl('g',{class:'graph-node',tabindex:0,role:'button','aria-label':full});
+    (graph.edges||[]).forEach(e=>{const a=pos.get(e.source),b=pos.get(e.target);if(!a||!b)return;const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,line=svgEl('line',{x1:a.x+dx/len*11,y1:a.y+dy/len*11,x2:b.x-dx/len*15,y2:b.y-dy/len*15,stroke:'#bfd1c6','stroke-width':1.5,'marker-end':'url(#graphArrow)'});line.append(svgEl('title',{},e.source+' → '+e.target+'，第 '+e.step+' 步'+(hasMinutes(e.elapsed_minutes)?' · 仿真经过 '+elapsedLabel(e.elapsed_minutes):'')+(typeof e.freshness_factor==='number'?' · 信息新鲜度 '+percent(e.freshness_factor):'')));svg.append(line)});
+    active.forEach(n=>{const a=pos.get(n.id);if(!a)return;const seed=n.parent_user_id===null||n.parent_user_id===undefined,cohort=cohorts.find(c=>c.cohort_id===n.cohort_id),full=(n.label||n.id)+'（'+n.id+'） · '+(cohort?.name||n.cohort_id)+' · 第 '+n.activated_at_step+' 步激活'+(hasMinutes(n.activated_at_minutes)?' · 仿真经过 '+elapsedLabel(n.activated_at_minutes):'')+(seed?' · 初始发布用户':' · 来源 '+n.parent_user_id)+(typeof n.final_opinion==='number'?' · 态度 '+signed(n.initial_opinion)+' → '+signed(n.final_opinion):''),g=svgEl('g',{class:'graph-node',tabindex:0,role:'button','aria-label':full});
       const circle=svgEl('circle',{cx:a.x,cy:a.y,r:seed?10:8.5,fill:colors.get(n.cohort_id)||palette[0],stroke:seed?'#203e49':'#fff','stroke-width':seed?2:1.7});circle.append(svgEl('title',{},full));g.append(circle);
       const id=String(n.id),label=svgEl('text',{x:a.x,y:a.y+26,'text-anchor':'middle',fill:'#466954','font-size':13},id.length>11?id.slice(0,8)+'…':id);label.append(svgEl('title',{},full));g.append(label);
       const show=()=>{$('graphDetail').textContent=full};g.addEventListener('click',show);g.addEventListener('focus',show);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}});svg.append(g);
@@ -286,13 +324,13 @@
   }
   function drawOpinionChart(items){
     const target=$('opinionPlot');target.replaceChildren();if(!items.length)return;
-    const scale=uiScale(),W=Math.max(520,Math.round(target.clientWidth/scale-20)),H=280,pad={l:58,r:28,t:25,b:45},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b,maxStep=Math.max(1,...items.map(row=>number(row.step)));
-    const x=n=>pad.l+iw*number(n)/maxStep,y=n=>pad.t+ih*(1-number(n))/2;
+    const scale=uiScale(),W=Math.max(520,Math.round(target.clientWidth/scale-20)),H=280,pad={l:58,r:28,t:25,b:45},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b,axis=plotTime(items);
+    const x=row=>pad.l+iw*axis.value(row)/axis.max,y=n=>pad.t+ih*(1-number(n))/2;
     const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'全部导入用户的逐轮平均态度，负一表示'+opinionAxis().negative+'，正一表示'+opinionAxis().positive+'，零表示平均'+opinionAxis().neutral});svg.style.width=W*scale+'px';svg.style.height=H*scale+'px';target.append(svg);
     [-1,-.5,0,.5,1].forEach(value=>{svg.append(svgEl('line',{x1:pad.l,y1:y(value),x2:W-pad.r,y2:y(value),stroke:value===0?'#9eb4ad':'#e2ebe7','stroke-dasharray':value===0?'5 4':'none'}));svg.append(svgEl('text',{x:pad.l-10,y:y(value)+5,'text-anchor':'end',fill:'#667e72','font-size':13},value>0?'+'+value:String(value)))});
-    svg.append(svgEl('path',{d:items.map((row,i)=>(i?'L':'M')+x(row.step)+','+y(row.mean_opinion)).join(' '),fill:'none',stroke:'#087f83','stroke-width':2.5,'stroke-linejoin':'round'}));
-    const skip=Math.max(1,Math.ceil(items.length/7));items.forEach((row,i)=>{const circle=svgEl('circle',{cx:x(row.step),cy:y(row.mean_opinion),r:items.length>40?1.8:3.2,fill:'#fff',stroke:'#087f83','stroke-width':1.5});circle.append(svgEl('title',{},'第 '+row.step+' 步：平均态度 '+signed(row.mean_opinion)+'，累计改变 '+format(row.changed_users)+' 人'));svg.append(circle);if(i%skip===0||i===items.length-1)svg.append(svgEl('text',{x:x(row.step),y:H-pad.b+25,'text-anchor':'middle',fill:'#667e72','font-size':13},row.step))});
-    svg.append(svgEl('text',{x:W-pad.r,y:H-3,'text-anchor':'end',fill:'#667e72','font-size':12},'仿真步数'));
+    svg.append(svgEl('path',{d:items.map((row,i)=>(i?'L':'M')+x(row)+','+y(row.mean_opinion)).join(' '),fill:'none',stroke:'#087f83','stroke-width':2.5,'stroke-linejoin':'round'}));
+    const skip=Math.max(1,Math.ceil(items.length/7));items.forEach((row,i)=>{const circle=svgEl('circle',{cx:x(row),cy:y(row.mean_opinion),r:items.length>40?1.8:3.2,fill:'#fff',stroke:'#087f83','stroke-width':1.5,'data-step':row.step});circle.append(svgEl('title',{},axis.tooltip(row)+' · 平均态度 '+signed(row.mean_opinion)+'，累计改变 '+format(row.changed_users)+' 人'));svg.append(circle);if(i%skip===0||i===items.length-1)svg.append(svgEl('text',{x:x(row),y:H-pad.b+25,'text-anchor':'middle',fill:'#667e72','font-size':13},axis.tick(row)))});
+    svg.append(svgEl('text',{x:W-pad.r,y:H-3,'text-anchor':'end',fill:'#667e72','font-size':12},axis.title));
   }
   function showJson(title,payload){state.json=payload;$('jsonTitle').textContent=title;$('jsonOutput').textContent=JSON.stringify(payload,null,2);$('copyJson').disabled=false;}
   function selectEndpoint(key){document.querySelectorAll('.endpoint').forEach(b=>b.classList.toggle('selected',b.dataset.api===key))}
@@ -309,7 +347,7 @@
   $('publisherSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renderPublishers()}});
   $('clearPublishers').addEventListener('click',()=>{state.publishers.clear();invalidatePlan();renderPublishers();$('runStatus').textContent='请至少选择一名初始发布用户';updateControls()});
   $('simulationForm').addEventListener('submit',e=>{e.preventDefault();runSimulation()});$('contentSelect').addEventListener('change',()=>{updateContentHint();invalidatePlan()});
-  ['stepsInput','seedInput','scenarioInput',...opinionFields.map(([,id])=>id)].forEach(id=>$(id).addEventListener('input',invalidatePlan));
+  ['stepsInput','seedInput','scenarioInput',...opinionFields.map(([,id])=>id),...timeFields].forEach(id=>$(id).addEventListener('input',invalidatePlan));
   $('downloadInput').addEventListener('click',()=>{if(state.dataset)downloadJSON(state.dataset.dataset_id+'.json',state.dataset)});
   $('downloadResults').addEventListener('click',async()=>{if(!state.job)return;const id=state.job.job_id;clearError();try{const payload=await api('/api/v1/simulations/'+encodeURIComponent(id)+'/bundle');downloadJSON(id+'_results.json',payload)}catch(e){showError(e)}});
   $('copyJob').addEventListener('click',()=>{if(state.job)copyText(state.job.job_id).catch(showError)});$('copyJson').addEventListener('click',()=>{if(state.json)copyText(JSON.stringify(state.json,null,2)).catch(showError)});
@@ -318,7 +356,7 @@
     clearError();const id=state.job.job_id,seq=++state.apiSeq,path='/api/v1/simulations/'+encodeURIComponent(id)+(key==='status'?'':'/'+key);state.apiReading=true;updateControls();
     try{const payload=await api(path);if(seq===state.apiSeq&&state.job?.job_id===id&&!state.running){showJson('GET '+path,payload);selectEndpoint(key)}}catch(e){if(seq===state.apiSeq)showError(e)}finally{if(seq===state.apiSeq){state.apiReading=false;updateControls()}}
   }));
-  let resizeTimer;const observer=new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.outputs&&!$('resultBody').hidden){drawChart(state.outputs.timeseries.items||[]);drawGraph(state.outputs.graph);if(state.outputs.opinions)drawOpinionChart(state.outputs.opinions.timeseries||[])}},120)});observer.observe($('chartPlot'));observer.observe($('graphPlot'));observer.observe($('opinionPlot'));
+  let resizeTimer;const observer=new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.outputs&&!$('resultBody').hidden){drawChart(state.outputs.timeseries.items||[]);drawFreshnessChart(state.outputs.timeseries.items||[]);drawGraph(state.outputs.graph);if(state.outputs.opinions)drawOpinionChart(state.outputs.opinions.timeseries||[])}},120)});observer.observe($('chartPlot'));observer.observe($('freshnessPlot'));observer.observe($('graphPlot'));observer.observe($('opinionPlot'));
   flow(1);
   updateControls();
 </script>

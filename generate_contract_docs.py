@@ -68,6 +68,14 @@ opinion_parameter_properties = {
 }
 opinion_parameters = obj(opinion_parameter_properties, [])
 normalized_opinion_parameters = obj(opinion_parameter_properties, opinion_parameter_properties)
+time_parameter_properties = {
+    'step_minutes': {'type': 'number', 'minimum': 1, 'maximum': 1440, 'default': 30,
+                     'description': '一轮对应的仿真分钟数，是场景设定而非真实速度标定。'},
+    'half_life_minutes': {'type': 'number', 'minimum': 1, 'maximum': 43200, 'default': 180,
+                          'description': '原始信息自首发计龄的指数新鲜度半衰期；转发不重置。'},
+}
+time_parameters = obj(time_parameter_properties, [])
+normalized_time_parameters = obj(time_parameter_properties, time_parameter_properties)
 simulation = obj({
     'dataset_id': IDENTIFIER, 'content_id': IDENTIFIER,
     'publisher_ids': {**array(IDENTIFIER, 1, 500), 'uniqueItems': True},
@@ -75,12 +83,13 @@ simulation = obj({
     'random_seed': {'type': 'integer', 'minimum': 0, 'maximum': 4294967295, 'default': 20261029},
     'engine': {'type': 'string', 'enum': ENGINES, 'default': 'ic_demo'},
     'opinion_parameters': opinion_parameters,
+    'time_parameters': time_parameters,
     'scenario_name': {**text(200), 'default': '演示发布方案'},
 }, ['dataset_id', 'content_id', 'publisher_ids'])
 simulation['allOf'] = [{
     'if': {'properties': {'engine': {'const': 'ic_deffuant_demo'}}, 'required': ['engine']},
     'then': {'description': '服务另检查数据集中每个用户有opinion且所选内容有stance。省略的参数按默认值补齐。'},
-    'else': {'not': {'required': ['opinion_parameters']}},
+    'else': {'not': {'anyOf': [{'required': ['opinion_parameters']}, {'required': ['time_parameters']}]}},
 }]
 
 error = obj({'error': {'type': 'object', 'required': ['code', 'message'], 'properties': {
@@ -92,6 +101,9 @@ metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version
                            'content_effect_modeled': {'type': 'boolean', 'description': '新引擎只计算显式数值立场，不理解正文语义。'},
                            'opinion_effect_modeled': {'type': 'boolean'}, 'text_semantics_modeled': {'const': False},
                            'opinion_parameters': normalized_opinion_parameters,
+                           'time_parameters': normalized_time_parameters,
+                           'time_decay_modeled': {'type': 'boolean'},
+                           'elapsed_time_unit': {'const': 'minute'},
                            'limitations': array({'type': 'string'}, 0, 30)},
             'additionalProperties': True}
 summary = {'type': 'object', 'properties': {
@@ -101,10 +113,15 @@ summary = {'type': 'object', 'properties': {
     'real_exposure_users': {'type': 'null'}, 'views': {'type': 'null'},
     **{k: {'type': 'integer', 'minimum': 0} for k in ['opinion_changed_users', 'simulated_contacts', 'endorse_transmissions', 'criticize_transmissions']},
     'initial_mean_opinion': OPINION, 'final_mean_opinion': OPINION,
+    'simulated_duration_minutes': {'type': 'number', 'minimum': 0},
+    'peak_time_minutes': {'type': ['number', 'null'], 'minimum': 0},
+    'extinct_time_minutes': {'type': ['number', 'null'], 'minimum': 0},
+    'final_freshness_factor': PROBABILITY,
 }, 'additionalProperties': True}
 time_item = obj({
     **{k: {'type': 'integer', 'minimum': 0} for k in ['step', 'new_activated_users', 'cumulative_activated_users', 'active_spreaders']},
     'activation_rate': {'type': 'number', 'minimum': 0, 'maximum': 1},
+    'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
 }, ['step', 'new_activated_users', 'cumulative_activated_users', 'active_spreaders', 'activation_rate'])
 node = {'type': 'object', 'required': ['id', 'label', 'cohort_id', 'activated', 'activated_at_step', 'parent_user_id', 'depth'],
         'properties': {'id': IDENTIFIER, 'label': text(), 'cohort_id': IDENTIFIER, 'role': IDENTIFIER,
@@ -114,10 +131,13 @@ node = {'type': 'object', 'required': ['id', 'label', 'cohort_id', 'activated', 
                        'message_stance': {**OPINION, 'type': ['number', 'null']},
                        'propagation_action': {'enum': ['seed', 'endorse', 'criticize', None]}},
         'additionalProperties': False}
+node['properties']['activated_at_minutes'] = {'type': ['number', 'null'], 'minimum': 0}
 edge = obj({'source': IDENTIFIER, 'target': IDENTIFIER, 'step': {'type': 'integer', 'minimum': 1},
             'kind': {'const': 'simulated_activation'}, 'probability': PROBABILITY,
             'action': {'enum': ['endorse', 'criticize']}, 'message_stance': OPINION,
-            'contact_probability': PROBABILITY, 'action_probability': PROBABILITY},
+            'contact_probability': PROBABILITY, 'action_probability': PROBABILITY,
+            'base_contact_probability': PROBABILITY, 'freshness_factor': PROBABILITY,
+            'elapsed_minutes': {'type': 'number', 'minimum': 0}},
            ['source', 'target', 'step', 'kind', 'probability'])
 cohort_item = {'type': 'object', 'required': ['cohort_id', 'name', 'population_users', 'activated_users', 'activation_rate', 'first_activation_step', 'seed_users'],
                'properties': {'cohort_id': IDENTIFIER, 'name': text(),
@@ -127,6 +147,8 @@ cohort_item = {'type': 'object', 'required': ['cohort_id', 'name', 'population_u
 series = {'type': 'object', 'required': ['time_unit', 'items'], 'properties': {
     'time_unit': {'const': 'step'}, 'items': array(time_item, 2, 101),
     'step_zero_includes_publishers': {'const': True},
+    'elapsed_time_unit': {'const': 'minute'},
+    'step_minutes': {'type': 'number', 'minimum': 1, 'maximum': 1440},
 }, 'additionalProperties': False}
 graph = {'type': 'object', 'required': ['nodes', 'edges'], 'properties': {
     'graph_type': {'const': 'simulated_activation_forest'}, 'nodes': array(node, 1, 500), 'edges': array(edge, 0, 499),
@@ -148,6 +170,7 @@ opinion_time = obj({
     'changed_users': {'type': 'integer', 'minimum': 0, 'maximum': 500},
     'contact_count': {'type': 'integer', 'minimum': 0, 'maximum': 10000},
     'updates': {'type': 'integer', 'minimum': 0, 'maximum': 500},
+    'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
 }, ['step', 'mean_opinion', 'mean_absolute_opinion', 'changed_users', 'contact_count', 'updates'])
 opinion_event = obj({
     'target': IDENTIFIER, 'step': {'type': 'integer', 'minimum': 1, 'maximum': 100},
@@ -155,6 +178,7 @@ opinion_event = obj({
     'contact_count': {'type': 'integer', 'minimum': 1, 'maximum': 500},
     'accepted_message_count': {'type': 'integer', 'minimum': 0, 'maximum': 500},
     'accepted_mean_stance': {**OPINION, 'type': ['number', 'null']},
+    'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
 }, ['target', 'step', 'opinion_before', 'opinion_after', 'contact_count', 'accepted_message_count', 'accepted_mean_stance'])
 opinions = obj({
     'model': {'const': 'deffuant_inspired_one_sided'},
@@ -221,8 +245,8 @@ capabilities_schema = {
 }
 spec = {
     'openapi': '3.1.0',
-    'info': {'title': '课题二输入输出接口 Demo', 'version': '1.1.0',
-             'description': '课题一标准JSON输入，课题三候选方案与结果接口。默认ic_demo；可选ic_deffuant_demo进行数值立场相关传播和有界信任更新。节点激活和赞同/反驳行为均为模拟代理，不等于真实曝光或转发。'},
+    'info': {'title': '课题二输入输出接口 Demo', 'version': '1.2.0',
+             'description': '课题一标准JSON输入，课题三候选方案与结果接口。页面使用ic_deffuant_demo进行数值立场相关传播、有界信任更新和可配置仿真时间衰减；历史ic_demo仍兼容。节点激活和赞同/反驳行为均为模拟代理，不等于真实曝光或转发。'},
     'servers': [{'url': 'http://127.0.0.1:8765', 'description': '默认本机地址；若端口占用，以启动器实际显示地址为准。'}],
     'paths': {
         '/api/v1/health': {'get': endpoint('服务信息', '读取本机服务身份与健康状态')},
@@ -251,6 +275,7 @@ spec = {
         'Dataset': dataset_schema, 'SimulationRequest': simulation, 'Error': error, 'Metadata': metadata, 'Summary': summary,
         'ImportReceipt': import_receipt, 'Capabilities': capabilities_schema,
         'OpinionParameters': normalized_opinion_parameters, 'Opinions': opinions,
+        'TimeParameters': normalized_time_parameters,
         'TimeseriesResponse': resource_schema('Timeseries'), 'GraphResponse': resource_schema('Graph'), 'CohortsResponse': resource_schema('Cohorts'), 'OpinionsResponse': resource_schema('Opinions'),
         'Bundle': {'type': 'object', 'required': ['job_id', 'request', 'metadata', 'summary', 'timeseries', 'graph', 'cohorts'],
                    'properties': {'job_id': {'type': 'string'}, 'request': ref('SimulationRequest'), 'metadata': ref('Metadata'),

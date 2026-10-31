@@ -13,5 +13,9 @@
     "convergence_rate": 0.25,
     "endorse_probability": 0.6,
     "criticize_probability": 0.2
+  },
+  "time_parameters": {
+    "step_minutes": 30.0,
+    "half_life_minutes": 180.0
   }
 }

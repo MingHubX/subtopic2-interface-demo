@@ -241,7 +241,8 @@ def build_demo(seed=DEFAULT_SEED):
                "steps": 12, "random_seed": 20261029, "engine": "ic_deffuant_demo",
                "scenario_name": "云南旅游正负舆论合成演示",
                "opinion_parameters": {"confidence_threshold": .5, "convergence_rate": .25,
-                                      "endorse_probability": .6, "criticize_probability": .2}}
+                                      "endorse_probability": .6, "criticize_probability": .2},
+               "time_parameters": {"step_minutes": 30, "half_life_minutes": 180}}
     dataset = validate_dataset(dataset)
     request = validate_simulation(request, dataset)
     canonical = json.dumps(dataset, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")

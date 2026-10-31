@@ -110,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"结果目录：{output_dir}")
         if 'opinions' in results:
             print(f"态度变化：{summary['opinion_changed_users']} 人；平均态度 {summary['initial_mean_opinion']:.3f} → {summary['final_mean_opinion']:.3f}。")
+        if 'simulated_duration_minutes' in summary:
+            print(f"仿真时长：{summary['simulated_duration_minutes']:g} 分钟；期末信息新鲜度 {summary['final_freshness_factor']:.1%}。")
         print("说明：这是机制仿真，激活数不等于真实曝光或播放量；文字语义与模态未参与计算。")
         return 0
     except (RuntimeError, KeyError, ValueError, OSError) as exc:

@@ -12,6 +12,7 @@ OPINION_DEFAULTS = {
     "endorse_probability": 0.6,
     "criticize_probability": 0.2,
 }
+TIME_DEFAULTS = {"step_minutes": 30.0, "half_life_minutes": 180.0}
 MAX_USERS = 500
 MAX_RELATIONS = 10000
 MAX_STEPS = 100
@@ -228,7 +229,7 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
@@ -274,4 +275,12 @@ def validate_simulation(payload, dataset):
     }
     if opinion_parameters is not None:
         result["opinion_parameters"] = opinion_parameters
+    if "time_parameters" in payload:
+        if engine != OPINION_ENGINE:
+            raise ValidationError("simulation.time_parameters", "时间衰减参数仅适用于态度传播引擎 ic_deffuant_demo")
+        parameters = _object(payload["time_parameters"], "simulation.time_parameters", optional=tuple(TIME_DEFAULTS))
+        result["time_parameters"] = {
+            name: _bounded_number(parameters.get(name, default), f"simulation.time_parameters.{name}", 1, 1440 if name == "step_minutes" else 43200)
+            for name, default in TIME_DEFAULTS.items()
+        }
     return result

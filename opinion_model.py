@@ -11,7 +11,7 @@ import math
 import random
 
 
-ENGINE_VERSION = "ic-deffuant-demo-1.0"
+ENGINE_VERSION = "ic-deffuant-demo-1.1"
 
 
 def _mean(values):
@@ -28,13 +28,27 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
     mu = parameters["convergence_rate"]
     alpha = parameters["endorse_probability"]
     beta = parameters["criticize_probability"]
+    time_parameters = dict(request["time_parameters"]) if "time_parameters" in request else None
+    step_minutes = time_parameters["step_minutes"] if time_parameters else None
+
+    def time_fields(step):
+        if time_parameters is None:
+            return {}
+        elapsed = step * step_minutes
+        # Use an exponent compatible with Python 3.10. Underflow at very old
+        # ages safely produces zero, rather than a non-finite probability.
+        freshness = 2.0 ** (-elapsed / time_parameters["half_life_minutes"])
+        return {"elapsed_minutes": elapsed, "freshness_factor": freshness}
+
     initial = {uid: users[uid]["opinion"] for uid in ordered}
     opinions = dict(initial)
     contacts_per_user = dict.fromkeys(ordered, 0)
     updates_per_user = dict.fromkeys(ordered, 0)
     adjacency = {uid: [] for uid in ordered}
+    base_probabilities = {}
     for edge in dataset["relations"]:
         adjacency[edge["source_user_id"]].append((edge["target_user_id"], edge["activation_probability"]))
+        base_probabilities[(edge["source_user_id"], edge["target_user_id"])] = edge["activation_probability"]
     for neighbors in adjacency.values():
         neighbors.sort(key=lambda item: item[0])
 
@@ -59,21 +73,26 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
             "changed_users": sum(opinions[uid] != initial[uid] for uid in ordered),
             "contact_count": contact_count,
             "updates": update_count,
+            **time_fields(step),
         }
 
     times = [{"step": 0, "new_activated_users": len(seeds), "cumulative_activated_users": len(seeds),
-              "active_spreaders": len(seeds), "activation_rate": len(seeds) / population}]
+              "active_spreaders": len(seeds), "activation_rate": len(seeds) / population,
+              **time_fields(0)}]
     opinion_times = [opinion_snapshot(0, 0, 0)]
     if progress_callback:
         progress_callback(0, request["steps"])
 
     for step in range(1, request["steps"] + 1):
+        timing = time_fields(step)
         before = dict(opinions)
         incoming = {}
         # A source publishes once. Its outgoing edges are contact opportunities,
         # including contacts to people who already published this message.
         for source in frontier:
             for target, probability in adjacency[source]:
+                if time_parameters is not None:
+                    probability *= timing["freshness_factor"]
                 if rng.random() < probability:
                     incoming.setdefault(target, []).append((source, probability, messages[source]))
 
@@ -125,6 +144,7 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
                 "opinion_before": before[target], "opinion_after": after,
                 "contact_count": len(received), "accepted_message_count": len(accepted),
                 "accepted_mean_stance": accepted_mean,
+                **timing,
             })
 
         for target in sorted(pending):
@@ -141,13 +161,15 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
                 "contact_probability": contact_probability,
                 "action_probability": action_probability,
                 "action": action, "message_stance": stance,
+                **({"base_contact_probability": base_probabilities[(source, target)], **timing}
+                   if time_parameters is not None else {}),
             })
         frontier = sorted(pending)
         if not frontier and extinct_step is None:
             extinct_step = step
         times.append({"step": step, "new_activated_users": len(frontier),
                       "cumulative_activated_users": len(activated_at), "active_spreaders": len(frontier),
-                      "activation_rate": len(activated_at) / population})
+                      "activation_rate": len(activated_at) / population, **timing})
         opinion_times.append(opinion_snapshot(step, step_contacts, step_updates))
         if progress_callback:
             progress_callback(step, request["steps"])
@@ -158,6 +180,8 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
         "activated_at_step": activated_at.get(uid), "parent_user_id": parent.get(uid),
         "depth": depth.get(uid), "initial_opinion": initial[uid], "final_opinion": opinions[uid],
         "message_stance": messages.get(uid), "propagation_action": actions.get(uid),
+        **({"activated_at_minutes": activated_at[uid] * step_minutes if uid in activated_at else None}
+           if time_parameters is not None else {}),
     } for uid in ordered]
     cohorts = []
     for cohort in sorted(dataset["cohorts"], key=lambda item: item["cohort_id"]):
@@ -190,8 +214,15 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
             "simulated_contacts": simulated_contacts,
             "endorse_transmissions": sum(edge["action"] == "endorse" for edge in edges),
             "criticize_transmissions": sum(edge["action"] == "criticize" for edge in edges),
+            **({"simulated_duration_minutes": request["steps"] * step_minutes,
+                "peak_time_minutes": peak * step_minutes if peak is not None else None,
+                "extinct_time_minutes": extinct_step * step_minutes if extinct_step is not None else None,
+                "final_freshness_factor": time_fields(request["steps"])["freshness_factor"]}
+               if time_parameters is not None else {}),
         },
-        "timeseries": {"time_unit": "step", "step_zero_includes_publishers": True, "items": times},
+        "timeseries": {"time_unit": "step", "step_zero_includes_publishers": True, "items": times,
+                       **({"elapsed_time_unit": "minute", "step_minutes": step_minutes}
+                          if time_parameters is not None else {})},
         "graph": {"graph_type": "simulated_activation_forest", "nodes": nodes, "edges": edges},
         "cohorts": {"population_scope": "imported_users", "deduplication_key": "user_id", "membership_rule": "one_primary_cohort_per_user", "items": cohorts},
         "opinions": {
@@ -214,6 +245,8 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
             "content_effect_modeled": True, "opinion_effect_modeled": True, "text_semantics_modeled": False,
             "profile_effect_modeled": False, "behavior_rules_applied": False,
             "opinion_parameters": parameters,
+            **({"time_parameters": time_parameters, "time_decay_modeled": True,
+                "elapsed_time_unit": "minute"} if time_parameters is not None else {}),
             "limitations": [
                 "本结果为IC与Deffuant思想结合的机制演示，未调用NDlib、OASIS或大模型，尚未用真实数据校准。",
                 "接收者单向更新；同轮可接受消息取均值后同步更新，不是原始Deffuant的双方对称更新。",
@@ -223,7 +256,14 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
                 "只有显式数值态度与内容立场参与计算，文字、模态、事实锚点、角色与画像不自动改变概率。",
                 "成功父边的probability是接触概率乘以该次接触下两类传播行为的合计概率，不是实际曝光或真实转发率。",
                 "传播图只记录首次成功发表的父边；态度事件另行保留，不构成现实因果证据。",
-                "仿真轮次不对应真实时间；无新发表后，后续轮次保持状态并补齐；输入态度与参数均须单独估计和验证。",
+                *([
+                    "每步时长与信息半衰期是场景假设；仿真分钟不代表已经校准的真实传播速度，输入态度与参数仍须独立估计和验证。",
+                    "同一原始信息从种子首发时刻计龄；转发或反驳不重置年龄，单次模拟接触概率乘以2的负(经过时间/半衰期)次幂。",
+                    "时间衰减仅减少模拟接触机会；接触后的传播决策与态度调整比例不重复衰减，态度分值本身不会随时间自动归零。",
+                    "无新发表后，后续轮次保持激活与态度状态并补齐，但信息新鲜度继续按场景时间下降。",
+                ] if time_parameters is not None else [
+                    "仿真轮次不对应真实时间；无新发表后，后续轮次保持状态并补齐；输入态度与参数均须单独估计和验证。",
+                ]),
             ],
         },
     }

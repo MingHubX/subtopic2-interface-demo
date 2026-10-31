@@ -101,6 +101,10 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
    await page.locator('#datasetEditor').fill('{ broken json');await page.locator('#applyInput').click();await page.locator('#alert').waitFor({state:'visible'});assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#datasetInfo').isHidden());
    await page.locator('#opinionExampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);return {};
   });
+  // These two tests exercise worst-case graph geometry, independently of time-decayed contact.
+  // Strip time only from these layout fixtures so all p=1 links are deterministically present.
+  const legacyLayout=async route=>{const request=route.request().postDataJSON();delete request.time_parameters;await route.continue({postData:JSON.stringify(request)});};
+  await page.route('**/api/v1/simulations',legacyLayout);
   await record('500-user wide graph, long text and empty cohort',async()=>{
    const data=structuredClone(sample);data.dataset_id='browser-wide-'+Date.now();data.event.title='长标题'.repeat(90);data.provenance.description='x'.repeat(1900);data.contents[0].title='长内容标题'.repeat(50);
    data.cohorts=[{cohort_id:'one',name:'长圈层名称'.repeat(35)},{cohort_id:'empty',name:'空圈层'}];
@@ -114,6 +118,7 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
    const data=structuredClone(sample);data.dataset_id='browser-deep-'+Date.now();data.users=Array.from({length:101},(_,i)=>({user_id:'d'+String(i).padStart(3,'0'),display_name:'深度节点'+i,cohort_id:data.cohorts[0].cohort_id,role:'audience',opinion:0}));data.relations=data.users.slice(1).map((u,i)=>({source_user_id:data.users[i].user_id,target_user_id:u.user_id,activation_probability:1}));
    await importFile(page,'deep.json',data);await page.locator('#stepsInput').fill('100');await page.locator('#endorseInput').fill('1');await page.locator('#criticizeInput').fill('1');await page.locator('#runBtn').click();await waitDone(page);assert.equal(await page.locator('#kpiDepth').innerText(),'100');await page.setViewportSize({width:320,height:1000});await page.waitForTimeout(180);const layout=await overflow(page,'deep 100');const graph=await page.locator('#graphPlot').evaluate(e=>({width:e.clientWidth,scrollWidth:e.scrollWidth,height:e.clientHeight}));assert.ok(graph.scrollWidth>graph.width);return {layout,graph};
   });
+  await page.unroute('**/api/v1/simulations',legacyLayout);
   await record('service capabilities and Unicode HTTP handling',async()=>{
    const r=await context.request.get(BASE+'/api/v1/capabilities');assert.equal(r.status(),200);const caps=await r.json();assert.equal(caps.stage,'interface_demo');assert.equal(caps.modeled_features.multi_publisher,true);assert.equal(caps.modeled_features.content_effect,false);
    const bad=await context.request.post(BASE+'/api/v1/datasets',{headers:{'Content-Type':'application/json'},data:'{"bad\\ud800key":"value"}'});assert.equal(bad.status(),400);const valid=await context.request.get(BASE+'/api/v1/health');assert.equal(valid.status(),200);return {};

@@ -16,14 +16,16 @@ def service_capabilities():
                 'engine': ENGINE, 'engine_version': ENGINE_VERSION,
                 'required_inputs': ['users', 'relations', 'publisher_ids'],
                 'modeled_features': {'opinion_dynamics': False, 'numeric_content_stance': False,
-                                     'endorse_criticize_actions': False, 'text_semantics': False},
+                                     'endorse_criticize_actions': False, 'text_semantics': False,
+                                     'time_decay': False},
             },
             {
                 'engine': OPINION_ENGINE, 'engine_version': OPINION_ENGINE_VERSION,
                 'required_inputs': ['users[].opinion', 'contents[selected].stance',
                                     'relations', 'publisher_ids'],
                 'modeled_features': {'opinion_dynamics': True, 'numeric_content_stance': True,
-                                     'endorse_criticize_actions': True, 'text_semantics': False},
+                                     'endorse_criticize_actions': True, 'text_semantics': False,
+                                     'time_decay': True},
             },
         ],
         'result_kind': 'simulation',
@@ -34,6 +36,9 @@ def service_capabilities():
             'time_unit': 'step', 'population_scope': 'imported_users',
             'membership_rule': 'one_primary_cohort_per_user',
             'opinion_range': [-1, 1], 'confidence_threshold_range': [0, 2],
+            'simulated_time': {'unit': 'minute', 'step_minutes_range': [1, 1440],
+                               'half_life_minutes_range': [1, 43200],
+                               'origin': 'initial_publication', 'repost_resets_age': False},
         },
         'inputs': {
             'propagation': ['users.user_id', 'relations.source_user_id',
@@ -56,6 +61,7 @@ def service_capabilities():
         'modeled_features': {
             'multi_publisher': True, 'content_effect': False,
             'opinion_dynamics_available': True,
+            'time_decay_available': True,
             'modality_effect': False, 'heterogeneous_agent_behavior': False,
             'platform_recommendation': False, 'cross_platform': False,
             'fact_consistency_check': False, 'key_node_identification': False,
@@ -68,5 +74,6 @@ def service_capabilities():
             '当前未集成NDlib、OASIS或大模型；参数和结果尚未经过真实数据校准与独立回测。',
             '顶层 engine 和 modeled_features 描述默认基础 IC；各引擎的额外能力见 available_engines。',
             '态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。',
+            '时间步长与信息半衰期是仿真假设；指数新鲜度只降低接触机会，尚未用真实时间戳校准。',
         ],
     }

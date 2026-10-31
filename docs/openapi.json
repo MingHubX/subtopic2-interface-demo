@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "1.1.0",
-    "description": "课题一标准JSON输入，课题三候选方案与结果接口。默认ic_demo；可选ic_deffuant_demo进行数值立场相关传播和有界信任更新。节点激活和赞同/反驳行为均为模拟代理，不等于真实曝光或转发。"
+    "version": "1.2.0",
+    "description": "课题一标准JSON输入，课题三候选方案与结果接口。页面使用ic_deffuant_demo进行数值立场相关传播、有界信任更新和可配置仿真时间衰减；历史ic_demo仍兼容。节点激活和赞同/反驳行为均为模拟代理，不等于真实曝光或转发。"
   },
   "servers": [
     {
@@ -1893,6 +1893,27 @@
             },
             "additionalProperties": false
           },
+          "time_parameters": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "step_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1440,
+                "default": 30,
+                "description": "一轮对应的仿真分钟数，是场景设定而非真实速度标定。"
+              },
+              "half_life_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 43200,
+                "default": 180,
+                "description": "原始信息自首发计龄的指数新鲜度半衰期；转发不重置。"
+              }
+            },
+            "additionalProperties": false
+          },
           "scenario_name": {
             "type": "string",
             "minLength": 1,
@@ -1918,8 +1939,17 @@
             },
             "else": {
               "not": {
-                "required": [
-                  "opinion_parameters"
+                "anyOf": [
+                  {
+                    "required": [
+                      "opinion_parameters"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "time_parameters"
+                    ]
+                  }
                 ]
               }
             }
@@ -2042,6 +2072,36 @@
             },
             "additionalProperties": false
           },
+          "time_parameters": {
+            "type": "object",
+            "required": [
+              "step_minutes",
+              "half_life_minutes"
+            ],
+            "properties": {
+              "step_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1440,
+                "default": 30,
+                "description": "一轮对应的仿真分钟数，是场景设定而非真实速度标定。"
+              },
+              "half_life_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 43200,
+                "default": 180,
+                "description": "原始信息自首发计龄的指数新鲜度半衰期；转发不重置。"
+              }
+            },
+            "additionalProperties": false
+          },
+          "time_decay_modeled": {
+            "type": "boolean"
+          },
+          "elapsed_time_unit": {
+            "const": "minute"
+          },
           "limitations": {
             "type": "array",
             "items": {
@@ -2130,6 +2190,29 @@
           "final_mean_opinion": {
             "type": "number",
             "minimum": -1,
+            "maximum": 1
+          },
+          "simulated_duration_minutes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "peak_time_minutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "extinct_time_minutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "final_freshness_factor": {
+            "type": "number",
+            "minimum": 0,
             "maximum": 1
           }
         },
@@ -2324,12 +2407,13 @@
                 "opinion_dynamics": false,
                 "numeric_content_stance": false,
                 "endorse_criticize_actions": false,
-                "text_semantics": false
+                "text_semantics": false,
+                "time_decay": false
               }
             },
             {
               "engine": "ic_deffuant_demo",
-              "engine_version": "ic-deffuant-demo-1.0",
+              "engine_version": "ic-deffuant-demo-1.1",
               "required_inputs": [
                 "users[].opinion",
                 "contents[selected].stance",
@@ -2340,7 +2424,8 @@
                 "opinion_dynamics": true,
                 "numeric_content_stance": true,
                 "endorse_criticize_actions": true,
-                "text_semantics": false
+                "text_semantics": false,
+                "time_decay": true
               }
             }
           ],
@@ -2362,7 +2447,20 @@
             "confidence_threshold_range": [
               0,
               2
-            ]
+            ],
+            "simulated_time": {
+              "unit": "minute",
+              "step_minutes_range": [
+                1,
+                1440
+              ],
+              "half_life_minutes_range": [
+                1,
+                43200
+              ],
+              "origin": "initial_publication",
+              "repost_resets_age": false
+            }
           },
           "inputs": {
             "propagation": [
@@ -2404,6 +2502,7 @@
             "multi_publisher": true,
             "content_effect": false,
             "opinion_dynamics_available": true,
+            "time_decay_available": true,
             "modality_effect": false,
             "heterogeneous_agent_behavior": false,
             "platform_recommendation": false,
@@ -2419,7 +2518,8 @@
             "节点激活不等于真实曝光、阅读、播放、转发或态度认同；来源标签不会改变结果类型。",
             "当前未集成NDlib、OASIS或大模型；参数和结果尚未经过真实数据校准与独立回测。",
             "顶层 engine 和 modeled_features 描述默认基础 IC；各引擎的额外能力见 available_engines。",
-            "态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。"
+            "态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。",
+            "时间步长与信息半衰期是仿真假设；指数新鲜度只降低接触机会，尚未用真实时间戳校准。"
           ]
         }
       },
@@ -2613,6 +2713,15 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 500
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "freshness_factor": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
                 }
               },
               "additionalProperties": false
@@ -2672,12 +2781,45 @@
                   ],
                   "minimum": -1,
                   "maximum": 1
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "freshness_factor": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
                 }
               },
               "additionalProperties": false
             },
             "minItems": 0,
             "maxItems": 10000
+          }
+        },
+        "additionalProperties": false
+      },
+      "TimeParameters": {
+        "type": "object",
+        "required": [
+          "step_minutes",
+          "half_life_minutes"
+        ],
+        "properties": {
+          "step_minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440,
+            "default": 30,
+            "description": "一轮对应的仿真分钟数，是场景设定而非真实速度标定。"
+          },
+          "half_life_minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 43200,
+            "default": 180,
+            "description": "原始信息自首发计龄的指数新鲜度半衰期；转发不重置。"
           }
         },
         "additionalProperties": false
@@ -2726,6 +2868,15 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "freshness_factor": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
                 }
               },
               "additionalProperties": false
@@ -2735,6 +2886,14 @@
           },
           "step_zero_includes_publishers": {
             "const": true
+          },
+          "elapsed_time_unit": {
+            "const": "minute"
+          },
+          "step_minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
           },
           "job_id": {
             "type": "string"
@@ -2840,6 +2999,13 @@
                     "criticize",
                     null
                   ]
+                },
+                "activated_at_minutes": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
                 }
               },
               "additionalProperties": false
@@ -2903,6 +3069,20 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "base_contact_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "freshness_factor": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
                 }
               },
               "additionalProperties": false
@@ -3155,6 +3335,15 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 500
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "freshness_factor": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
                 }
               },
               "additionalProperties": false
@@ -3213,6 +3402,15 @@
                     "null"
                   ],
                   "minimum": -1,
+                  "maximum": 1
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "freshness_factor": {
+                  "type": "number",
+                  "minimum": 0,
                   "maximum": 1
                 }
               },
@@ -3296,6 +3494,15 @@
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "elapsed_minutes": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "freshness_factor": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
                     }
                   },
                   "additionalProperties": false
@@ -3305,6 +3512,14 @@
               },
               "step_zero_includes_publishers": {
                 "const": true
+              },
+              "elapsed_time_unit": {
+                "const": "minute"
+              },
+              "step_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1440
               }
             },
             "additionalProperties": false
@@ -3402,6 +3617,13 @@
                         "criticize",
                         null
                       ]
+                    },
+                    "activated_at_minutes": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0
                     }
                   },
                   "additionalProperties": false
@@ -3465,6 +3687,20 @@
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "base_contact_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "freshness_factor": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "elapsed_minutes": {
+                      "type": "number",
+                      "minimum": 0
                     }
                   },
                   "additionalProperties": false
@@ -3701,6 +3937,15 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 500
+                    },
+                    "elapsed_minutes": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "freshness_factor": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
                     }
                   },
                   "additionalProperties": false
@@ -3759,6 +4004,15 @@
                         "null"
                       ],
                       "minimum": -1,
+                      "maximum": 1
+                    },
+                    "elapsed_minutes": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "freshness_factor": {
+                      "type": "number",
+                      "minimum": 0,
                       "maximum": 1
                     }
                   },

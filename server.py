@@ -143,6 +143,9 @@ class Store:
                 'content_effect_modeled': request['engine'] == OPINION_ENGINE,
                 'opinion_effect_modeled': request['engine'] == OPINION_ENGINE,
             }
+            if 'time_parameters' in request:
+                metadata.update(time_parameters=dict(request['time_parameters']),
+                                time_decay_modeled=True, elapsed_time_unit='minute')
             state = {
                 'job_id': job_id, 'status': 'queued', 'created_at': now(),
                 'started_at': None, 'finished_at': None,
