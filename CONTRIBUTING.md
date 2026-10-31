@@ -12,7 +12,7 @@
 
 ## 提交前检查
 
-在项目根目录运行下面七组离线检查，无需启动服务，也不调用付费接口：
+在项目根目录运行下面八组离线检查，无需启动服务，也不调用本地或云端大模型：
 
 ```sh
 python3 -m unittest discover -s tests -p test_model.py -v
@@ -22,13 +22,14 @@ python3 -m unittest discover -s tests -p 'test_opinion*.py' -v
 python3 -m unittest discover -s tests -p test_demo_data.py -v
 python3 -m unittest discover -s tests -p 'test_time*.py' -v
 python3 -m unittest discover -s tests -p 'test_agent*.py' -v
+python3 -m unittest discover -s tests -p 'test_ollama*.py' -v
 ```
 
 Windows 环境按实际 Python 安装方式将 `python3` 换为 `python` 或 `py`。这里给出的是操作方法，不代表已经在 Windows 上实测。
 
 修改网页或接口后，再按 README 启动本机服务，用合成样例检查对应功能。HTTP 验收会导入测试数据并生成任务，应明确指定测试服务地址；生命周期验收会重启服务，只在专用测试副本中执行。
 
-网页另有五组可选浏览器检查，需要 Node.js 18+、Playwright 和已安装的 Google Chrome；这些是开发检查依赖，Demo 本身仍只依赖 Python 标准库。在仓库根目录安装检查依赖：
+网页另有六组可选浏览器检查，需要 Node.js 18+、Playwright 和已安装的 Google Chrome；这些是开发检查依赖，Python服务只依赖标准库，千问引擎另需本机Ollama和已安装的qwen2.5:7b。在仓库根目录安装检查依赖：
 
 ```sh
 npm install --no-save --package-lock=false playwright
@@ -40,7 +41,7 @@ npm install --no-save --package-lock=false playwright
 python3 server.py --port 8877 --runtime runtime/ui-check
 ```
 
-然后在另一个终端运行五组检查：
+然后在另一个终端运行六组检查：
 
 ```sh
 DEMO_TEST_URL=http://127.0.0.1:8877 node tests/check_browser_ui.cjs
@@ -48,6 +49,7 @@ DEMO_TEST_URL=http://127.0.0.1:8877 node tests/check_viewport_layout.cjs
 DEMO_TEST_URL=http://127.0.0.1:8877 node tests/check_opinion_ui.cjs
 DEMO_TEST_URL=http://127.0.0.1:8877 node tests/check_time_decay_ui.cjs
 DEMO_TEST_URL=http://127.0.0.1:8877 node tests/check_agent_ui.cjs
+DEMO_TEST_URL=http://127.0.0.1:8877 node tests/check_qwen_ui.cjs
 ```
 
 Windows PowerShell 先设置 `$env:DEMO_TEST_URL='http://127.0.0.1:8877'`，再分别执行上面的 `node` 命令。检查会导入合成数据、创建仿真任务，并将截图和报告写到已忽略的 `output/playwright/`。缩放检查使用 CSS zoom，不代表已测试浏览器原生缩放。检查后在服务终端按 Ctrl+C 停止。
@@ -68,3 +70,5 @@ Windows PowerShell 先设置 `$env:DEMO_TEST_URL='http://127.0.0.1:8877'`，再�
 如果双方修改同一个位置，GitHub Desktop 可能要求解决冲突。一起确认应保留的内容，再完成合并；不确定时先保留当前分支，联系对方确认，避免强制覆盖对方版本。
 
 第一次上传、邀请成员和日常操作见 [GitHub 协作入门](docs/GitHub协作入门.md)。
+
+浏览器回归的前五组用测试专用路由将请求转为既有规则引擎；千问页面组使用明确的模型响应fixture，不做真实推理。真实本地千问验收需单独运行 `python3 tests/run_qwen_smoke.py --base-url http://127.0.0.1:8765`，会使用本机模型，结果保存在已忽略的 `output/qwen_validation/`。

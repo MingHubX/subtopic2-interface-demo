@@ -38,7 +38,22 @@ async function measure(page,state,width,zoom){
   const context=await browser.newContext({viewport:{width:2001,height:1100},deviceScaleFactor:1});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-    await page.goto(BASE);
+        // Regression fixtures intentionally use the saved rule-agent dataset and policy.
+    // The production page keeps the Qwen engine; this test-only fetch adapter avoids inference.
+    await page.addInitScript(()=>{
+      const original=window.fetch.bind(window);
+      window.fetch=(resource,options={})=>{
+        let url=String(resource);
+        if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
+        if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
+          const body=JSON.parse(options.body);
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;options={...options,body:JSON.stringify(body)}}
+        }
+        return original(url,options);
+      };
+      window.addEventListener('DOMContentLoaded',()=>{document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
+    });
+await page.goto(BASE);
     for(const width of [320,768,1440,2001,2560,4002])for(const zoom of [.67,.75,1,1.25,2])await measure(page,'empty',width,zoom);
     await page.evaluate(()=>{document.documentElement.style.zoom=''});await page.setViewportSize({width:2001,height:1100});
     await page.locator('#opinionExampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);

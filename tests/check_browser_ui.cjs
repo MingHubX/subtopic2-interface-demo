@@ -27,7 +27,22 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
   const secondPublisher=sample.users[Math.min(12,sample.users.length-1)].user_id;
   const expectedPublishers=[sample.users[0].user_id,secondPublisher].sort();
   const searchUser=sample.users[Math.min(35,sample.users.length-1)].user_id;
-  await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
+      // Regression fixtures intentionally use the saved rule-agent dataset and policy.
+    // The production page keeps the Qwen engine; this test-only fetch adapter avoids inference.
+    await page.addInitScript(()=>{
+      const original=window.fetch.bind(window);
+      window.fetch=(resource,options={})=>{
+        let url=String(resource);
+        if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
+        if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
+          const body=JSON.parse(options.body);
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;options={...options,body:JSON.stringify(body)}}
+        }
+        return original(url,options);
+      };
+      window.addEventListener('DOMContentLoaded',()=>{document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
+    });
+await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
   await record('initial state disables simulation',async()=>{assert.ok(await page.locator('#runBtn').isDisabled());return {}});
   await record('empty-state responsive layout',async()=>{const sizes=[];for(const width of [320,360,390,760,768,1024,1440,1920]){await page.setViewportSize({width,height:1000});sizes.push(await overflow(page,'empty '+width));}return {sizes}});
   await page.setViewportSize({width:1440,height:1000});
@@ -103,7 +118,7 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
   });
   // These two tests exercise worst-case graph geometry, independently of time-decayed contact.
   // Strip time only from these layout fixtures so all p=1 links are deterministically present.
-  const legacyLayout=async route=>{const request=route.request().postDataJSON();request.engine='ic_deffuant_demo';delete request.agent_parameters;delete request.time_parameters;await route.continue({postData:JSON.stringify(request)});};
+  const legacyLayout=async route=>{const request=route.request().postDataJSON();request.engine='ic_deffuant_demo';delete request.llm_parameters;delete request.agent_parameters;delete request.time_parameters;await route.continue({postData:JSON.stringify(request)});};
   await page.route('**/api/v1/simulations',legacyLayout);
   await record('500-user wide graph, long text and empty cohort',async()=>{
    const data=structuredClone(sample);data.dataset_id='browser-wide-'+Date.now();data.event.title='长标题'.repeat(90);data.provenance.description='x'.repeat(1900);data.contents[0].title='长内容标题'.repeat(50);

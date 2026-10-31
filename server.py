@@ -20,8 +20,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
-from contracts import AGENT_ENGINE, OPINION_ENGINE, ValidationError, validate_dataset, validate_simulation
+from contracts import AGENT_ENGINE, OLLAMA_ENGINE, OPINION_ENGINE, LLM_DEFAULTS, ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
 from capabilities import service_capabilities
 
@@ -63,6 +64,24 @@ def write_json(path, value):
 def read_json(path):
     with path.open(encoding='utf-8') as stream:
         return json.load(stream)
+
+
+def local_model_status():
+    result = {'provider': 'ollama', 'model': LLM_DEFAULTS['model'],
+              'endpoint': 'http://127.0.0.1:11434', 'service_available': False,
+              'model_installed': False, 'available': False, 'model_digest': None,
+              'detail': '无法连接本机 Ollama，请启动 Ollama 后重试。'}
+    try:
+        with urlopen('http://127.0.0.1:11434/api/tags', timeout=3) as response:
+            payload = json.load(response)
+        result['service_available'] = True
+        model = next((item for item in payload.get('models', []) if item.get('name') == LLM_DEFAULTS['model']), None)
+        result.update(model_installed=model is not None, available=model is not None,
+                      model_digest=model.get('digest') if model else None,
+                      detail='本机千问模型已安装；此检查不运行推理。' if model else 'Ollama 已连接，尚未找到 qwen2.5:7b。')
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    return result
 
 
 class APIError(Exception):
@@ -112,7 +131,7 @@ class Store:
             'data_kind': dataset['provenance']['kind'], 'content_hash': content_hash(dataset),
             'stats': {key: len(dataset[key]) for key in ('users', 'relations', 'contents', 'cohorts')},
             'warnings': [
-                '本演示使用数值规则进行仿真，不会自动理解正文、图片、视频、用户画像或角色含义。',
+                '计算字段取决于所选引擎，请查看 capabilities；千问对文本的解释尚未经真实数据验证。',
                 '圈层比例的分母是本次导入的用户，不代表现实平台全部人群。',
             ],
         }
@@ -134,30 +153,44 @@ class Store:
             active = sum(j['status'] in ('queued', 'running') for j in self.jobs.values())
             if active >= 8:
                 raise APIError(429, 'queue_full', '当前演示队列已满，请稍后重试。')
+            if request['engine'] == OLLAMA_ENGINE and any(
+                job['status'] in ('queued', 'running') and job.get('request', {}).get('engine') == OLLAMA_ENGINE
+                for job in self.jobs.values()
+            ):
+                raise APIError(429, 'local_model_busy', '已有本地千问任务进行中，请等待完成后再提交。')
             folder = self.runtime / 'jobs' / job_id
             folder.mkdir(parents=True)
             metadata = {
                 'engine': request['engine'], 'dataset_id': dataset['dataset_id'],
                 'data_version': dataset['data_version'], 'data_kind': dataset['provenance']['kind'],
                 'dataset_content_hash': content_hash(dataset), 'time_unit': 'step',
-                'content_effect_modeled': request['engine'] == OPINION_ENGINE,
-                'opinion_effect_modeled': request['engine'] == OPINION_ENGINE,
+                'content_effect_modeled': request['engine'] in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE),
+                'opinion_effect_modeled': request['engine'] in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE),
             }
             if 'time_parameters' in request:
                 metadata.update(time_parameters=dict(request['time_parameters']),
                                 time_decay_modeled=True, elapsed_time_unit='minute')
-            if request['engine'] == AGENT_ENGINE:
+            if request['engine'] in (AGENT_ENGINE, OLLAMA_ENGINE):
                 metadata.update(agent_parameters=dict(request['agent_parameters']),
                                 agent_policy='local_rules', agent_effect_modeled=True,
                                 profile_effect_modeled=True, llm_used=False,
                                 memory_retrieval_mode='recency_importance_structured_relevance',
                                 reflection_mode='evidence_based_rule_summary')
+            if request['engine'] == OLLAMA_ENGINE:
+                metadata.update(agent_policy='ollama_qwen25', llm_used=False,
+                                llm_parameters=dict(request['llm_parameters']),
+                                llm_model=LLM_DEFAULTS['model'], llm_provider='ollama',
+                                llm_prompt_version='yunnan-qwen-agent-1.0', decision_mode='ollama')
             state = {
                 'job_id': job_id, 'status': 'queued', 'created_at': now(),
                 'started_at': None, 'finished_at': None,
                 'progress': {'completed_steps': 0, 'total_steps': request['steps']},
                 'request': request, 'metadata': metadata, 'summary': None, 'error': None,
             }
+            if request['engine'] == OLLAMA_ENGINE:
+                state['llm_progress'] = {'completed_calls': 0, 'max_calls': request['llm_parameters']['max_calls'],
+                                         'active_user_id': None, 'model': LLM_DEFAULTS['model'],
+                                         'status': 'generating', 'last_call_seconds': None}
             write_json(folder / 'dataset.json', dataset)
             write_json(folder / 'request.json', request)
             write_json(folder / 'state.json', state)
@@ -177,7 +210,33 @@ class Store:
             def progress(step, total):
                 self._update(job_id, progress={'completed_steps': step, 'total_steps': total})
 
-            result = run_simulation(dataset, request, progress)
+            if request['engine'] == OLLAMA_ENGINE:
+                from ollama_policy import OllamaPolicyError
+                audit_count = 0
+                def decision_progress(event):
+                    nonlocal audit_count
+                    event = dict(event)
+                    record = event.pop('audit_record', None)
+                    if record is not None:
+                        audit_count += 1
+                        write_json(self.runtime / 'jobs' / job_id / 'llm_calls' / f'{audit_count:06d}.json', record)
+                    with self.lock:
+                        metadata = dict(self.jobs[job_id]['metadata'])
+                    if record is not None:
+                        metadata['llm_attempted'] = True
+                        response = record.get('response')
+                        generated = isinstance(response, dict) and isinstance(response.get('message'), dict)
+                        metadata['llm_used'] = bool(metadata.get('llm_used') or generated)
+                    self._update(job_id, llm_progress=event, metadata=metadata)
+                try:
+                    result = run_simulation(dataset, request, progress, decision_callback=decision_progress)
+                except OllamaPolicyError as exc:
+                    logging.warning('Local model task failed %s: %s', job_id, exc.code)
+                    self._update(job_id, status='failed', finished_at=now(),
+                                 error={'code': exc.code, 'message': exc.message})
+                    return
+            else:
+                result = run_simulation(dataset, request, progress)
             result['job_id'] = job_id
             result['request'] = request
             result['metadata']['dataset_content_hash'] = content_hash(dataset)
@@ -200,10 +259,12 @@ class Store:
             state = json.loads(json.dumps(self.jobs[job_id]))
         prefix = '/api/v1/simulations/' + job_id
         state['outputs'] = {name: prefix + '/' + name for name in ('timeseries', 'graph', 'cohorts', 'bundle')}
-        if state.get('request', {}).get('engine') in (OPINION_ENGINE, AGENT_ENGINE):
+        if state.get('request', {}).get('engine') in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
             state['outputs']['opinions'] = prefix + '/opinions'
-        if state.get('request', {}).get('engine') == AGENT_ENGINE:
+        if state.get('request', {}).get('engine') in (AGENT_ENGINE, OLLAMA_ENGINE):
             state['outputs'].update(agents=prefix + '/agents', propagation=prefix + '/propagation')
+        if state.get('request', {}).get('engine') == OLLAMA_ENGINE:
+            state['outputs']['llm'] = prefix + '/llm'
         return state
 
     def result(self, job_id):
@@ -216,7 +277,7 @@ class Store:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'Task2Demo/1.3'
+    server_version = 'Task2Demo/1.4'
 
     def log_message(self, fmt, *args):
         logging.info('%s %s', self.address_string(), fmt % args)
@@ -284,6 +345,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, read_json(ROOT / 'data' / 'sample_opinion_dataset.json'))
         if method == 'GET' and path == '/api/v1/example-agent-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_agent_dataset.json'))
+        if method == 'GET' and path == '/api/v1/example-qwen-dataset':
+            return self._json(200, read_json(ROOT / 'data' / 'sample_qwen_dataset.json'))
+        if method == 'GET' and path == '/api/v1/local-model-status':
+            return self._json(200, local_model_status())
         if method == 'GET' and path == '/api/v1/capabilities':
             return self._json(200, service_capabilities())
         if method == 'GET' and path == '/api/v1/openapi.json':
@@ -297,7 +362,7 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r'/api/v1/datasets/([^/]+)', path)
         if method == 'GET' and match:
             return self._json(200, store.dataset(match.group(1)))
-        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|agents|propagation|bundle))?', path)
+        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|agents|propagation|llm|bundle))?', path)
         if method == 'GET' and match:
             job_id, resource = match.groups()
             if resource is None:

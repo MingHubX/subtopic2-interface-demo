@@ -260,7 +260,7 @@
           },
           "profile": {
             "type": "object",
-            "description": "兼容画像对象。local_agent_demo读取activity_level（0..1）和interests（最多30条、每条1..100字符）；缺少时使用规则默认值。其他引擎只保留画像。"
+            "description": "兼容画像对象。两个Agent引擎读取activity_level（0..1）和interests（最多30条、每条1..100字符）；缺少时使用默认值。历史IC／态度引擎只保留画像。"
           },
           "metadata": {
             "type": "object",
@@ -321,5 +321,5 @@
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "课题一输入课题二的数据结构 v1.0",
-  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。ic_deffuant_demo与local_agent_demo要求每个用户提供opinion、所选内容提供stance；本地Agent另按引擎检查计算画像字段。"
+  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。"
 }

@@ -1,6 +1,7 @@
 """Local agents with private bounded memory and an auditable post event forest.
 
-Inputs are normalized by contracts.py. No LLM or network client is used. The
+Inputs are normalized by contracts.py. Rule and local Qwen policies share this
+environment; only the explicitly selected Qwen policy calls local Ollama. The
 first-participation forest remains a compatibility summary; propagation records
 all posts and their actual, earlier delivery evidence, including repeated posts.
 """
@@ -14,6 +15,7 @@ import random
 from agent_policy import ACTIONS, PUBLICATION_ACTIONS, RulePolicy
 
 ENGINE_VERSION = "local-agent-demo-1.0"
+OLLAMA_ENGINE_VERSION = "ollama-agent-demo-1.0"
 MEMORY_KEYS = ("memory_id", "post_id", "observation_id", "source_user_id", "step",
                "stance", "importance", "summary")
 
@@ -89,12 +91,21 @@ def validate_decision(decision, context, observations_by_id, posts_by_id):
     if decision["action"] in PUBLICATION_ACTIONS:
         require(context["step"] >= context["next_allowed_step"], "publication violates cooldown")
     probability = decision.get("_publication_probability", 1.0 if decision["action"] in PUBLICATION_ACTIONS else 0.0)
-    require(not isinstance(probability, bool) and isinstance(probability, (int, float)) and 0 <= probability <= 1, "invalid conditional publication probability")
+    if context.get("decision_mode") == "ollama":
+        require(probability is None, "LLM choices must not claim an estimated publication probability")
+    else:
+        require(not isinstance(probability, bool) and isinstance(probability, (int, float)) and 0 <= probability <= 1, "invalid conditional publication probability")
     return decision
 
 
-def run_agent_simulation(dataset, request, progress_callback=None, *, policy=None):
-    policy = policy if policy is not None else RulePolicy()
+def run_agent_simulation(dataset, request, progress_callback=None, *, policy=None, decision_callback=None):
+    is_ollama = request["engine"] == "ollama_agent_demo"
+    if policy is None:
+        if is_ollama:
+            from ollama_policy import OllamaPolicy
+            policy = OllamaPolicy(request["llm_parameters"], progress_callback=decision_callback)
+        else:
+            policy = RulePolicy()
     users = {item["user_id"]: item for item in dataset["users"]}
     ordered = sorted(users)
     user_index = {uid: index + 1 for index, uid in enumerate(ordered)}
@@ -149,14 +160,15 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             parents[uid] = source["author_id"] if source else None
             depths[uid] = depths[source["author_id"]] + 1 if source else 0
             if source:
-                conditional = decision.get("_publication_probability", 1.0)
+                conditional = None if is_ollama else decision.get("_publication_probability", 1.0)
                 first_edges.append({"source": source["author_id"], "target": uid, "step": step,
-                                    "kind": "simulated_activation", "probability": observation["contact_probability"] * conditional,
+                                    "kind": "simulated_activation", "probability": None if is_ollama else observation["contact_probability"] * conditional,
                                     "contact_probability": observation["contact_probability"], "action_probability": conditional,
                                     "action": action, "message_stance": source["stance"],
                                     "base_contact_probability": observation["base_contact_probability"],
                                     "contact_step": observation["step"], "contact_elapsed_minutes": observation["elapsed_minutes"],
-                                    "elapsed_minutes": step * dt, "freshness_factor": observation["freshness_factor"]})
+                                    "elapsed_minutes": step * dt, "freshness_factor": observation["freshness_factor"],
+                                    **({"probability_kind": "not_estimated"} if is_ollama else {})})
         return post
 
     seeds = set(request["publisher_ids"])
@@ -238,12 +250,17 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                         visible_ids.add(observation["post_id"])
                 context["observed_posts"] = [{key: posts_by_id[post_id][key] for key in ("post_id", "author_id", "text", "stance", "step")}
                                              for post_id in sorted(visible_ids)]
+                if is_ollama:
+                    context["decision_mode"] = "ollama"
                 proposal = policy.decide(copy.deepcopy(context), rng)
                 validate_decision(proposal, context, observations_by_id, posts_by_id)
                 decision = {"decision_id": "d" + str(len(decisions) + 1).zfill(7), "user_id": uid,
                             "step": step, "elapsed_minutes": step * dt,
                             **{key: copy.deepcopy(proposal[key]) for key in ("action", "source_post_id", "observation_id", "evidence_memory_ids", "scheduled_step", "reason")},
                             "executed": proposal["action"] in PUBLICATION_ACTIONS}
+                if is_ollama:
+                    decision.update(decision_source=proposal.get("decision_source", "environment"),
+                                    model_call_id=proposal.get("model_call_id"))
                 decisions.append(decision)
                 if proposal["scheduled_step"] is not None and item["plan"] is None:
                     item["plan"] = {"plan_id": "plan-" + decision["decision_id"], "action": proposal["_planned_action"],
@@ -306,7 +323,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                    "observation_id": post["source_observation_id"], "step": post["step"],
                    "elapsed_minutes": post["elapsed_minutes"], "action": post["action"]} for post in posts if post["parent_post_id"] is not None]
     canonical = json.dumps(dataset, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return {
+    result = {
         "summary": {"population_users": population, "initial_publishers": len(seeds), "total_activated_users": len(activated_at),
                     "newly_activated_users": len(activated_at) - len(seeds), "activation_rate": len(activated_at) / population,
                     "peak_step": peak, "max_depth": max(depths.values()),
@@ -362,3 +379,33 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                          "个人发表次数包含种子帖子；每步最多发表一次，冷却期间的表达意向保留为可核验的到期计划。",
                      ]},
     }
+    if is_ollama:
+        if hasattr(policy, "report"):
+            report = policy.report()
+        else:
+            # Dependency-injected test policies do not pretend to have made
+            # model calls. The public API always constructs OllamaPolicy.
+            from ollama_policy import ENDPOINT, MODEL, PROMPT_VERSION
+            report = {"provider": "ollama", "model": MODEL, "model_digest": "", "prompt_version": PROMPT_VERSION,
+                      "endpoint": ENDPOINT, "parameters": dict(request["llm_parameters"]), "calls": [],
+                      "summary": {"call_count": 0, "prompt_tokens": 0, "completion_tokens": 0, "total_duration_seconds": 0.0}}
+        result["llm"] = report
+        result["summary"]["llm_calls"] = report["summary"]["call_count"]
+        result["agents"]["policy"] = "ollama_qwen25"
+        result["metadata"].update(
+            engine_version=OLLAMA_ENGINE_VERSION, agent_policy="ollama_qwen25", decision_mode="ollama",
+            llm_used=bool(report["summary"]["call_count"]), llm_parameters=dict(request["llm_parameters"]),
+            llm_model=report["model"], llm_provider=report["provider"], llm_model_digest=report["model_digest"],
+            llm_prompt_version=report["prompt_version"], text_semantics_modeled=bool(report["summary"]["call_count"]),
+        )
+        result["metadata"]["limitations"] = [
+            "本引擎使用本机Ollama的qwen2.5:7b选择行为；每个用户的记忆与上下文独立，所有用户共用模型权重。",
+            "大模型仅输出行为及简短依据；帖子正文仍是模板，记忆检索和反思仍为规则实现，非完整Generative Agents复现。",
+            "模型只能引用本人已接触的来源和证据；环境独立核验来源、时间、发帖上限与冷却计划。",
+            "大模型对正文的解释未经行为准确性验证；不代表真实心理或经过校准的云南人群行为。",
+            "大模型行为选择不是发表概率估计，成功父边probability和action_probability为null，接触概率仍是模拟参数。",
+            "模型缺失、服务不可达、超时、调用预算耗尽或无效输出会明确失败，不自动切回规则策略。",
+            "同一随机种子不足以保证大模型重新推理结果完全一致；完整请求、响应与动作记录用于审计和重放依据。",
+            *result["metadata"]["limitations"][3:9],
+        ]
+    return result

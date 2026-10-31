@@ -1,6 +1,6 @@
 # 本地用户 Agent 与可追溯传播路径
 
-适用引擎：`local_agent_demo`，版本 `local-agent-demo-1.0`。本版页面只提供这一种用户 Agent 态度传播入口；历史 `ic_demo` 和 `ic_deffuant_demo` 继续用于 API 与已保存结果兼容。
+本页记录历史规则引擎 `local_agent_demo`（`local-agent-demo-1.0`）的明确机制。当前页面已接入单一 `ollama_agent_demo` 千问入口，具体范围和实际调用记录见 [千问本地Agent接入说明](千问本地Agent接入说明.md)。旧规则、态度和基础IC继续用于API与已保存结果兼容。下文未特别说明时均指历史本地规则实现。
 
 本模型借鉴 Park 等的 [Generative Agents: Interactive Simulacra of Human Behavior（2023）](https://arxiv.org/abs/2304.03442) 中“观察—记忆—检索—反思—行动”的组织思路。当前实现采用 Python 本地规则，**没有调用大模型、语义向量或外部服务**；反思是带证据编号的规则摘要，不是大模型生成的推理。没有复现原论文的小镇环境、实验或行为可信度评测。
 
@@ -92,9 +92,9 @@
 
 `summary.total_posts` 统计全部帖子，`repeated_publications=total_posts-total_activated_users`；`endorse_transmissions`、`criticize_transmissions`、`comment_transmissions` 统计相应的全部后续帖，可能多于首次参与边数。`timeseries` 另带 `new_posts` 和 `cumulative_posts`，不要与去重用户量相加。传播结束时还应考虑尚未执行的计划，不能仅因某轮没有新参与用户就宣布后续不会再发表。
 
-## 使用与未来大模型接口
+## 历史规则调用与千问扩展
 
-页面点击“加载用户Agent示例”，载入 `sample_agent_dataset.json` 的云南旅游合成输入。它派生自原240人、2280条边、6圈层与3条内容的场景，使用新数据集编号 `synthetic-yunnan-agents-v1-20261031`，并单独说明画像字段现在的计算作用；旧态度输入未被覆写。
+历史规则输入为 `sample_agent_dataset.json` 的云南旅游合成输入。它派生自原240人、2280条边、6圈层与3条内容的场景，使用新数据集编号 `synthetic-yunnan-agents-v1-20261031`，并单独说明画像字段现在的计算作用；旧态度输入未被覆写。
 
 命令行示例：
 
@@ -104,6 +104,6 @@ python3 client_example.py --base-url http://127.0.0.1:8765 --dataset data/sample
 
 新增结果接口为 `GET /api/v1/simulations/{job_id}/agents` 和 `/propagation`，完整 `bundle` 同时包含两者。历史任务没有这两项时返回409 `output_not_available`，不能伪造空结果代表已经建模。
 
-策略层保留 `AgentPolicy` 决策接口。将来接入大模型时仍需遵守本地可见信息、动作类型、来源证据和时间约束；接口预留不表示本版已支持大模型。当前固定输入、参数、种子和引擎版本可重放本地规则结果；未来大模型版还需保存模型、提示词版本和实际输出，不能只凭随机种子承诺相同结果。
+历史规则策略保留 `AgentPolicy` 接口；当前千问扩展已通过独立的ollama_agent_demo使用同一环境约束，详见[千问说明](千问本地Agent接入说明.md)。规则结果可按固定输入、参数、种子和版本复算；千问结果还须保存模型摘要、提示词版本和实际输出，不能只凭随机种子承诺相同结果。
 
 所有接触、发表、态度和路径均为模拟量，不是真实曝光、阅读、评论、转发或因果关系。更丰富的用户行为不自动代表更准确，需要真实时间记录、独立检验和参数校准。

@@ -1,7 +1,7 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
-from contracts import AGENT_ENGINE, AGENT_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION
-from model import AGENT_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
+from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION
+from model import AGENT_ENGINE_VERSION, OLLAMA_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
 
 
 def service_capabilities():
@@ -38,6 +38,17 @@ def service_capabilities():
                                      'repeated_publication': True, 'profile_based_decisions': True,
                                      'llm_decisions': False},
             },
+            {
+                'engine': OLLAMA_ENGINE, 'engine_version': OLLAMA_ENGINE_VERSION,
+                'required_inputs': ['users[].opinion', 'contents[selected].stance', 'relations', 'publisher_ids'],
+                'modeled_features': {'opinion_dynamics': True, 'numeric_content_stance': True,
+                                     'endorse_criticize_actions': True, 'text_semantics': True,
+                                     'time_decay': True, 'individual_memory': True,
+                                     'rule_based_reflection': True, 'deferred_planning': True,
+                                     'repeated_publication': True, 'profile_based_decisions': True,
+                                     'llm_decisions': True, 'llm_generated_posts': False,
+                                     'llm_generated_reflections': False},
+            },
         ],
         'result_kind': 'simulation',
         'scope': {
@@ -52,7 +63,10 @@ def service_capabilities():
                                'origin': 'initial_publication', 'repost_resets_age': False},
             'local_agents': {'policy': 'local_rules', 'default_parameters': dict(AGENT_DEFAULTS),
                              'max_posts_per_agent': 5, 'memory_limit_per_agent': 100,
-                             'future_llm_policy_implemented': False},
+                             'future_llm_policy_implemented': True, 'llm_policy_engine': OLLAMA_ENGINE},
+            'local_llm': {'provider': 'ollama', 'model': LLM_DEFAULTS['model'],
+                          'endpoint': 'http://127.0.0.1:11434', 'max_concurrent_jobs': 1,
+                          'default_parameters': dict(LLM_DEFAULTS), 'automatic_model_download': False},
         },
         'inputs': {
             'propagation': ['users.user_id', 'relations.source_user_id',
@@ -64,16 +78,18 @@ def service_capabilities():
             'probability_source': 'provided_by_input_not_automatically_calibrated',
             'agent_behavior': ['users.role', 'users.profile.activity_level', 'users.profile.interests',
                                'users.opinion', 'contents[selected].stance', 'agent_parameters',
-                               'own_observed_posts', 'own_retrieved_memories', 'own_rule_reflections'],
+                               'own_observed_posts', 'own_observed_posts[].text',
+                               'own_retrieved_memories', 'own_rule_reflections'],
         },
         'outputs': {
             'summary': '导入用户中的模拟节点激活规模，包含初始发布节点。',
             'timeseries': '第0至请求轮次的新增与累计模拟激活；step不对应真实时钟。',
             'graph': '全部导入节点及本次模拟的成功激活父边，不是现实因果链。',
             'cohorts': '按唯一主圈层统计；分母为导入人数，空圈层比例为null。',
-            'opinions': 'ic_deffuant_demo和local_agent_demo提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。',
-            'agents': '仅 local_agent_demo 提供各用户自身记忆、规则反思、待办及行为决策记录；不调用大模型。',
-            'propagation': '仅 local_agent_demo 提供全部模拟接触、帖子和有来源证据的帖子传播边；用户可多次发表。',
+            'opinions': '态度及两种Agent引擎提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。',
+            'agents': '两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与千问决策由元数据区分。',
+            'propagation': '两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；用户可多次发表。',
+            'llm': '仅千问引擎提供实际模型请求、响应、版本、耗时与token统计；不是模型内部思维链。',
             'unavailable_metrics': ['real_exposure_users', 'views'],
             'unavailable_value': None,
         },
@@ -82,6 +98,7 @@ def service_capabilities():
             'opinion_dynamics_available': True,
             'time_decay_available': True,
             'local_agents_available': True,
+            'local_llm_available': True,
             'modality_effect': False, 'heterogeneous_agent_behavior': False,
             'platform_recommendation': False, 'cross_platform': False,
             'fact_consistency_check': False, 'key_node_identification': False,
@@ -91,12 +108,15 @@ def service_capabilities():
         'limitations': [
             '仅完成输入、简化传播计算与结果接口的工程闭环，不代表课题二全部要求已满足。',
             '节点激活不等于真实曝光、阅读、播放、转发或态度认同；来源标签不会改变结果类型。',
-            '当前未集成NDlib、OASIS或大模型；参数和结果尚未经过真实数据校准与独立回测。',
+            '未集成NDlib或OASIS；仅千问引擎调用本地大模型，其余引擎保持规则实现；参数和结果尚未经过真实数据校准与独立回测。',
             '顶层 engine 和 modeled_features 描述默认基础 IC；各引擎的额外能力见 available_engines。',
             '态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。',
             '时间步长与信息半衰期是仿真假设；指数新鲜度只降低接触机会，尚未用真实时间戳校准。',
             'local_agent_demo借鉴Generative Agents的记忆、检索、反思和规划架构；本版是规则实现，没有复现原论文的大模型智能体。',
-            'Agent兴趣匹配是接收者与来源作者的兴趣标签重合规则，反思是基于已有证据的规则摘要；地区与职业描述不用于推断态度。',
+            'Agent记忆检索使用接收者与来源作者的兴趣标签重合；反思仍为基于已有证据的规则摘要，地区与职业描述不用于推断态度。',
             '用户首次参与森林只用于人数概览，完整多次发表路径以propagation中的帖子及接触账本为准。',
+            'ollama_agent_demo只向本机qwen2.5:7b提供本人可见上下文选择行为；数值态度、来源核验、模板发表与规则反思仍由程序执行。',
+            '千问的文本判断尚未经真实数据验证；模型选择不是转发概率估计，行为概率和合成的总概率记为null。',
+            '千问连接、模型缺失、超时、非法输出和调用预算错误会明确失败，不自动退回规则；随机种子不保证重新推理完全一致。',
         ],
     }

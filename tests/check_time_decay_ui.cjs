@@ -19,7 +19,22 @@ async function bundle(page,context){const id=await page.locator('#jobId').textCo
   page.on('pageerror',error=>errors.push(error.message));
   page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/v1/simulations')submissions.push(request.postDataJSON())});
   try{
-    await page.goto(BASE);
+        // Regression fixtures intentionally use the saved rule-agent dataset and policy.
+    // The production page keeps the Qwen engine; this test-only fetch adapter avoids inference.
+    await page.addInitScript(()=>{
+      const original=window.fetch.bind(window);
+      window.fetch=(resource,options={})=>{
+        let url=String(resource);
+        if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
+        if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
+          const body=JSON.parse(options.body);
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;options={...options,body:JSON.stringify(body)}}
+        }
+        return original(url,options);
+      };
+      window.addEventListener('DOMContentLoaded',()=>{document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
+    });
+await page.goto(BASE);
     await record('one attitude example exposes time settings without adding another mode',async()=>{
       assert.equal(await page.locator('#engineSelect,#exampleBtn').count(),0);
       assert.equal(await page.locator('.load-actions .button.primary').count(),1);

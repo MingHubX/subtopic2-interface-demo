@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "1.3.0",
-    "description": "课题一标准JSON输入，课题三候选方案与结果接口。页面使用local_agent_demo运行独立记忆、规则决策、有界信任更新及话题时间衰减；无大模型调用，历史ic_demo与ic_deffuant_demo仍兼容。模拟接触和发表不能解释为真实曝光或转发。"
+    "version": "1.4.0",
+    "description": "课题一标准JSON输入，课题三候选方案与结果接口。页面使用ollama_agent_demo，由本机qwen2.5:7b依据用户私有记忆与已见文本选择行为；有界信任、时间衰减、规则反思和发帖模板仍由程序执行。三个历史引擎仍兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
   },
   "servers": [
     {
@@ -115,6 +115,96 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Capabilities"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local-model-status": {
+      "get": {
+        "tags": [
+          "服务信息"
+        ],
+        "summary": "只读检查本机Ollama与千问模型是否就绪，不触发推理",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalModelStatus"
                 }
               }
             }
@@ -761,6 +851,96 @@
           "课题一输入"
         ],
         "summary": "取得本地用户Agent云南旅游合成样例",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/example-qwen-dataset": {
+      "get": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "取得24用户本机千问云南旅游合成小样例",
         "responses": {
           "200": {
             "description": "成功",
@@ -1670,6 +1850,107 @@
         ]
       }
     },
+    "/api/v1/simulations/{job_id}/llm": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "读取本机千问实际调用、返回、参数与模型版本审计记录",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/simulations/{job_id}/bundle": {
       "get": {
         "tags": [
@@ -2036,7 +2317,7 @@
                 },
                 "profile": {
                   "type": "object",
-                  "description": "兼容画像对象。local_agent_demo读取activity_level（0..1）和interests（最多30条、每条1..100字符）；缺少时使用规则默认值。其他引擎只保留画像。"
+                  "description": "兼容画像对象。两个Agent引擎读取activity_level（0..1）和interests（最多30条、每条1..100字符）；缺少时使用默认值。历史IC／态度引擎只保留画像。"
                 },
                 "metadata": {
                   "type": "object",
@@ -2096,7 +2377,7 @@
         },
         "additionalProperties": false,
         "title": "课题一输入课题二的数据结构 v1.0",
-        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。ic_deffuant_demo与local_agent_demo要求每个用户提供opinion、所选内容提供stance；本地Agent另按引擎检查计算画像字段。"
+        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。"
       },
       "SimulationRequest": {
         "type": "object",
@@ -2147,7 +2428,8 @@
             "enum": [
               "ic_demo",
               "ic_deffuant_demo",
-              "local_agent_demo"
+              "local_agent_demo",
+              "ollama_agent_demo"
             ],
             "default": "ic_demo"
           },
@@ -2346,6 +2628,45 @@
               }
             ]
           },
+          "llm_parameters": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "model": {
+                "type": "string",
+                "const": "qwen2.5:7b",
+                "default": "qwen2.5:7b",
+                "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+              },
+              "max_calls": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500,
+                "default": 80,
+                "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+              },
+              "timeout_seconds": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 180,
+                "default": 60,
+                "description": "单次本机模型请求的超时秒数。"
+              },
+              "temperature": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.2
+              },
+              "max_output_tokens": {
+                "type": "integer",
+                "minimum": 128,
+                "maximum": 1024,
+                "default": 384
+              }
+            },
+            "additionalProperties": false
+          },
           "scenario_name": {
             "type": "string",
             "minLength": 1,
@@ -2361,7 +2682,8 @@
                 "engine": {
                   "enum": [
                     "ic_deffuant_demo",
-                    "local_agent_demo"
+                    "local_agent_demo",
+                    "ollama_agent_demo"
                   ]
                 }
               },
@@ -2370,7 +2692,7 @@
               ]
             },
             "then": {
-              "description": "服务另检查数据集中每个用户有opinion且所选内容有stance。local_agent_demo会补齐时间参数；历史态度引擎省略整个时间对象时仍无衰减。"
+              "description": "服务另检查每个用户有opinion且所选内容有stance。两个Agent引擎补齐时间参数；历史态度引擎省略整个时间对象时仍无衰减。"
             },
             "else": {
               "not": {
@@ -2393,7 +2715,10 @@
             "if": {
               "properties": {
                 "engine": {
-                  "const": "local_agent_demo"
+                  "enum": [
+                    "local_agent_demo",
+                    "ollama_agent_demo"
+                  ]
                 }
               },
               "required": [
@@ -2401,12 +2726,34 @@
               ]
             },
             "then": {
-              "description": "仅使用本地规则策略；不接受大模型、密钥或网络调用配置。"
+              "description": "按任务引擎选择本地规则或本机千问策略；Agent参数缺少项补默认。"
             },
             "else": {
               "not": {
                 "required": [
                   "agent_parameters"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "engine": {
+                  "const": "ollama_agent_demo"
+                }
+              },
+              "required": [
+                "engine"
+              ]
+            },
+            "then": {
+              "description": "固定本机Ollama qwen2.5:7b决策；只允许列明的LLM参数，缺少项补默认，不接受任意URL或密钥。"
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "llm_parameters"
                 ]
               }
             }
@@ -2456,7 +2803,8 @@
             "enum": [
               "ic_demo",
               "ic_deffuant_demo",
-              "local_agent_demo"
+              "local_agent_demo",
+              "ollama_agent_demo"
             ]
           },
           "dataset_id": {
@@ -2482,13 +2830,13 @@
           },
           "content_effect_modeled": {
             "type": "boolean",
-            "description": "新引擎只计算显式数值立场，不理解正文语义。"
+            "description": "态度与Agent引擎计算显式数值立场；千问引擎另使用本人已见文本作决策，尚无语义准确性验证。"
           },
           "opinion_effect_modeled": {
             "type": "boolean"
           },
           "text_semantics_modeled": {
-            "const": false
+            "type": "boolean"
           },
           "opinion_parameters": {
             "type": "object",
@@ -2703,7 +3051,10 @@
             ]
           },
           "agent_policy": {
-            "const": "local_rules"
+            "enum": [
+              "local_rules",
+              "ollama_qwen25"
+            ]
           },
           "agent_effect_modeled": {
             "type": "boolean"
@@ -2715,7 +3066,72 @@
             "const": "evidence_based_rule_summary"
           },
           "llm_used": {
-            "const": false
+            "type": "boolean",
+            "description": "本任务是否实际发生模型调用；配置千问但零次调用时仍为false。"
+          },
+          "llm_parameters": {
+            "type": "object",
+            "required": [
+              "model",
+              "max_calls",
+              "timeout_seconds",
+              "temperature",
+              "max_output_tokens"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "const": "qwen2.5:7b",
+                "default": "qwen2.5:7b",
+                "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+              },
+              "max_calls": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500,
+                "default": 80,
+                "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+              },
+              "timeout_seconds": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 180,
+                "default": 60,
+                "description": "单次本机模型请求的超时秒数。"
+              },
+              "temperature": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.2
+              },
+              "max_output_tokens": {
+                "type": "integer",
+                "minimum": 128,
+                "maximum": 1024,
+                "default": 384
+              }
+            },
+            "additionalProperties": false
+          },
+          "llm_model": {
+            "const": "qwen2.5:7b"
+          },
+          "llm_provider": {
+            "const": "ollama"
+          },
+          "llm_model_digest": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          },
+          "llm_prompt_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "decision_mode": {
+            "const": "ollama"
           },
           "elapsed_time_unit": {
             "const": "minute"
@@ -2817,6 +3233,10 @@
             "minimum": 0
           },
           "agent_reflections": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "llm_calls": {
             "type": "integer",
             "minimum": 0
           },
@@ -2990,7 +3410,8 @@
                   "enum": [
                     "ic_demo",
                     "ic_deffuant_demo",
-                    "local_agent_demo"
+                    "local_agent_demo",
+                    "ollama_agent_demo"
                   ]
                 },
                 "engine_version": {
@@ -3015,8 +3436,8 @@
               },
               "additionalProperties": false
             },
-            "minItems": 3,
-            "maxItems": 3
+            "minItems": 4,
+            "maxItems": 4
           },
           "limitations": {
             "type": "array",
@@ -3089,6 +3510,31 @@
                 "profile_based_decisions": true,
                 "llm_decisions": false
               }
+            },
+            {
+              "engine": "ollama_agent_demo",
+              "engine_version": "ollama-agent-demo-1.0",
+              "required_inputs": [
+                "users[].opinion",
+                "contents[selected].stance",
+                "relations",
+                "publisher_ids"
+              ],
+              "modeled_features": {
+                "opinion_dynamics": true,
+                "numeric_content_stance": true,
+                "endorse_criticize_actions": true,
+                "text_semantics": true,
+                "time_decay": true,
+                "individual_memory": true,
+                "rule_based_reflection": true,
+                "deferred_planning": true,
+                "repeated_publication": true,
+                "profile_based_decisions": true,
+                "llm_decisions": true,
+                "llm_generated_posts": false,
+                "llm_generated_reflections": false
+              }
             }
           ],
           "result_kind": "simulation",
@@ -3134,7 +3580,22 @@
               },
               "max_posts_per_agent": 5,
               "memory_limit_per_agent": 100,
-              "future_llm_policy_implemented": false
+              "future_llm_policy_implemented": true,
+              "llm_policy_engine": "ollama_agent_demo"
+            },
+            "local_llm": {
+              "provider": "ollama",
+              "model": "qwen2.5:7b",
+              "endpoint": "http://127.0.0.1:11434",
+              "max_concurrent_jobs": 1,
+              "default_parameters": {
+                "model": "qwen2.5:7b",
+                "max_calls": 80,
+                "timeout_seconds": 60,
+                "temperature": 0.2,
+                "max_output_tokens": 384
+              },
+              "automatic_model_download": false
             }
           },
           "inputs": {
@@ -3168,6 +3629,7 @@
               "contents[selected].stance",
               "agent_parameters",
               "own_observed_posts",
+              "own_observed_posts[].text",
               "own_retrieved_memories",
               "own_rule_reflections"
             ]
@@ -3177,9 +3639,10 @@
             "timeseries": "第0至请求轮次的新增与累计模拟激活；step不对应真实时钟。",
             "graph": "全部导入节点及本次模拟的成功激活父边，不是现实因果链。",
             "cohorts": "按唯一主圈层统计；分母为导入人数，空圈层比例为null。",
-            "opinions": "ic_deffuant_demo和local_agent_demo提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。",
-            "agents": "仅 local_agent_demo 提供各用户自身记忆、规则反思、待办及行为决策记录；不调用大模型。",
-            "propagation": "仅 local_agent_demo 提供全部模拟接触、帖子和有来源证据的帖子传播边；用户可多次发表。",
+            "opinions": "态度及两种Agent引擎提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。",
+            "agents": "两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与千问决策由元数据区分。",
+            "propagation": "两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；用户可多次发表。",
+            "llm": "仅千问引擎提供实际模型请求、响应、版本、耗时与token统计；不是模型内部思维链。",
             "unavailable_metrics": [
               "real_exposure_users",
               "views"
@@ -3192,6 +3655,7 @@
             "opinion_dynamics_available": true,
             "time_decay_available": true,
             "local_agents_available": true,
+            "local_llm_available": true,
             "modality_effect": false,
             "heterogeneous_agent_behavior": false,
             "platform_recommendation": false,
@@ -3205,13 +3669,16 @@
           "limitations": [
             "仅完成输入、简化传播计算与结果接口的工程闭环，不代表课题二全部要求已满足。",
             "节点激活不等于真实曝光、阅读、播放、转发或态度认同；来源标签不会改变结果类型。",
-            "当前未集成NDlib、OASIS或大模型；参数和结果尚未经过真实数据校准与独立回测。",
+            "未集成NDlib或OASIS；仅千问引擎调用本地大模型，其余引擎保持规则实现；参数和结果尚未经过真实数据校准与独立回测。",
             "顶层 engine 和 modeled_features 描述默认基础 IC；各引擎的额外能力见 available_engines。",
             "态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。",
             "时间步长与信息半衰期是仿真假设；指数新鲜度只降低接触机会，尚未用真实时间戳校准。",
             "local_agent_demo借鉴Generative Agents的记忆、检索、反思和规划架构；本版是规则实现，没有复现原论文的大模型智能体。",
-            "Agent兴趣匹配是接收者与来源作者的兴趣标签重合规则，反思是基于已有证据的规则摘要；地区与职业描述不用于推断态度。",
-            "用户首次参与森林只用于人数概览，完整多次发表路径以propagation中的帖子及接触账本为准。"
+            "Agent记忆检索使用接收者与来源作者的兴趣标签重合；反思仍为基于已有证据的规则摘要，地区与职业描述不用于推断态度。",
+            "用户首次参与森林只用于人数概览，完整多次发表路径以propagation中的帖子及接触账本为准。",
+            "ollama_agent_demo只向本机qwen2.5:7b提供本人可见上下文选择行为；数值态度、来源核验、模板发表与规则反思仍由程序执行。",
+            "千问的文本判断尚未经真实数据验证；模型选择不是转发概率估计，行为概率和合成的总概率记为null。",
+            "千问连接、模型缺失、超时、非法输出和调用预算错误会明确失败，不自动退回规则；随机种子不保证重新推理完全一致。"
           ]
         }
       },
@@ -3671,7 +4138,10 @@
         ],
         "properties": {
           "policy": {
-            "const": "local_rules"
+            "enum": [
+              "local_rules",
+              "ollama_qwen25"
+            ]
           },
           "parameters": {
             "type": "object",
@@ -4191,6 +4661,21 @@
                 "executed": {
                   "type": "boolean",
                   "description": "本轮是否实际生成新帖；阅读、忽略和延后计划均为false。"
+                },
+                "decision_source": {
+                  "enum": [
+                    "ollama",
+                    "environment"
+                  ]
+                },
+                "model_call_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
                 }
               },
               "additionalProperties": false
@@ -4455,6 +4940,344 @@
         },
         "additionalProperties": false
       },
+      "LlmParameters": {
+        "type": "object",
+        "required": [
+          "model",
+          "max_calls",
+          "timeout_seconds",
+          "temperature",
+          "max_output_tokens"
+        ],
+        "properties": {
+          "model": {
+            "type": "string",
+            "const": "qwen2.5:7b",
+            "default": "qwen2.5:7b",
+            "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+          },
+          "max_calls": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 80,
+            "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 180,
+            "default": 60,
+            "description": "单次本机模型请求的超时秒数。"
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.2
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "minimum": 128,
+            "maximum": 1024,
+            "default": 384
+          }
+        },
+        "additionalProperties": false
+      },
+      "LlmReport": {
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "model_digest",
+          "prompt_version",
+          "endpoint",
+          "parameters",
+          "calls",
+          "summary"
+        ],
+        "properties": {
+          "provider": {
+            "const": "ollama"
+          },
+          "model": {
+            "const": "qwen2.5:7b"
+          },
+          "model_digest": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          },
+          "prompt_version": {
+            "const": "yunnan-qwen-agent-1.0"
+          },
+          "endpoint": {
+            "const": "http://127.0.0.1:11434"
+          },
+          "parameters": {
+            "type": "object",
+            "required": [
+              "model",
+              "max_calls",
+              "timeout_seconds",
+              "temperature",
+              "max_output_tokens"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "const": "qwen2.5:7b",
+                "default": "qwen2.5:7b",
+                "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+              },
+              "max_calls": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500,
+                "default": 80,
+                "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+              },
+              "timeout_seconds": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 180,
+                "default": 60,
+                "description": "单次本机模型请求的超时秒数。"
+              },
+              "temperature": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.2
+              },
+              "max_output_tokens": {
+                "type": "integer",
+                "minimum": 128,
+                "maximum": 1024,
+                "default": 384
+              }
+            },
+            "additionalProperties": false
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "call_id",
+                "user_id",
+                "step",
+                "request",
+                "response",
+                "elapsed_seconds",
+                "decision",
+                "error"
+              ],
+              "properties": {
+                "call_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "request": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "实际发往本机/api/chat的请求；含本用户的受限上下文与输出schema。"
+                },
+                "response": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": true,
+                  "description": "实际Ollama响应；无响应的失败请求为null。"
+                },
+                "elapsed_seconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "decision": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": true,
+                  "description": "适配并核验的策略提案；失败时为null，内部计划／概率标记可保留。"
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 500
+          },
+          "summary": {
+            "type": "object",
+            "required": [
+              "call_count",
+              "prompt_tokens",
+              "completion_tokens",
+              "total_duration_seconds"
+            ],
+            "properties": {
+              "call_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "prompt_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completion_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total_duration_seconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "LlmProgress": {
+        "type": "object",
+        "required": [
+          "completed_calls",
+          "max_calls",
+          "active_user_id",
+          "model",
+          "status",
+          "last_call_seconds"
+        ],
+        "properties": {
+          "completed_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "max_calls": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "active_user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "model": {
+            "const": "qwen2.5:7b"
+          },
+          "status": {
+            "enum": [
+              "generating",
+              "completed",
+              "failed"
+            ]
+          },
+          "last_call_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "LocalModelStatus": {
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "endpoint",
+          "service_available",
+          "model_installed",
+          "available",
+          "model_digest",
+          "detail"
+        ],
+        "properties": {
+          "provider": {
+            "const": "ollama"
+          },
+          "model": {
+            "const": "qwen2.5:7b"
+          },
+          "endpoint": {
+            "const": "http://127.0.0.1:11434"
+          },
+          "service_available": {
+            "type": "boolean"
+          },
+          "model_installed": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "model_digest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "additionalProperties": false
+      },
       "TimeseriesResponse": {
         "type": "object",
         "required": [
@@ -4687,7 +5510,10 @@
                   "const": "simulated_activation"
                 },
                 "probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
@@ -4709,9 +5535,16 @@
                   "maximum": 1
                 },
                 "action_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
+                },
+                "probability_kind": {
+                  "const": "not_estimated",
+                  "description": "千问选择动作不构成行为概率估计，probability/action_probability为null。"
                 },
                 "base_contact_probability": {
                   "type": "number",
@@ -4737,7 +5570,48 @@
                   "minimum": 0
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "probability_kind": {
+                        "const": "not_estimated"
+                      }
+                    },
+                    "required": [
+                      "probability_kind"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "action_probability"
+                    ],
+                    "properties": {
+                      "probability": {
+                        "type": "null"
+                      },
+                      "action_probability": {
+                        "type": "null"
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "probability": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "action_probability": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  }
+                }
+              ]
             },
             "minItems": 0,
             "maxItems": 499
@@ -5092,7 +5966,10 @@
         ],
         "properties": {
           "policy": {
-            "const": "local_rules"
+            "enum": [
+              "local_rules",
+              "ollama_qwen25"
+            ]
           },
           "parameters": {
             "type": "object",
@@ -5612,6 +6489,21 @@
                 "executed": {
                   "type": "boolean",
                   "description": "本轮是否实际生成新帖；阅读、忽略和延后计划均为false。"
+                },
+                "decision_source": {
+                  "enum": [
+                    "ollama",
+                    "environment"
+                  ]
+                },
+                "model_call_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
                 }
               },
               "additionalProperties": false
@@ -5890,6 +6782,211 @@
         },
         "additionalProperties": false
       },
+      "LlmResponse": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "metadata",
+          "provider",
+          "model",
+          "model_digest",
+          "prompt_version",
+          "endpoint",
+          "parameters",
+          "calls",
+          "summary"
+        ],
+        "properties": {
+          "provider": {
+            "const": "ollama"
+          },
+          "model": {
+            "const": "qwen2.5:7b"
+          },
+          "model_digest": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          },
+          "prompt_version": {
+            "const": "yunnan-qwen-agent-1.0"
+          },
+          "endpoint": {
+            "const": "http://127.0.0.1:11434"
+          },
+          "parameters": {
+            "type": "object",
+            "required": [
+              "model",
+              "max_calls",
+              "timeout_seconds",
+              "temperature",
+              "max_output_tokens"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "const": "qwen2.5:7b",
+                "default": "qwen2.5:7b",
+                "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+              },
+              "max_calls": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500,
+                "default": 80,
+                "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+              },
+              "timeout_seconds": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 180,
+                "default": 60,
+                "description": "单次本机模型请求的超时秒数。"
+              },
+              "temperature": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.2
+              },
+              "max_output_tokens": {
+                "type": "integer",
+                "minimum": 128,
+                "maximum": 1024,
+                "default": 384
+              }
+            },
+            "additionalProperties": false
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "call_id",
+                "user_id",
+                "step",
+                "request",
+                "response",
+                "elapsed_seconds",
+                "decision",
+                "error"
+              ],
+              "properties": {
+                "call_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "request": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "实际发往本机/api/chat的请求；含本用户的受限上下文与输出schema。"
+                },
+                "response": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": true,
+                  "description": "实际Ollama响应；无响应的失败请求为null。"
+                },
+                "elapsed_seconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "decision": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": true,
+                  "description": "适配并核验的策略提案；失败时为null，内部计划／概率标记可保留。"
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 500
+          },
+          "summary": {
+            "type": "object",
+            "required": [
+              "call_count",
+              "prompt_tokens",
+              "completion_tokens",
+              "total_duration_seconds"
+            ],
+            "properties": {
+              "call_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "prompt_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completion_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total_duration_seconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "additionalProperties": false
+      },
       "Bundle": {
         "type": "object",
         "required": [
@@ -6136,7 +7233,10 @@
                       "const": "simulated_activation"
                     },
                     "probability": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 1
                     },
@@ -6158,9 +7258,16 @@
                       "maximum": 1
                     },
                     "action_probability": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "probability_kind": {
+                      "const": "not_estimated",
+                      "description": "千问选择动作不构成行为概率估计，probability/action_probability为null。"
                     },
                     "base_contact_probability": {
                       "type": "number",
@@ -6186,7 +7293,48 @@
                       "minimum": 0
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "probability_kind": {
+                            "const": "not_estimated"
+                          }
+                        },
+                        "required": [
+                          "probability_kind"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "action_probability"
+                        ],
+                        "properties": {
+                          "probability": {
+                            "type": "null"
+                          },
+                          "action_probability": {
+                            "type": "null"
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "probability": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "action_probability": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          }
+                        }
+                      }
+                    }
+                  ]
                 },
                 "minItems": 0,
                 "maxItems": 499
@@ -6517,7 +7665,10 @@
             ],
             "properties": {
               "policy": {
-                "const": "local_rules"
+                "enum": [
+                  "local_rules",
+                  "ollama_qwen25"
+                ]
               },
               "parameters": {
                 "type": "object",
@@ -7037,6 +8188,21 @@
                     "executed": {
                       "type": "boolean",
                       "description": "本轮是否实际生成新帖；阅读、忽略和延后计划均为false。"
+                    },
+                    "decision_source": {
+                      "enum": [
+                        "ollama",
+                        "environment"
+                      ]
+                    },
+                    "model_call_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
                     }
                   },
                   "additionalProperties": false
@@ -7300,6 +8466,203 @@
               }
             },
             "additionalProperties": false
+          },
+          "llm": {
+            "type": "object",
+            "required": [
+              "provider",
+              "model",
+              "model_digest",
+              "prompt_version",
+              "endpoint",
+              "parameters",
+              "calls",
+              "summary"
+            ],
+            "properties": {
+              "provider": {
+                "const": "ollama"
+              },
+              "model": {
+                "const": "qwen2.5:7b"
+              },
+              "model_digest": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 200
+              },
+              "prompt_version": {
+                "const": "yunnan-qwen-agent-1.0"
+              },
+              "endpoint": {
+                "const": "http://127.0.0.1:11434"
+              },
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "max_calls",
+                  "timeout_seconds",
+                  "temperature",
+                  "max_output_tokens"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "const": "qwen2.5:7b",
+                    "default": "qwen2.5:7b",
+                    "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+                  },
+                  "max_calls": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500,
+                    "default": 80,
+                    "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+                  },
+                  "timeout_seconds": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 180,
+                    "default": 60,
+                    "description": "单次本机模型请求的超时秒数。"
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.2
+                  },
+                  "max_output_tokens": {
+                    "type": "integer",
+                    "minimum": 128,
+                    "maximum": 1024,
+                    "default": 384
+                  }
+                },
+                "additionalProperties": false
+              },
+              "calls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "call_id",
+                    "user_id",
+                    "step",
+                    "request",
+                    "response",
+                    "elapsed_seconds",
+                    "decision",
+                    "error"
+                  ],
+                  "properties": {
+                    "call_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "user_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "step": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "request": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "实际发往本机/api/chat的请求；含本用户的受限上下文与输出schema。"
+                    },
+                    "response": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true,
+                      "description": "实际Ollama响应；无响应的失败请求为null。"
+                    },
+                    "elapsed_seconds": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "decision": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true,
+                      "description": "适配并核验的策略提案；失败时为null，内部计划／概率标记可保留。"
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "message": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 4000
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 500
+              },
+              "summary": {
+                "type": "object",
+                "required": [
+                  "call_count",
+                  "prompt_tokens",
+                  "completion_tokens",
+                  "total_duration_seconds"
+                ],
+                "properties": {
+                  "call_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 500
+                  },
+                  "prompt_tokens": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "completion_tokens": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "total_duration_seconds": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false,
@@ -7310,7 +8673,10 @@
                 "metadata": {
                   "properties": {
                     "engine": {
-                      "const": "local_agent_demo"
+                      "enum": [
+                        "local_agent_demo",
+                        "ollama_agent_demo"
+                      ]
                     }
                   },
                   "required": [
@@ -7327,6 +8693,30 @@
                 "opinions",
                 "agents",
                 "propagation"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "metadata": {
+                  "properties": {
+                    "engine": {
+                      "const": "ollama_agent_demo"
+                    }
+                  },
+                  "required": [
+                    "engine"
+                  ]
+                }
+              },
+              "required": [
+                "metadata"
+              ]
+            },
+            "then": {
+              "required": [
+                "llm"
               ]
             }
           }
@@ -7377,6 +8767,56 @@
           },
           "metadata": {
             "$ref": "#/components/schemas/Metadata"
+          },
+          "llm_progress": {
+            "type": "object",
+            "required": [
+              "completed_calls",
+              "max_calls",
+              "active_user_id",
+              "model",
+              "status",
+              "last_call_seconds"
+            ],
+            "properties": {
+              "completed_calls": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "max_calls": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
+              },
+              "active_user_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "model": {
+                "const": "qwen2.5:7b"
+              },
+              "status": {
+                "enum": [
+                  "generating",
+                  "completed",
+                  "failed"
+                ]
+              },
+              "last_call_seconds": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
           },
           "summary": {
             "anyOf": [

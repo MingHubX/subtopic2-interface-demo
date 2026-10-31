@@ -8,18 +8,21 @@ import hashlib
 import json
 import random
 
-from contracts import AGENT_ENGINE, validate_dataset, validate_simulation
+from contracts import AGENT_ENGINE, OLLAMA_ENGINE, validate_dataset, validate_simulation
 from opinion_model import ENGINE_VERSION as OPINION_ENGINE_VERSION, run_opinion_simulation
 
 ENGINE_VERSION = "ic-demo-1.0"
 AGENT_ENGINE_VERSION = "local-agent-demo-1.0"
+OLLAMA_ENGINE_VERSION = "ollama-agent-demo-1.0"
 
 
-def run_simulation(dataset, request, progress_callback=None):
+def run_simulation(dataset, request, progress_callback=None, *, decision_callback=None):
     dataset = validate_dataset(dataset)
     request = validate_simulation(request, dataset)
-    if request["engine"] == AGENT_ENGINE:
+    if request["engine"] in (AGENT_ENGINE, OLLAMA_ENGINE):
         from agent_model import run_agent_simulation
+        if request["engine"] == OLLAMA_ENGINE:
+            return run_agent_simulation(dataset, request, progress_callback, decision_callback=decision_callback)
         return run_agent_simulation(dataset, request, progress_callback)
     if request["engine"] == "ic_deffuant_demo":
         return run_opinion_simulation(dataset, request, progress_callback)

@@ -58,10 +58,10 @@ def save_json(path: Path, payload: dict) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8765", help="演示服务地址")
-    parser.add_argument("--dataset", type=Path, default=ROOT / "data" / "sample_agent_dataset.json", help="课题一标准数据 JSON，默认使用用户 Agent 样例")
-    parser.add_argument("--request", type=Path, default=ROOT / "data" / "sample_agent_simulation.json", help="课题三候选方案 JSON，默认使用本地规则 Agent 方案")
+    parser.add_argument("--dataset", type=Path, default=ROOT / "data" / "sample_qwen_dataset.json", help="课题一标准数据 JSON，默认使用千问24用户样例")
+    parser.add_argument("--request", type=Path, default=ROOT / "data" / "sample_qwen_simulation.json", help="课题三候选方案 JSON，默认使用本机千问方案")
     parser.add_argument("--output", type=Path, default=ROOT / "output" / "client_example", help="结果保存目录，每次运行新建 job_id 子目录")
-    parser.add_argument("--timeout", type=float, default=60, help="等待任务完成的最长秒数")
+    parser.add_argument("--timeout", type=float, default=1800, help="等待任务完成的最长秒数，本地推理可能需要数分钟")
     args = parser.parse_args(argv)
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("--timeout 必须是大于 0 的有限秒数")
@@ -82,9 +82,14 @@ def main(argv: list[str] | None = None) -> int:
 
         print("3/4 等待仿真完成……")
         deadline = time.monotonic() + args.timeout
+        displayed_calls = -1
         while True:
             status = api(args.base_url, status_path)
             state = status["status"]
+            progress = status.get('llm_progress')
+            if progress and progress['completed_calls'] != displayed_calls:
+                displayed_calls = progress['completed_calls']
+                print(f"    本地千问：已完成 {displayed_calls} 次调用；上限 {progress['max_calls']}。", flush=True)
             if state == "completed":
                 break
             if state == "failed":
@@ -96,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
 
         print("4/4 获取课题三需要的数据接口结果……")
         results = {name: api(args.base_url, f"{status_path}/{name}") for name in ("timeseries", "graph", "cohorts", "bundle")}
-        for name in ('opinions', 'agents', 'propagation'):
+        for name in ('opinions', 'agents', 'propagation', 'llm'):
             if name in status.get('outputs', {}):
                 results[name] = api(args.base_url, f"{status_path}/{name}")
         output_dir = args.output.expanduser().resolve() / job_id
@@ -114,8 +119,10 @@ def main(argv: list[str] | None = None) -> int:
         if 'simulated_duration_minutes' in summary:
             print(f"仿真时长：{summary['simulated_duration_minutes']:g} 分钟；期末信息新鲜度 {summary['final_freshness_factor']:.1%}。")
         if 'agents' in results:
-            print(f"本地规则 Agent：{len(results['agents']['items'])} 人；帖子 {summary['total_posts']} 条；重复发表 {summary['repeated_publications']} 次。")
-        print("说明：这是机制仿真，激活数不等于真实曝光或播放量；文字语义与模态未参与计算。")
+            print(f"用户 Agent：{len(results['agents']['items'])} 人；策略 {results['agents']['policy']}；帖子 {summary['total_posts']} 条；重复发表 {summary['repeated_publications']} 次。")
+        if 'llm' in results:
+            print(f"本地模型：{results['llm']['model']}；实际调用 {results['llm']['summary']['call_count']} 次。")
+        print("说明：这是机制仿真，激活数不等于真实曝光或播放量；大模型仅在千问引擎参与行为决策，模型解释未经真实数据校准。")
         return 0
     except (RuntimeError, KeyError, ValueError, OSError) as exc:
         print(f"运行失败：{exc}", file=sys.stderr)

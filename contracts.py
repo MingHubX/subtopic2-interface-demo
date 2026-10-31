@@ -7,6 +7,11 @@ SCHEMA_VERSION = "1.0"
 ENGINE = "ic_demo"
 OPINION_ENGINE = "ic_deffuant_demo"
 AGENT_ENGINE = "local_agent_demo"
+OLLAMA_ENGINE = "ollama_agent_demo"
+LLM_DEFAULTS = {
+    "model": "qwen2.5:7b", "max_calls": 80, "timeout_seconds": 60,
+    "temperature": 0.2, "max_output_tokens": 384,
+}
 AGENT_DEFAULTS = {
     "memory_limit": 40,
     "retrieval_count": 5,
@@ -237,7 +242,7 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
@@ -255,10 +260,10 @@ def validate_simulation(payload, dataset):
             raise ValidationError(f"simulation.publisher_ids[{i}]", "发布用户重复")
         seen.add(uid)
     engine = payload.get("engine", ENGINE)
-    if engine not in (ENGINE, OPINION_ENGINE, AGENT_ENGINE):
-        raise ValidationError("simulation.engine", "当前支持 ic_demo、ic_deffuant_demo 和 local_agent_demo；尚未接入大模型决策")
+    if engine not in (ENGINE, OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
+        raise ValidationError("simulation.engine", "当前支持 ic_demo、ic_deffuant_demo、local_agent_demo 和本地千问 ollama_agent_demo")
     opinion_parameters = None
-    if engine in (OPINION_ENGINE, AGENT_ENGINE):
+    if engine in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
         for i, user in enumerate(dataset["users"]):
             if "opinion" not in user:
                 raise ValidationError(f"dataset.users[{i}].opinion", "态度模式要求每个用户提供明确的初始态度，范围为 -1 至 1")
@@ -270,7 +275,7 @@ def validate_simulation(payload, dataset):
             name: _bounded_number(parameters.get(name, default), f"simulation.opinion_parameters.{name}", 0, 2 if name == "confidence_threshold" else 1)
             for name, default in OPINION_DEFAULTS.items()
         }
-        if engine == AGENT_ENGINE:
+        if engine in (AGENT_ENGINE, OLLAMA_ENGINE):
             for i, user in enumerate(dataset["users"]):
                 profile = user.get("profile", {})
                 field = f"dataset.users[{i}].profile"
@@ -280,7 +285,7 @@ def validate_simulation(payload, dataset):
                     for j, value in enumerate(_list(profile["interests"], field + ".interests", 0, 30)):
                         _text(value, f"{field}.interests[{j}]", 100)
     elif "opinion_parameters" in payload:
-        raise ValidationError("simulation.opinion_parameters", "态度参数仅适用于 ic_deffuant_demo 和 local_agent_demo")
+        raise ValidationError("simulation.opinion_parameters", "态度参数仅适用于态度传播或用户 Agent 引擎")
     result = {
         "dataset_id": did,
         "content_id": cid,
@@ -292,17 +297,17 @@ def validate_simulation(payload, dataset):
     }
     if opinion_parameters is not None:
         result["opinion_parameters"] = opinion_parameters
-    if "time_parameters" in payload or engine == AGENT_ENGINE:
-        if engine not in (OPINION_ENGINE, AGENT_ENGINE):
+    if "time_parameters" in payload or engine in (AGENT_ENGINE, OLLAMA_ENGINE):
+        if engine not in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
             raise ValidationError("simulation.time_parameters", "时间衰减参数仅适用于态度传播及用户 Agent 引擎")
         parameters = _object(payload.get("time_parameters", {}), "simulation.time_parameters", optional=tuple(TIME_DEFAULTS))
         result["time_parameters"] = {
             name: _bounded_number(parameters.get(name, default), f"simulation.time_parameters.{name}", 1, 1440 if name == "step_minutes" else 43200)
             for name, default in TIME_DEFAULTS.items()
         }
-    if "agent_parameters" in payload or engine == AGENT_ENGINE:
-        if engine != AGENT_ENGINE:
-            raise ValidationError("simulation.agent_parameters", "用户 Agent 参数仅适用于 local_agent_demo")
+    if "agent_parameters" in payload or engine in (AGENT_ENGINE, OLLAMA_ENGINE):
+        if engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
+            raise ValidationError("simulation.agent_parameters", "用户 Agent 参数仅适用于 local_agent_demo 和 ollama_agent_demo")
         parameters = _object(payload.get("agent_parameters", {}), "simulation.agent_parameters", optional=tuple(AGENT_DEFAULTS))
         bounds = {"memory_limit": (5, 100), "retrieval_count": (1, 10),
                   "max_posts_per_agent": (1, 5), "cooldown_steps": (1, 10),
@@ -313,4 +318,17 @@ def validate_simulation(payload, dataset):
         }
         if result["agent_parameters"]["retrieval_count"] > result["agent_parameters"]["memory_limit"]:
             raise ValidationError("simulation.agent_parameters.retrieval_count", "检索条数不能大于每人记忆容量")
+    if "llm_parameters" in payload or engine == OLLAMA_ENGINE:
+        if engine != OLLAMA_ENGINE:
+            raise ValidationError("simulation.llm_parameters", "本地模型参数仅适用于 ollama_agent_demo")
+        parameters = _object(payload.get("llm_parameters", {}), "simulation.llm_parameters", optional=tuple(LLM_DEFAULTS))
+        if parameters.get("model", LLM_DEFAULTS["model"]) != LLM_DEFAULTS["model"]:
+            raise ValidationError("simulation.llm_parameters.model", "本版固定使用本机已安装的 qwen2.5:7b")
+        result["llm_parameters"] = {
+            "model": LLM_DEFAULTS["model"],
+            "max_calls": _integer(parameters.get("max_calls", 80), "simulation.llm_parameters.max_calls", 1, 500),
+            "timeout_seconds": _integer(parameters.get("timeout_seconds", 60), "simulation.llm_parameters.timeout_seconds", 5, 180),
+            "temperature": _bounded_number(parameters.get("temperature", 0.2), "simulation.llm_parameters.temperature", 0, 1),
+            "max_output_tokens": _integer(parameters.get("max_output_tokens", 384), "simulation.llm_parameters.max_output_tokens", 128, 1024),
+        }
     return result
