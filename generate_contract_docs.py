@@ -25,7 +25,10 @@ def obj(properties, required, metadata=False):
 
 
 def array(items, minimum=0, maximum=100):
-    return {'type': 'array', 'items': items, 'minItems': minimum, 'maxItems': maximum}
+    result = {'type': 'array', 'items': items, 'minItems': minimum}
+    if maximum is not None:
+        result['maxItems'] = maximum
+    return result
 
 
 schema = obj({
@@ -100,8 +103,8 @@ normalized_agent_parameters['allOf'] = agent_parameter_constraints
 llm_parameter_properties = {
     'model': {'type': 'string', 'const': 'qwen2.5:7b', 'default': 'qwen2.5:7b',
               'description': '固定使用本机已安装的千问模型；不接收云模型或任意地址。'},
-    'max_calls': {'type': 'integer', 'minimum': 1, 'maximum': 500, 'default': 80,
-                  'description': '每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。'},
+    'max_calls': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 500, 'default': 80,
+                  'description': '正整数表示请求预算，含格式纠正重试；null表示不设总调用上限。当前500用户示例明确传null。'},
     'timeout_seconds': {'type': 'integer', 'minimum': 5, 'maximum': 180, 'default': 60,
                         'description': '单次本机模型请求的超时秒数。'},
     'temperature': {'type': 'number', 'minimum': 0, 'maximum': 1, 'default': 0.2},
@@ -112,7 +115,10 @@ normalized_llm_parameters = obj(llm_parameter_properties, llm_parameter_properti
 simulation = obj({
     'dataset_id': IDENTIFIER, 'content_id': IDENTIFIER,
     'publisher_ids': {**array(IDENTIFIER, 1, 500), 'uniqueItems': True},
-    'steps': {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 12},
+    'steps': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 100, 'default': 12,
+              'description': '固定窗口为1..100；run_until_extinct=true时省略或传null，不能再传正数步数。'},
+    'run_until_extinct': {'type': 'boolean', 'default': False,
+                          'description': '仅两个Agent引擎支持。true表示不设步数／传播深度上限，直到无新帖且无待办或用户取消。'},
     'random_seed': {'type': 'integer', 'minimum': 0, 'maximum': 4294967295, 'default': 20261029},
     'engine': {'type': 'string', 'enum': ENGINES, 'default': 'ic_demo'},
     'opinion_parameters': opinion_parameters,
@@ -128,16 +134,37 @@ simulation['allOf'] = [{
 }, {
     'if': {'properties': {'engine': {'enum': ['local_agent_demo', 'ollama_agent_demo']}}, 'required': ['engine']},
     'then': {'description': '按任务引擎选择本地规则或本机千问策略；Agent参数缺少项补默认。'},
-    'else': {'not': {'required': ['agent_parameters']}},
+    'else': {'not': {'anyOf': [{'required': ['agent_parameters']}, {'required': ['run_until_extinct']}]}},
 }, {
     'if': {'properties': {'engine': {'const': 'ollama_agent_demo'}}, 'required': ['engine']},
     'then': {'description': '固定本机Ollama qwen2.5:7b决策；只允许列明的LLM参数，缺少项补默认，不接受任意URL或密钥。'},
     'else': {'not': {'required': ['llm_parameters']}},
+}, {
+    'if': {'properties': {'run_until_extinct': {'const': True}}, 'required': ['run_until_extinct']},
+    'then': {'required': ['engine'],
+             'properties': {'engine': {'enum': ['local_agent_demo', 'ollama_agent_demo']}, 'steps': {'type': 'null'}}},
+    'else': {'properties': {'steps': {'type': 'integer', 'minimum': 1, 'maximum': 100}}},
 }]
 
 error = obj({'error': {'type': 'object', 'required': ['code', 'message'], 'properties': {
     'code': {'type': 'string'}, 'message': {'type': 'string'}, 'field': {'type': 'string'},
 }, 'additionalProperties': True}}, ['error'])
+correction_counts = {
+    'corrected_decisions': {'type': 'integer', 'minimum': 0, 'description': '仅补入本人已知的选定来源后通过核验的决策数；原始响应保持不变。'},
+    'retried_calls': {'type': 'integer', 'minimum': 0, 'description': '同一次决策中第2或第3次实际模型请求数，仍计入实际调用与有限预算。'},
+    'skipped_decisions': {'type': 'integer', 'minimum': 0, 'description': '连续3次输出无效后明确跳过且未发表的决策数，不计为模型选择阅读。'},
+    'invalid_calls': {'type': 'integer', 'minimum': 0, 'description': '输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。'},
+}
+validation_issue = {'type': 'object', 'required': ['field', 'code', 'message'],
+                    'properties': {'field': text(100), 'code': text(100), 'message': text(4000),
+                                   'allowed': {'type': 'array'}}, 'additionalProperties': True}
+validation_issues = array(validation_issue, 0, None)
+validation_repair = obj({'code': {'const': 'include_selected_source'}, 'field': {'const': 'evidence_memory_ids'},
+                         'added_memory_id': IDENTIFIER, 'before': array(IDENTIFIER, 1, None),
+                         'after': array(IDENTIFIER, 1, None)},
+                        ['code', 'field', 'added_memory_id', 'before', 'after'])
+validation_repairs = array(validation_repair, 0, None)
+validation_failure = obj({'code': text(100), 'message': text(4000), 'issues': validation_issues}, ['code', 'message', 'issues'])
 metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version', 'data_kind', 'time_unit', 'content_effect_modeled'],
             'properties': {'engine': {'enum': ENGINES}, 'dataset_id': IDENTIFIER, 'data_version': text(80),
                            'data_kind': {'enum': ['synthetic', 'observed', 'mixed']}, 'time_unit': {'const': 'step'},
@@ -153,18 +180,29 @@ metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version
                            'reflection_mode': {'const': 'evidence_based_rule_summary'},
                            'llm_used': {'type': 'boolean', 'description': '本任务是否实际发生模型调用；配置千问但零次调用时仍为false。'},
                            'llm_parameters': normalized_llm_parameters,
+                           **{'llm_' + k: v for k, v in correction_counts.items()},
                            'llm_model': {'const': 'qwen2.5:7b'}, 'llm_provider': {'const': 'ollama'},
                            'llm_model_digest': text(200, 0), 'llm_prompt_version': text(80),
                            'decision_mode': {'const': 'ollama'},
+                           'run_until_extinct': {'type': 'boolean'},
+                           'requested_steps': {'type': ['integer', 'null'], 'minimum': 1},
+                           'partial_result': {'type': 'boolean', 'description': '用户取消保留的部分结果为true。'},
+                           'stopping_reason': text(80),
                            'elapsed_time_unit': {'const': 'minute'},
                            'limitations': array({'type': 'string'}, 0, 30)},
             'additionalProperties': True}
 summary = {'type': 'object', 'properties': {
-    **{k: {'type': 'integer', 'minimum': 0} for k in ['population_users', 'initial_publishers', 'total_activated_users', 'newly_activated_users', 'max_depth', 'cross_cohort_transmissions', 'steps_completed', 'requested_steps']},
+    **{k: {'type': 'integer', 'minimum': 0} for k in ['population_users', 'initial_publishers', 'total_activated_users', 'newly_activated_users', 'max_depth', 'cross_cohort_transmissions', 'steps_completed']},
+    'requested_steps': {'type': ['integer', 'null'], 'minimum': 1},
+    'extinct_step': {'type': ['integer', 'null'], 'minimum': 0},
+    'finished_reason': {'enum': ['extinct', 'horizon_reached', 'cancelled']},
+    'max_post_depth': {'type': 'integer', 'minimum': 0,
+                       'description': '完整帖子来源图的最大深度；max_depth仍为用户首次参与森林深度。'},
     'activation_rate': {'type': 'number', 'minimum': 0, 'maximum': 1},
     'peak_step': {'type': ['integer', 'null'], 'description': '排除第0步；无新增激活时为null。'},
     'real_exposure_users': {'type': 'null'}, 'views': {'type': 'null'},
     **{k: {'type': 'integer', 'minimum': 0} for k in ['opinion_changed_users', 'simulated_contacts', 'endorse_transmissions', 'criticize_transmissions', 'comment_transmissions', 'total_posts', 'repeated_publications', 'agent_decisions', 'agent_reflections', 'llm_calls']},
+    **{'llm_' + k: v for k, v in correction_counts.items()},
     'initial_mean_opinion': OPINION, 'final_mean_opinion': OPINION,
     'simulated_duration_minutes': {'type': 'number', 'minimum': 0},
     'peak_time_minutes': {'type': ['number', 'null'], 'minimum': 0},
@@ -194,7 +232,7 @@ edge = obj({'source': IDENTIFIER, 'target': IDENTIFIER, 'step': {'type': 'intege
             'probability_kind': {'const': 'not_estimated', 'description': '千问选择动作不构成行为概率估计，probability/action_probability为null。'},
             'base_contact_probability': PROBABILITY, 'freshness_factor': PROBABILITY,
             'elapsed_minutes': {'type': 'number', 'minimum': 0},
-            'contact_step': {'type': 'integer', 'minimum': 1, 'maximum': 100},
+            'contact_step': {'type': 'integer', 'minimum': 1},
             'contact_elapsed_minutes': {'type': 'number', 'minimum': 0}},
            ['source', 'target', 'step', 'kind', 'probability'])
 edge['allOf'] = [{
@@ -208,7 +246,7 @@ cohort_item = {'type': 'object', 'required': ['cohort_id', 'name', 'population_u
                               'activation_rate': {'type': ['number', 'null'], 'minimum': 0, 'maximum': 1},
                               'first_activation_step': {'type': ['integer', 'null']}}, 'additionalProperties': False}
 series = {'type': 'object', 'required': ['time_unit', 'items'], 'properties': {
-    'time_unit': {'const': 'step'}, 'items': array(time_item, 2, 101),
+    'time_unit': {'const': 'step'}, 'items': array(time_item, 1, None),
     'step_zero_includes_publishers': {'const': True},
     'elapsed_time_unit': {'const': 'minute'},
     'step_minutes': {'type': 'number', 'minimum': 1, 'maximum': 1440},
@@ -225,10 +263,10 @@ opinion_item = obj({
     'user_id': IDENTIFIER, 'initial_opinion': OPINION, 'final_opinion': OPINION,
     'opinion_change': {'type': 'number', 'minimum': -2, 'maximum': 2},
     'contact_count': {'type': 'integer', 'minimum': 0},
-    'update_count': {'type': 'integer', 'minimum': 0, 'maximum': 100},
+    'update_count': {'type': 'integer', 'minimum': 0},
 }, ['user_id', 'initial_opinion', 'final_opinion', 'opinion_change', 'contact_count', 'update_count'])
 opinion_time = obj({
-    'step': {'type': 'integer', 'minimum': 0, 'maximum': 100},
+    'step': {'type': 'integer', 'minimum': 0},
     'mean_opinion': OPINION, 'mean_absolute_opinion': PROBABILITY,
     'changed_users': {'type': 'integer', 'minimum': 0, 'maximum': 500},
     'contact_count': {'type': 'integer', 'minimum': 0, 'maximum': 10000},
@@ -236,7 +274,7 @@ opinion_time = obj({
     'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
 }, ['step', 'mean_opinion', 'mean_absolute_opinion', 'changed_users', 'contact_count', 'updates'])
 opinion_event = obj({
-    'target': IDENTIFIER, 'step': {'type': 'integer', 'minimum': 1, 'maximum': 100},
+    'target': IDENTIFIER, 'step': {'type': 'integer', 'minimum': 1},
     'opinion_before': OPINION, 'opinion_after': OPINION,
     'contact_count': {'type': 'integer', 'minimum': 1, 'maximum': 500},
     'accepted_message_count': {'type': 'integer', 'minimum': 0, 'maximum': 500},
@@ -246,15 +284,15 @@ opinion_event = obj({
 opinions = obj({
     'model': {'const': 'deffuant_inspired_one_sided'},
     'parameters': normalized_opinion_parameters, 'content_stance': OPINION,
-    'items': array(opinion_item, 1, 500), 'timeseries': array(opinion_time, 2, 101),
-    'events': array(opinion_event, 0, 50000),
+    'items': array(opinion_item, 1, 500), 'timeseries': array(opinion_time, 1, None),
+    'events': array(opinion_event, 0, None),
 }, ['model', 'parameters', 'content_stance', 'items', 'timeseries', 'events'])
 
 ACTION = {'enum': ['ignore', 'read', 'endorse', 'criticize', 'comment']}
 PUBLISH_ACTION = {'enum': ['endorse', 'criticize', 'comment']}
 NULL_ID = {**IDENTIFIER, 'type': ['string', 'null']}
-STEP = {'type': 'integer', 'minimum': 0, 'maximum': 100}
-MINUTES = {'type': 'number', 'minimum': 0, 'maximum': 144000}
+STEP = {'type': 'integer', 'minimum': 0}
+MINUTES = {'type': 'number', 'minimum': 0}
 evidence_ids = {**array(IDENTIFIER, 0, 100), 'uniqueItems': True}
 memory = obj({
     'memory_id': IDENTIFIER, 'post_id': IDENTIFIER, 'observation_id': IDENTIFIER,
@@ -268,7 +306,7 @@ reflection = obj({
 plan = obj({
     'plan_id': IDENTIFIER, 'action': PUBLISH_ACTION, 'source_post_id': IDENTIFIER,
     'observation_id': IDENTIFIER, 'evidence_memory_ids': evidence_ids,
-    'created_step': STEP, 'scheduled_step': {'type': 'integer', 'minimum': 1, 'maximum': 110},
+    'created_step': STEP, 'scheduled_step': {'type': 'integer', 'minimum': 1},
     'reason': text(25000),
 }, ['plan_id', 'action', 'source_post_id', 'observation_id', 'evidence_memory_ids', 'created_step', 'scheduled_step', 'reason'])
 agent_item = obj({
@@ -277,28 +315,44 @@ agent_item = obj({
     'opinion': OPINION, 'memory_count': {'type': 'integer', 'minimum': 0, 'maximum': 100},
     'post_count': {'type': 'integer', 'minimum': 0, 'maximum': 5},
     'seen_posts': {**array(IDENTIFIER, 0, 2500), 'uniqueItems': True},
-    'memories': array(memory, 0, 100), 'reflections': array(reflection, 0, 100),
+    'memories': array(memory, 0, 100), 'reflections': array(reflection, 0, None),
     'plan': {'anyOf': [plan, {'type': 'null'}]},
 }, ['user_id', 'role', 'profile_used', 'opinion', 'memory_count', 'post_count', 'seen_posts', 'memories', 'reflections', 'plan'])
 decision = obj({
     'decision_id': IDENTIFIER, 'user_id': IDENTIFIER, 'step': STEP, 'elapsed_minutes': MINUTES,
     'action': ACTION, 'source_post_id': NULL_ID, 'observation_id': NULL_ID,
     'evidence_memory_ids': evidence_ids,
-    'scheduled_step': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 110},
+    'scheduled_step': {'type': ['integer', 'null'], 'minimum': 1},
     'reason': text(25000), 'executed': {'type': 'boolean', 'description': '本轮是否实际生成新帖；阅读、忽略和延后计划均为false。'},
-    'decision_source': {'enum': ['ollama', 'environment']},
+    'decision_source': {'enum': ['ollama', 'environment', 'validation_skip']},
+    'skipped': {'type': 'boolean', 'description': '输出多次无效后的环境跳过；action=read仅为无发表占位，不能解释成模型选择阅读。'},
+    'validation_error': validation_failure,
+    'validation_repaired': {'type': 'boolean'}, 'validation_repairs': validation_repairs,
     'model_call_id': NULL_ID,
 }, ['decision_id', 'user_id', 'step', 'elapsed_minutes', 'action', 'source_post_id', 'observation_id', 'evidence_memory_ids', 'scheduled_step', 'reason', 'executed'])
+decision['allOf'] = [{
+    'if': {'anyOf': [
+        {'properties': {'decision_source': {'const': 'validation_skip'}}, 'required': ['decision_source']},
+        {'properties': {'skipped': {'const': True}}, 'required': ['skipped']},
+    ]},
+    'then': {'required': ['decision_source', 'skipped', 'validation_error'],
+             'properties': {'decision_source': {'const': 'validation_skip'}, 'skipped': {'const': True},
+                            'action': {'const': 'read'}, 'executed': {'const': False},
+                            'scheduled_step': {'type': 'null'}}},
+}, {
+    'if': {'properties': {'validation_repaired': {'const': True}}, 'required': ['validation_repaired']},
+    'then': {'required': ['validation_repairs'], 'properties': {'validation_repairs': {'minItems': 1}}},
+}]
 agents = obj({
     'policy': {'enum': ['local_rules', 'ollama_qwen25']}, 'parameters': normalized_agent_parameters,
-    'items': array(agent_item, 1, 500), 'decisions': array(decision, 0, 50000),
+    'items': array(agent_item, 1, 500), 'decisions': array(decision, 0, None),
 }, ['policy', 'parameters', 'items', 'decisions'])
 post = obj({
     'post_id': IDENTIFIER, 'author_id': IDENTIFIER, 'parent_post_id': NULL_ID,
     'root_post_id': IDENTIFIER, 'source_observation_id': NULL_ID,
     'step': STEP, 'elapsed_minutes': MINUTES, 'stance': OPINION,
     'action': {'enum': ['seed', 'endorse', 'criticize', 'comment']},
-    'text': text(25000, 0), 'depth': {'type': 'integer', 'minimum': 0, 'maximum': 100},
+    'text': text(25000, 0), 'depth': {'type': 'integer', 'minimum': 0},
 }, ['post_id', 'author_id', 'parent_post_id', 'root_post_id', 'source_observation_id', 'step', 'elapsed_minutes', 'stance', 'action', 'text', 'depth'])
 post_edge = obj({
     'source_post_id': IDENTIFIER, 'target_post_id': IDENTIFIER,
@@ -316,32 +370,36 @@ propagation = obj({
     'edges': array(post_edge, 0, 2499), 'observations': array(observation, 0, 50000),
 }, ['graph_type', 'posts', 'edges', 'observations'])
 
-llm_call_error = obj({'code': text(100), 'message': text(4000)}, ['code', 'message'])
+llm_call_error = obj({'code': text(100), 'message': text(4000), 'issues': validation_issues}, ['code', 'message'])
 llm_call = obj({
     'call_id': IDENTIFIER, 'user_id': IDENTIFIER, 'step': STEP,
     'request': {'type': 'object', 'additionalProperties': True, 'description': '实际发往本机/api/chat的请求；含本用户的受限上下文与输出schema。'},
     'response': {'type': ['object', 'null'], 'additionalProperties': True, 'description': '实际Ollama响应；无响应的失败请求为null。'},
     'elapsed_seconds': {'type': 'number', 'minimum': 0},
+    'attempt': {'type': 'integer', 'minimum': 1, 'maximum': 3},
+    'validation_issues': validation_issues, 'repairs': validation_repairs,
+    'skipped': {'type': 'boolean'},
     'decision': {'type': ['object', 'null'], 'additionalProperties': True, 'description': '适配并核验的策略提案；失败时为null，内部计划／概率标记可保留。'},
     'error': {'anyOf': [llm_call_error, {'type': 'null'}]},
 }, ['call_id', 'user_id', 'step', 'request', 'response', 'elapsed_seconds', 'decision', 'error'])
 llm = obj({
     'provider': {'const': 'ollama'}, 'model': {'const': 'qwen2.5:7b'},
-    'model_digest': text(200, 0), 'prompt_version': {'const': 'yunnan-qwen-agent-1.0'},
+    'model_digest': text(200, 0), 'prompt_version': {'enum': ['yunnan-qwen-agent-1.0', 'yunnan-qwen-agent-1.1']},
     'endpoint': {'const': 'http://127.0.0.1:11434'},
     'parameters': normalized_llm_parameters,
-    'calls': array(llm_call, 0, 500),
-    'summary': obj({'call_count': {'type': 'integer', 'minimum': 0, 'maximum': 500},
+    'calls': array(llm_call, 0, None),
+    'summary': obj({**correction_counts, 'call_count': {'type': 'integer', 'minimum': 0},
                     'prompt_tokens': {'type': 'integer', 'minimum': 0},
                     'completion_tokens': {'type': 'integer', 'minimum': 0},
                     'total_duration_seconds': {'type': 'number', 'minimum': 0}},
                    ['call_count', 'prompt_tokens', 'completion_tokens', 'total_duration_seconds']),
 }, ['provider', 'model', 'model_digest', 'prompt_version', 'endpoint', 'parameters', 'calls', 'summary'])
 llm_progress = obj({
-    'completed_calls': {'type': 'integer', 'minimum': 0, 'maximum': 500},
-    'max_calls': {'type': 'integer', 'minimum': 1, 'maximum': 500},
+    **correction_counts,
+    'completed_calls': {'type': 'integer', 'minimum': 0},
+    'max_calls': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 500},
     'active_user_id': NULL_ID, 'model': {'const': 'qwen2.5:7b'},
-    'status': {'enum': ['generating', 'completed', 'failed']},
+    'status': {'enum': ['generating', 'completed', 'failed', 'correcting', 'skipped']},
     'last_call_seconds': {'type': ['number', 'null'], 'minimum': 0},
 }, ['completed_calls', 'max_calls', 'active_user_id', 'model', 'status', 'last_call_seconds'])
 local_model_status = obj({
@@ -351,6 +409,9 @@ local_model_status = obj({
     'available': {'type': 'boolean'}, 'model_digest': {'type': ['string', 'null'], 'maxLength': 200},
     'detail': text(4000),
 }, ['provider', 'model', 'endpoint', 'service_available', 'model_installed', 'available', 'model_digest', 'detail'])
+JOB_STATUSES = ['queued', 'running', 'cancelling', 'completed', 'failed', 'cancelled']
+cancel_receipt = obj({'job_id': {'type': 'string'}, 'status': {'enum': JOB_STATUSES},
+                      'cancel_requested': {'type': 'boolean'}}, ['job_id', 'status', 'cancel_requested'])
 
 
 def response(schema_value, description='成功'):
@@ -359,6 +420,29 @@ def response(schema_value, description='成功'):
 
 def ref(name):
     return {'$ref': '#/components/schemas/' + name}
+
+
+job_list_item = obj({
+    'job_id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'},
+    'status': {'enum': JOB_STATUSES},
+    'created_at': {'type': ['string', 'null'], 'format': 'date-time'},
+    'started_at': {'type': ['string', 'null'], 'format': 'date-time'},
+    'finished_at': {'type': ['string', 'null'], 'format': 'date-time'},
+    'scenario_name': {'type': ['string', 'null'], 'maxLength': 200},
+    'engine': {'enum': [*ENGINES, None]},
+    'dataset_id': {**IDENTIFIER, 'type': ['string', 'null']},
+    'summary': {'anyOf': [ref('Summary'), {'type': 'null'}]},
+    'error': {'anyOf': [
+        {'type': 'object', 'required': ['code', 'message'],
+         'properties': {'code': text(100), 'message': text(4000)}, 'additionalProperties': True},
+        {'type': 'null'},
+    ]},
+}, ['job_id', 'status', 'created_at', 'started_at', 'finished_at', 'scenario_name', 'engine', 'dataset_id', 'summary', 'error'])
+job_list = obj({
+    'items': array(ref('JobListItem'), 0, None),
+    'total': {'type': 'integer', 'minimum': 0},
+}, ['items', 'total'])
+job_list['description'] = '当前服务运行目录中已恢复或创建的任务摘要，按创建时间从新到旧排列；不分页，不触发推理或新建任务。'
 
 
 def endpoint(tag, summary_text, success_code='200', output=None, input_name=None, job=False):
@@ -411,8 +495,8 @@ capabilities_schema = {
 }
 spec = {
     'openapi': '3.1.0',
-    'info': {'title': '课题二输入输出接口 Demo', 'version': '1.4.0',
-             'description': '课题一标准JSON输入，课题三候选方案与结果接口。页面使用ollama_agent_demo，由本机qwen2.5:7b依据用户私有记忆与已见文本选择行为；有界信任、时间衰减、规则反思和发帖模板仍由程序执行。三个历史引擎仍兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。'},
+    'info': {'title': '课题二输入输出接口 Demo', 'version': '1.7.0',
+             'description': '课题一标准JSON输入，课题三候选方案与结果接口。当前页面以500名合成用户、本机qwen2.5:7b和自然结束模式运行，不设步数或深度上限；无新帖且无待办时结束，也可手动取消并保留部分结果。有界信任、时间衰减、规则反思和发帖模板仍由程序执行。历史固定窗口请求兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。'},
     'servers': [{'url': 'http://127.0.0.1:8765', 'description': '默认本机地址；若端口占用，以启动器实际显示地址为准。'}],
     'paths': {
         '/api/v1/health': {'get': endpoint('服务信息', '读取本机服务身份与健康状态')},
@@ -428,12 +512,15 @@ spec = {
         '/api/v1/example-dataset': {'get': endpoint('课题一输入', '取得合成样例', output=ref('Dataset'))},
         '/api/v1/example-opinion-dataset': {'get': endpoint('课题一输入', '取得带初始态度和内容立场的合成样例', output=ref('Dataset'))},
         '/api/v1/example-agent-dataset': {'get': endpoint('课题一输入', '取得本地用户Agent云南旅游合成样例', output=ref('Dataset'))},
-        '/api/v1/example-qwen-dataset': {'get': endpoint('课题一输入', '取得24用户本机千问云南旅游合成小样例', output=ref('Dataset'))},
-        '/api/v1/simulations': {'post': endpoint('课题三输出', '提交候选发布方案', '202', output={
+        '/api/v1/example-qwen-dataset': {'get': endpoint('课题一输入', '取得500用户本机千问云南旅游合成样例', output=ref('Dataset'))},
+        '/api/v1/simulations': {'get': endpoint('课题三输出', '只读列出已保存的历史任务及摘要，不触发推理', output=ref('JobList')),
+                              'post': endpoint('课题三输出', '提交候选发布方案', '202', output={
             'type': 'object', 'required': ['job_id', 'status', 'status_url'], 'properties': {
                 'job_id': {'type': 'string'}, 'status': {'enum': ['queued']}, 'status_url': {'type': 'string'},
             }}, input_name='SimulationRequest')},
         '/api/v1/simulations/{job_id}': {'get': endpoint('课题三输出', '查询运行状态与摘要', job=True, output=ref('JobState'))},
+        '/api/v1/simulations/{job_id}/dataset': {'get': endpoint('课题一输入', '读取该任务提交时保存的输入快照；不依赖当前已导入的同编号数据集', job=True, output=ref('Dataset'))},
+        '/api/v1/simulations/{job_id}/cancel': {'post': endpoint('课题三输出', '请求停止Agent任务，当前调用结束后保留已完成记录', '202', output=ref('CancelReceipt'), input_name='CancelRequest', job=True)},
         '/api/v1/simulations/{job_id}/timeseries': {'get': endpoint('课题三输出', '读取逐步激活曲线', job=True, output=ref('TimeseriesResponse'))},
         '/api/v1/simulations/{job_id}/graph': {'get': endpoint('课题三输出', '读取模拟激活图', job=True, output=ref('GraphResponse'))},
         '/api/v1/simulations/{job_id}/cohorts': {'get': endpoint('课题三输出', '读取圈层激活结果', job=True, output=ref('CohortsResponse'))},
@@ -450,7 +537,8 @@ spec = {
         'TimeParameters': normalized_time_parameters,
         'AgentParameters': normalized_agent_parameters, 'Agents': agents, 'Propagation': propagation,
         'LlmParameters': normalized_llm_parameters, 'LlmReport': llm, 'LlmProgress': llm_progress,
-        'LocalModelStatus': local_model_status,
+        'LocalModelStatus': local_model_status, 'CancelRequest': obj({}, []), 'CancelReceipt': cancel_receipt,
+        'JobListItem': job_list_item, 'JobList': job_list,
         'TimeseriesResponse': resource_schema('Timeseries'), 'GraphResponse': resource_schema('Graph'), 'CohortsResponse': resource_schema('Cohorts'), 'OpinionsResponse': resource_schema('Opinions'),
         'AgentsResponse': resource_schema('Agents'), 'PropagationResponse': resource_schema('Propagation'),
         'LlmResponse': resource_schema('Llm'),
@@ -463,8 +551,9 @@ spec = {
                              {'if': {'properties': {'metadata': {'properties': {'engine': {'const': 'ollama_agent_demo'}}, 'required': ['engine']}}, 'required': ['metadata']},
                               'then': {'required': ['llm']}}]},
         'JobState': {'type': 'object', 'required': ['job_id', 'status', 'progress', 'request', 'metadata', 'summary', 'outputs', 'error'],
-                     'properties': {'job_id': {'type': 'string'}, 'status': {'enum': ['queued', 'running', 'completed', 'failed']},
-                                    'progress': obj({'completed_steps': {'type': 'integer'}, 'total_steps': {'type': 'integer'}}, ['completed_steps', 'total_steps']),
+                     'properties': {'job_id': {'type': 'string'}, 'status': {'enum': JOB_STATUSES},
+                                    'cancel_requested': {'type': 'boolean'},
+                                    'progress': obj({'completed_steps': {'type': 'integer', 'minimum': 0}, 'total_steps': {'type': ['integer', 'null'], 'minimum': 0}}, ['completed_steps', 'total_steps']),
                                     'request': ref('SimulationRequest'), 'metadata': ref('Metadata'),
                                     'llm_progress': llm_progress,
                                     'summary': {'anyOf': [ref('Summary'), {'type': 'null'}]},

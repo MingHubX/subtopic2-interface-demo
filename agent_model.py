@@ -14,8 +14,8 @@ import random
 
 from agent_policy import ACTIONS, PUBLICATION_ACTIONS, RulePolicy
 
-ENGINE_VERSION = "local-agent-demo-1.0"
-OLLAMA_ENGINE_VERSION = "ollama-agent-demo-1.0"
+ENGINE_VERSION = "local-agent-demo-1.1"
+OLLAMA_ENGINE_VERSION = "ollama-agent-demo-1.2"
 MEMORY_KEYS = ("memory_id", "post_id", "observation_id", "source_user_id", "step",
                "stance", "importance", "summary")
 
@@ -98,12 +98,24 @@ def validate_decision(decision, context, observations_by_id, posts_by_id):
     return decision
 
 
-def run_agent_simulation(dataset, request, progress_callback=None, *, policy=None, decision_callback=None):
+def run_agent_simulation(dataset, request, progress_callback=None, *, policy=None, decision_callback=None,
+                         should_cancel=None):
     is_ollama = request["engine"] == "ollama_agent_demo"
+    natural = request.get("run_until_extinct", False)
+    requested_steps = None if natural else request["steps"]
+    cancelled = False
+    completed_steps = 0
+
+    def cancellation_requested():
+        return should_cancel is not None and bool(should_cancel())
+
+    if is_ollama:
+        from ollama_policy import OllamaPolicyError
     if policy is None:
         if is_ollama:
             from ollama_policy import OllamaPolicy
-            policy = OllamaPolicy(request["llm_parameters"], progress_callback=decision_callback)
+            policy = OllamaPolicy(request["llm_parameters"], progress_callback=decision_callback,
+                                  should_cancel=should_cancel)
         else:
             policy = RulePolicy()
     users = {item["user_id"]: item for item in dataset["users"]}
@@ -187,8 +199,14 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
     opinion_times = [opinion_snapshot(0, 0, 0)]
     extinct_step = None
     if progress_callback:
-        progress_callback(0, request["steps"])
-    for step in range(1, request["steps"] + 1):
+        progress_callback(0, requested_steps)
+    step = 0
+    while natural or step < requested_steps:
+        if cancellation_requested():
+            cancelled = True
+            break
+        step += 1
+        completed_steps = step
         step_time = timing(step)
         opinions_before = dict(opinions)
         incoming = {uid: [] for uid in ordered}
@@ -235,7 +253,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                         "step": step, "evidence_memory_ids": evidence, "mean_stance": mean_stance,
                         "summary": "结合" + str(len(evidence)) + "条已接触消息，平均数值立场为" + format(mean_stance, "+.3f") + "；后续表达参考该证据摘要，不将其视为事实核验。"})
             due = item["plan"] is not None and item["plan"]["scheduled_step"] <= step
-            if incoming[uid] or due:
+            if cancellation_requested():
+                cancelled = True
+            if not cancelled and (incoming[uid] or due):
                 next_allowed = 0 if item["last_post_step"] is None else item["last_post_step"] + agent_parameters["cooldown_steps"]
                 context = {"user_id": uid, "role": users[uid]["role"], "profile_used": profiles[uid],
                            "opinion": opinions_before[uid], "step": step, "elapsed_minutes": step * dt,
@@ -252,30 +272,49 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                                              for post_id in sorted(visible_ids)]
                 if is_ollama:
                     context["decision_mode"] = "ollama"
-                proposal = policy.decide(copy.deepcopy(context), rng)
-                validate_decision(proposal, context, observations_by_id, posts_by_id)
-                decision = {"decision_id": "d" + str(len(decisions) + 1).zfill(7), "user_id": uid,
-                            "step": step, "elapsed_minutes": step * dt,
-                            **{key: copy.deepcopy(proposal[key]) for key in ("action", "source_post_id", "observation_id", "evidence_memory_ids", "scheduled_step", "reason")},
-                            "executed": proposal["action"] in PUBLICATION_ACTIONS}
-                if is_ollama:
-                    decision.update(decision_source=proposal.get("decision_source", "environment"),
-                                    model_call_id=proposal.get("model_call_id"))
-                decisions.append(decision)
-                if proposal["scheduled_step"] is not None and item["plan"] is None:
-                    item["plan"] = {"plan_id": "plan-" + decision["decision_id"], "action": proposal["_planned_action"],
-                                    "source_post_id": proposal["source_post_id"], "observation_id": proposal["observation_id"],
-                                    "evidence_memory_ids": list(proposal["evidence_memory_ids"]), "created_step": step,
-                                    "scheduled_step": proposal["scheduled_step"], "reason": proposal["reason"]}
-                    item["plan_probability"] = proposal.get("_publication_probability", 0.0)
-                elif proposal["action"] in PUBLICATION_ACTIONS:
-                    observation = observations_by_id[proposal["observation_id"]]
-                    source = posts_by_id[proposal["source_post_id"]]
-                    was_new = uid not in activated_at
-                    new_frontier.append(publish(uid, step, proposal["action"], source, observation, proposal))
-                    new_users += was_new
-                    item["plan"] = None
-                    item["plan_probability"] = 0.0
+                proposal = None
+                try:
+                    proposal = policy.decide(copy.deepcopy(context), rng)
+                except Exception as exc:
+                    # A currently executing model request may fail after the
+                    # user asked to stop. Preserve its audit, finish the round's
+                    # deterministic attitude updates, and return partial output.
+                    if not (is_ollama and isinstance(exc, OllamaPolicyError) and cancellation_requested()):
+                        raise
+                    cancelled = True
+                if proposal is not None:
+                    validate_decision(proposal, context, observations_by_id, posts_by_id)
+                    decision = {"decision_id": "d" + str(len(decisions) + 1).zfill(7), "user_id": uid,
+                                "step": step, "elapsed_minutes": step * dt,
+                                **{key: copy.deepcopy(proposal[key]) for key in ("action", "source_post_id", "observation_id", "evidence_memory_ids", "scheduled_step", "reason")},
+                                "executed": proposal["action"] in PUBLICATION_ACTIONS}
+                    if is_ollama:
+                        decision.update(decision_source=proposal.get("decision_source", "environment"),
+                                        model_call_id=proposal.get("model_call_id"))
+                        if proposal.get("_decision_skipped"):
+                            # This is an environment no-op after invalid model
+                            # output, not a model decision to read the message.
+                            if proposal["action"] != "read" or proposal["scheduled_step"] is not None:
+                                raise ValueError("a skipped model decision must not publish or schedule a post")
+                            decision.update(skipped=True, validation_error=copy.deepcopy(proposal["validation_error"]))
+                        if proposal.get("validation_repaired"):
+                            decision.update(validation_repaired=True,
+                                            validation_repairs=copy.deepcopy(proposal["validation_repairs"]))
+                    decisions.append(decision)
+                    if proposal["scheduled_step"] is not None and item["plan"] is None:
+                        item["plan"] = {"plan_id": "plan-" + decision["decision_id"], "action": proposal["_planned_action"],
+                                        "source_post_id": proposal["source_post_id"], "observation_id": proposal["observation_id"],
+                                        "evidence_memory_ids": list(proposal["evidence_memory_ids"]), "created_step": step,
+                                        "scheduled_step": proposal["scheduled_step"], "reason": proposal["reason"]}
+                        item["plan_probability"] = proposal.get("_publication_probability", 0.0)
+                    elif proposal["action"] in PUBLICATION_ACTIONS:
+                        observation = observations_by_id[proposal["observation_id"]]
+                        source = posts_by_id[proposal["source_post_id"]]
+                        was_new = uid not in activated_at
+                        new_frontier.append(publish(uid, step, proposal["action"], source, observation, proposal))
+                        new_users += was_new
+                        item["plan"] = None
+                        item["plan_probability"] = 0.0
             received = incoming[uid]
             if received:
                 contacts[uid] += len(received)
@@ -293,14 +332,18 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                     "opinion_after": after, "contact_count": len(received), "accepted_message_count": len(accepted),
                     "accepted_mean_stance": accepted_mean, **step_time})
         frontier = new_frontier
-        if not frontier and not any(state[uid]["plan"] is not None for uid in ordered) and extinct_step is None:
+        if cancellation_requested():
+            cancelled = True
+        if not cancelled and not frontier and not any(state[uid]["plan"] is not None for uid in ordered) and extinct_step is None:
             extinct_step = step
         times.append({"step": step, "new_activated_users": new_users, "cumulative_activated_users": len(activated_at),
                       "active_spreaders": len({post["author_id"] for post in frontier}), "activation_rate": len(activated_at) / population,
                       "new_posts": len(frontier), "cumulative_posts": len(posts), **step_time})
         opinion_times.append(opinion_snapshot(step, sum(len(items) for items in incoming.values()), step_updates))
         if progress_callback:
-            progress_callback(step, request["steps"])
+            progress_callback(step, requested_steps)
+        if cancelled or (natural and extinct_step is not None):
+            break
 
     nodes = [{"id": uid, "label": users[uid]["display_name"], "cohort_id": users[uid]["cohort_id"], "role": users[uid]["role"],
               "activated": uid in activated_at, "activated_at_step": activated_at.get(uid), "parent_user_id": parents.get(uid),
@@ -316,7 +359,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                         "activated_users": len(active), "activation_rate": len(active) / len(members) if members else None,
                         "first_activation_step": min((activated_at[uid] for uid in active), default=None),
                         "seed_users": sum(uid in seeds for uid in members)})
-    peak_growth = max(item["new_activated_users"] for item in times[1:])
+    peak_growth = max((item["new_activated_users"] for item in times[1:]), default=0)
     peak = next((item["step"] for item in times[1:] if item["new_activated_users"] == peak_growth), None) if peak_growth else None
     post_edges = [{"source_post_id": post["parent_post_id"], "target_post_id": post["post_id"],
                    "source_user_id": posts_by_id[post["parent_post_id"]]["author_id"], "target_user_id": post["author_id"],
@@ -328,8 +371,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                     "newly_activated_users": len(activated_at) - len(seeds), "activation_rate": len(activated_at) / population,
                     "peak_step": peak, "max_depth": max(depths.values()),
                     "cross_cohort_transmissions": sum(users[edge["source"]]["cohort_id"] != users[edge["target"]]["cohort_id"] for edge in first_edges),
-                    "steps_completed": request["steps"], "requested_steps": request["steps"], "extinct_step": extinct_step,
-                    "finished_reason": "extinct" if extinct_step is not None else "horizon_reached", "real_exposure_users": None, "views": None,
+                    "steps_completed": completed_steps, "requested_steps": requested_steps, "extinct_step": extinct_step,
+                    "finished_reason": "cancelled" if cancelled else ("extinct" if extinct_step is not None else "horizon_reached"), "real_exposure_users": None, "views": None,
                     "opinion_changed_users": sum(opinions[uid] != initial[uid] for uid in ordered), "initial_mean_opinion": _mean(list(initial.values())),
                     "final_mean_opinion": _mean(list(opinions.values())), "simulated_contacts": len(observations),
                     "endorse_transmissions": sum(post["action"] == "endorse" for post in posts),
@@ -337,9 +380,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                     "comment_transmissions": sum(post["action"] == "comment" for post in posts), "total_posts": len(posts),
                     "repeated_publications": len(posts) - len(activated_at), "agent_decisions": len(decisions),
                     "agent_reflections": sum(len(state[uid]["reflections"]) for uid in ordered),
-                    "simulated_duration_minutes": request["steps"] * dt, "peak_time_minutes": peak * dt if peak is not None else None,
+                    "simulated_duration_minutes": completed_steps * dt, "peak_time_minutes": peak * dt if peak is not None else None,
                     "extinct_time_minutes": extinct_step * dt if extinct_step is not None else None,
-                    "final_freshness_factor": timing(request["steps"])["freshness_factor"]},
+                    "final_freshness_factor": timing(completed_steps)["freshness_factor"]},
         "timeseries": {"time_unit": "step", "elapsed_time_unit": "minute", "step_minutes": dt,
                        "step_zero_includes_publishers": True, "items": times},
         "graph": {"graph_type": "simulated_activation_forest", "nodes": nodes, "edges": first_edges},
@@ -361,7 +404,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                      "data_version": dataset["data_version"], "dataset_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
                      "event_id": dataset["event"]["event_id"], "platform_id": dataset["platform"]["platform_id"],
                      "content_id": content["content_id"], "content_modality": content["modality"], "scenario_name": request["scenario_name"],
-                     "publisher_ids": request["publisher_ids"], "random_seed": request["random_seed"], "requested_steps": request["steps"],
+                     "publisher_ids": request["publisher_ids"], "random_seed": request["random_seed"], "requested_steps": requested_steps,
                      "time_unit": "step", "elapsed_time_unit": "minute", "content_effect_modeled": True, "opinion_effect_modeled": True,
                      "text_semantics_modeled": False, "profile_effect_modeled": True, "behavior_rules_applied": False,
                      "time_parameters": timing_parameters, "time_decay_modeled": True, "opinion_parameters": parameters,
@@ -391,12 +434,18 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                       "summary": {"call_count": 0, "prompt_tokens": 0, "completion_tokens": 0, "total_duration_seconds": 0.0}}
         result["llm"] = report
         result["summary"]["llm_calls"] = report["summary"]["call_count"]
+        correction_counts = {"llm_" + name: report["summary"].get(name, 0) for name in (
+            "corrected_decisions", "retried_calls", "skipped_decisions", "invalid_calls")}
+        result["summary"].update(correction_counts)
+        result["metadata"].update(correction_counts)
         result["agents"]["policy"] = "ollama_qwen25"
+        generated = any(isinstance(row.get("response"), dict) and isinstance(row["response"].get("message"), dict)
+                        for row in report["calls"])
         result["metadata"].update(
             engine_version=OLLAMA_ENGINE_VERSION, agent_policy="ollama_qwen25", decision_mode="ollama",
-            llm_used=bool(report["summary"]["call_count"]), llm_parameters=dict(request["llm_parameters"]),
+            llm_used=generated, llm_parameters=dict(request["llm_parameters"]),
             llm_model=report["model"], llm_provider=report["provider"], llm_model_digest=report["model_digest"],
-            llm_prompt_version=report["prompt_version"], text_semantics_modeled=bool(report["summary"]["call_count"]),
+            llm_prompt_version=report["prompt_version"], text_semantics_modeled=generated,
         )
         result["metadata"]["limitations"] = [
             "本引擎使用本机Ollama的qwen2.5:7b选择行为；每个用户的记忆与上下文独立，所有用户共用模型权重。",
@@ -404,8 +453,16 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             "模型只能引用本人已接触的来源和证据；环境独立核验来源、时间、发帖上限与冷却计划。",
             "大模型对正文的解释未经行为准确性验证；不代表真实心理或经过校准的云南人群行为。",
             "大模型行为选择不是发表概率估计，成功父边probability和action_probability为null，接触概率仍是模拟参数。",
-            "模型缺失、服务不可达、超时、调用预算耗尽或无效输出会明确失败，不自动切回规则策略。",
+            "仅缺所选合法来源的证据列表可机械补齐并记录；其他无效输出最多尝试三次，仍无效则明确跳过本次决策，不发表或创建计划。",
+            "跳过次数与原始响应保留用于分析；跳过不代表用户选择阅读或忽略，可能影响后续模拟路径。",
+            "模型缺失、服务不可达、超时或调用预算耗尽仍会明确失败，不自动切回规则策略。",
             "同一随机种子不足以保证大模型重新推理结果完全一致；完整请求、响应与动作记录用于审计和重放依据。",
             *result["metadata"]["limitations"][3:9],
         ]
+    if natural or cancelled:
+        # Repeated authors can deepen the complete post path without adding a
+        # new person to the compatibility first-participation forest.
+        result["summary"]["max_post_depth"] = max((post["depth"] for post in posts), default=0)
+        result["metadata"].update(run_until_extinct=natural, partial_result=cancelled,
+                                  stopping_reason="user_cancelled" if cancelled else "extinct")
     return result

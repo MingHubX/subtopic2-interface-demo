@@ -47,11 +47,11 @@ async function measure(page,state,width,zoom){
         if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
         if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
           const body=JSON.parse(options.body);
-          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;options={...options,body:JSON.stringify(body)}}
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;body.steps=Number(document.querySelector('#stepsInput')?.value||12);options={...options,body:JSON.stringify(body)}}
         }
         return original(url,options);
       };
-      window.addEventListener('DOMContentLoaded',()=>{document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
+      window.addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('#stepsInput')){const field=document.createElement('div');field.className='field';field.innerHTML='<label for="stepsInput">历史固定窗口测试步数</label><input id="stepsInput" type="number" min="1" max="100" value="12">';document.querySelector('#naturalStopInfo').after(field)}document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
     });
 await page.goto(BASE);
     for(const width of [320,768,1440,2001,2560,4002])for(const zoom of [.67,.75,1,1.25,2])await measure(page,'empty',width,zoom);

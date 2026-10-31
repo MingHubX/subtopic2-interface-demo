@@ -201,7 +201,7 @@ class OllamaPolicyTests(unittest.TestCase):
         self.assertEqual(progress[-1]["audit_record"]["error"]["code"], "ollama_connection_lost")
         self.assertIsNone(progress[-1]["audit_record"]["decision"])
 
-    def test_truncation_and_invalid_json_get_only_one_audited_correction(self):
+    def test_truncation_and_invalid_json_get_an_audited_correction(self):
         cases = []
         truncated = response();truncated["done_reason"] = "length";cases.append(truncated)
         invalid = response();invalid["message"]["content"] = '{"action":';cases.append(invalid)
@@ -217,15 +217,17 @@ class OllamaPolicyTests(unittest.TestCase):
             self.assertEqual(result["model_call_id"], calls[1]["call_id"])
             self.assertIn("上一次响应未通过", calls[1]["request"]["messages"][0]["content"])
 
-    def test_unknown_source_foreign_evidence_and_fake_probability_are_rejected(self):
+    def test_unknown_source_foreign_evidence_and_fake_probability_are_rejected_and_skipped(self):
         bad_outputs = [response(source_memory_id="m-unseen"), response(evidence_memory_ids=["m-other"]),
                        response(evidence_memory_ids=["m-o1", "m-o1"]), response(reason="字" * 121),
                        response(action="invent"), response(probability=.8)]
         for value in bad_outputs:
             policy = OllamaPolicy(PARAMETERS)
-            with self.subTest(output=value), patch.object(policy, "_request_json", side_effect=FakeHTTP([value, value])), self.assertRaises(OllamaPolicyError):
-                policy.decide(context(), random.Random(1))
-            self.assertEqual(len(policy.report()["calls"]), 2)
+            with self.subTest(output=value), patch.object(policy, "_request_json", side_effect=FakeHTTP([value] * 3)):
+                decision = policy.decide(context(), random.Random(1))
+            self.assertTrue(decision["_decision_skipped"])
+            self.assertEqual(decision["decision_source"], "validation_skip")
+            self.assertEqual(len(policy.report()["calls"]), 3)
             self.assertTrue(all(row["decision"] is None for row in policy.report()["calls"]))
 
     def test_reflection_evidence_is_available_but_cannot_become_an_unretrieved_source(self):

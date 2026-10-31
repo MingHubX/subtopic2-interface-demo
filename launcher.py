@@ -41,6 +41,9 @@ def owned_health(state):
 def start(open_browser=True):
     state = read_state()
     if owned_health(state):
+        if state.get('stopping'):
+            print('服务正在保存并停止当前任务，请等待当前模型调用结束后再启动。')
+            return state
         print('演示服务已在运行：' + state['url'])
     else:
         preferred = socket.socket()
@@ -80,13 +83,16 @@ def stop():
     if not owned_health(state):
         print('没有检测到本目录正在运行的演示服务。')
         return
+    if state.get('stopping'):
+        print('停止请求已提交，正在等待当前模型调用结束并保存记录；完成后可重新启动。')
+        return
     os.kill(state['pid'], signal.SIGTERM)
     for _ in range(80):
         if not owned_health(state):
             print('演示服务已停止。已完成任务和导入数据已保留。')
             return
         time.sleep(0.1)
-    raise RuntimeError('服务仍在结束任务，请稍后再次检查。')
+    print('停止请求已提交，当前模型调用仍在结束；服务会保存记录后自动退出，请稍后再启动。')
 
 
 def main():
@@ -103,7 +109,10 @@ def main():
             stop()
         else:
             state = read_state()
-            print(state['url'] if owned_health(state) else '服务未运行。')
+            if owned_health(state):
+                print('服务正在停止，请等待当前模型调用结束。' if state.get('stopping') else state['url'])
+            else:
+                print('服务未运行。')
 
 
 if __name__ == '__main__':

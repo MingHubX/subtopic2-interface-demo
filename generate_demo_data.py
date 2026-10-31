@@ -151,26 +151,32 @@ def _stance_bins(users):
             "positive_above_0_2": sum(value > .2 for value in values)}
 
 
-def build_demo(seed=DEFAULT_SEED):
+def build_demo(seed=DEFAULT_SEED, *, population=240):
     """Return independent dataset, request and audit dictionaries for one seed."""
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2**32 - 1:
         raise ValueError("seed must be an integer in 0..4294967295")
+    if type(population) is not int or population not in (240, 500):
+        raise ValueError("supported demo populations are 240 and 500")
+    cohort_layout = COHORTS if population == 240 else [
+        (cid, name, size) for (cid, name, _), size in zip(COHORTS, (134, 108, 92, 75, 58, 33))
+    ]
+    generator_version = GENERATOR_VERSION if population == 240 else "structured-opinion-demo-3.0-500"
     rng = random.Random(seed)
     # Adding descriptive geography must not perturb the graph/opinion stream.
     descriptor_rng = random.Random(seed ^ 0x59554E4E)
     cohorts = [{"cohort_id": cid, "name": name,
                 "metadata": {"synthetic": True, "membership_basis": "人工设定的主兴趣关系圈，不是用户真实身份"}}
-               for cid, name, _ in COHORTS]
-    slots = [cid for cid, _, size in COHORTS for _ in range(size)]
+               for cid, name, _ in cohort_layout]
+    slots = [cid for cid, _, size in cohort_layout for _ in range(size)]
     rng.shuffle(slots)
     local_index = slots.index("public_info")
     slots[0], slots[local_index] = slots[local_index], slots[0]
-    roles = ["media"] * 7 + ["opinion_leader"] * 18 + ["community_organizer"] * 14 + ["audience"] * 200
+    roles = ["media"] * 7 + ["opinion_leader"] * 18 + ["community_organizer"] * 14 + ["audience"] * 200 if population == 240 else (["media"] * 16 + ["opinion_leader"] * 38 + ["community_organizer"] * 29 + ["audience"] * 416)
     rng.shuffle(roles)
     roles.insert(0, "media")
-    bridge_indices = set(rng.sample(range(240), 16))
-    offsets = {cid: rng.uniform(-.07, .07) for cid, _, _ in COHORTS}
-    interests = {cid: name.removesuffix("圈") for cid, name, _ in COHORTS}
+    bridge_indices = set(rng.sample(range(population), 16 if population == 240 else 33))
+    offsets = {cid: rng.uniform(-.07, .07) for cid, _, _ in cohort_layout}
+    interests = {cid: name.removesuffix("圈") for cid, name, _ in cohort_layout}
     role_scale = {"audience": 1.0, "community_organizer": 3.5, "opinion_leader": 5.0, "media": 9.0}
     role_names = {"audience": "讨论用户", "community_organizer": "社群组织者", "opinion_leader": "文旅话题作者", "media": "文旅资讯号"}
     users = []
@@ -194,7 +200,7 @@ def build_demo(seed=DEFAULT_SEED):
 
     # Reserve a few contrasting positions in every community. Their identities
     # are sampled at random, independently of role, to avoid uniform group views.
-    for cid, _, _ in COHORTS:
+    for cid, _, _ in cohort_layout:
         members = [user for user in users if user["cohort_id"] == cid]
         for user, interval in zip(rng.sample(members, 3), [(-.85, -.35), (-.15, .15), (.35, .85)]):
             user["opinion"] = round(rng.uniform(*interval), 3)
@@ -210,13 +216,13 @@ def build_demo(seed=DEFAULT_SEED):
         if (target, source) not in edges and rng.random() < .08:
             edges[(target, source)] = _edge(rng, user_map[target], user_map[source], reciprocal_strength=edge["metadata"]["relationship_strength"])
     relations = [edges[key] for key in sorted(edges)]
-    dataset_id = f"synthetic-yunnan-opinion-v2-{seed}"
+    dataset_id = f"synthetic-yunnan-opinion-v2-{seed}" if population == 240 else f"synthetic-yunnan-opinion-v3-500-{seed}"
     dataset = {
         "schema_version": "1.0", "dataset_id": dataset_id,
-        "data_version": f"structured-synthetic-v2-seed-{seed}",
-        "provenance": {"kind": "synthetic", "source": GENERATOR_VERSION,
-                       "description": "云南旅游正负面舆论的结构化合成演示：虚构旅游案例、240个虚构账号、6个不等规模讨论圈层。用户属性、地区、评价、关系和概率均由固定规则生成，不是云南真实人群或平台样本，未经实证校准。",
-                       "metadata": {"generator_version": GENERATOR_VERSION, "generation_seed": seed, "empirically_calibrated": False}},
+        "data_version": f"structured-synthetic-v2-seed-{seed}" if population == 240 else f"structured-synthetic-v3-500-seed-{seed}",
+        "provenance": {"kind": "synthetic", "source": generator_version,
+                       "description": f"云南旅游正负面舆论的结构化合成演示：虚构旅游案例、{population}个虚构账号、6个不等规模讨论圈层。用户属性、地区、评价、关系和概率均由固定规则生成，不是云南真实人群或平台样本，未经实证校准。",
+                       "metadata": {"generator_version": generator_version, "generation_seed": seed, "empirically_calibrated": False}},
         "platform": {"platform_id": "synthetic-yunnan-tourism-network", "name": "云南旅游讨论网络（合成）"},
         "event": {"event_id": "synthetic-yunnan-tourism-experience-v2", "title": "云南旅游体验的正负面讨论（合成案例）",
                   "fact_anchor": "【合成案例】某次虚构假日，一条位于云南、未对应任何真实景区或企业的虚构旅游线路，引发关于风光文化、接驳等待、费用说明和服务沟通的不同体验讨论。本案例不是实际投诉、违法事件、真实公告或实测记录。统一态度轴为‘对本合成云南旅游案例／目的地体验的总体评价’：-1为负面评价，0为中性观望，+1为正面评价；不得把该虚构线路的评价推及全省或所有云南旅游。",
@@ -233,7 +239,7 @@ def build_demo(seed=DEFAULT_SEED):
              "metadata": {"synthetic": True, "manual_label": "negative", "score_source": "manual_scenario_setting", "stance_assignment": "人工设定的负面评价分数；未从文本自动识别"}},
         ],
         "cohorts": cohorts, "users": users, "relations": relations,
-        "metadata": {"generator_version": GENERATOR_VERSION, "generation_seed": seed,
+        "metadata": {"generator_version": generator_version, "generation_seed": seed,
                      "scenario_assumptions": list(ASSUMPTIONS), "contact_probability_formula": PROBABILITY_FORMULA,
                      "runtime_feature_usage": "模型直接读取生成后的边概率、opinion和stance；profile和role不单独触发新的运行时规则。"},
     }
@@ -253,7 +259,7 @@ def build_demo(seed=DEFAULT_SEED):
     reciprocal_edges = sum((target, source) in pairs for source, target in pairs)
     components = _weak_components(users, relations)
     audit = {
-        "generator_version": GENERATOR_VERSION, "generation_seed": seed,
+        "generator_version": generator_version, "generation_seed": seed,
         "data_kind": "synthetic", "empirically_calibrated": False, "dataset_id": dataset_id,
         "dataset_sha256": hashlib.sha256(canonical).hexdigest(),
         "opinion_axis": dict(dataset["event"]["metadata"]["opinion_axis"]),
@@ -265,7 +271,7 @@ def build_demo(seed=DEFAULT_SEED):
                        "activity_level": _distribution([user["profile"]["activity_level"] for user in users]),
                        "by_cohort": [{"cohort_id": cid, "name": name, "users": size,
                                       "opinion_bins": _stance_bins([user for user in users if user["cohort_id"] == cid])}
-                                     for cid, name, size in COHORTS]},
+                                     for cid, name, size in cohort_layout]},
         "network": {"directed_edges": len(relations), "self_loops": 0, "duplicate_edges": 0,
                     "directed_density": len(relations) / (len(users) * (len(users) - 1)),
                     "within_cohort_edges": len(relations) - cross, "cross_cohort_edges": cross,

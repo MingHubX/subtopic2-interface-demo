@@ -95,6 +95,8 @@ class Store:
         self.runtime = runtime
         self.lock = threading.RLock()
         self.jobs = {}
+        self.cancel_events = {}
+        self.stopping = False
         self.executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='simulation')
         (runtime / 'datasets').mkdir(parents=True, exist_ok=True)
         (runtime / 'jobs').mkdir(parents=True, exist_ok=True)
@@ -104,7 +106,7 @@ class Store:
                 job_id = state['job_id']
                 if not JOB_PATTERN.fullmatch(job_id):
                     continue
-                if state['status'] in ('queued', 'running'):
+                if state['status'] in ('queued', 'running', 'cancelling'):
                     state.update(status='failed', finished_at=now(), error={
                         'code': 'service_restarted',
                         'message': '上次运行因服务停止而中断，请重新提交；已完成任务仍可读取。',
@@ -150,11 +152,13 @@ class Store:
         request = validate_simulation(payload, dataset)
         job_id = uuid.uuid4().hex
         with self.lock:
-            active = sum(j['status'] in ('queued', 'running') for j in self.jobs.values())
+            if self.stopping:
+                raise APIError(503, 'service_stopping', '服务正在结束已有任务，请待停止完成后重新启动。')
+            active = sum(j['status'] in ('queued', 'running', 'cancelling') for j in self.jobs.values())
             if active >= 8:
                 raise APIError(429, 'queue_full', '当前演示队列已满，请稍后重试。')
             if request['engine'] == OLLAMA_ENGINE and any(
-                job['status'] in ('queued', 'running') and job.get('request', {}).get('engine') == OLLAMA_ENGINE
+                job['status'] in ('queued', 'running', 'cancelling') and job.get('request', {}).get('engine') == OLLAMA_ENGINE
                 for job in self.jobs.values()
             ):
                 raise APIError(429, 'local_model_busy', '已有本地千问任务进行中，请等待完成后再提交。')
@@ -177,10 +181,13 @@ class Store:
                                 memory_retrieval_mode='recency_importance_structured_relevance',
                                 reflection_mode='evidence_based_rule_summary')
             if request['engine'] == OLLAMA_ENGINE:
+                from ollama_policy import PROMPT_VERSION
                 metadata.update(agent_policy='ollama_qwen25', llm_used=False,
                                 llm_parameters=dict(request['llm_parameters']),
                                 llm_model=LLM_DEFAULTS['model'], llm_provider='ollama',
-                                llm_prompt_version='yunnan-qwen-agent-1.0', decision_mode='ollama')
+                                llm_prompt_version=PROMPT_VERSION, decision_mode='ollama',
+                                llm_corrected_decisions=0, llm_retried_calls=0,
+                                llm_skipped_decisions=0, llm_invalid_calls=0)
             state = {
                 'job_id': job_id, 'status': 'queued', 'created_at': now(),
                 'started_at': None, 'finished_at': None,
@@ -190,13 +197,38 @@ class Store:
             if request['engine'] == OLLAMA_ENGINE:
                 state['llm_progress'] = {'completed_calls': 0, 'max_calls': request['llm_parameters']['max_calls'],
                                          'active_user_id': None, 'model': LLM_DEFAULTS['model'],
-                                         'status': 'generating', 'last_call_seconds': None}
+                                         'status': 'generating', 'last_call_seconds': None,
+                                         'corrected_decisions': 0, 'retried_calls': 0,
+                                         'skipped_decisions': 0, 'invalid_calls': 0}
             write_json(folder / 'dataset.json', dataset)
             write_json(folder / 'request.json', request)
             write_json(folder / 'state.json', state)
             self.jobs[job_id] = state
+            self.cancel_events[job_id] = threading.Event()
             self.executor.submit(self._run, job_id, dataset, request)
         return {'job_id': job_id, 'status': 'queued', 'status_url': '/api/v1/simulations/' + job_id}
+
+    def cancel(self, job_id):
+        with self.lock:
+            if not isinstance(job_id, str) or not JOB_PATTERN.fullmatch(job_id) or job_id not in self.jobs:
+                raise APIError(404, 'job_not_found', '找不到该任务。')
+            state = self.jobs[job_id]
+            if state.get('request', {}).get('engine') not in (AGENT_ENGINE, OLLAMA_ENGINE):
+                raise APIError(409, 'cancel_not_supported', '历史基础模型不支持协作停止，请等待当前有限任务结束。')
+            if state['status'] in ('completed', 'cancelled', 'failed'):
+                return {'job_id': job_id, 'status': state['status'], 'cancel_requested': False}
+            self.cancel_events[job_id].set()
+            if state['status'] != 'cancelling':
+                self._update(job_id, status='cancelling', cancel_requested=True, cancel_requested_at=now())
+            return {'job_id': job_id, 'status': 'cancelling', 'cancel_requested': True}
+
+    def begin_shutdown(self):
+        """Keep status reads available while current calls drain cooperatively."""
+        with self.lock:
+            self.stopping = True
+            for job_id, state in list(self.jobs.items()):
+                if state['status'] in ('queued', 'running', 'cancelling') and state.get('request', {}).get('engine') in (AGENT_ENGINE, OLLAMA_ENGINE):
+                    self.cancel(job_id)
 
     def _update(self, job_id, **changes):
         with self.lock:
@@ -205,7 +237,9 @@ class Store:
 
     def _run(self, job_id, dataset, request):
         try:
-            self._update(job_id, status='running', started_at=now())
+            stop_event = self.cancel_events.get(job_id)
+            should_cancel = lambda: stop_event is not None and stop_event.is_set()
+            self._update(job_id, status='cancelling' if should_cancel() else 'running', started_at=now())
 
             def progress(step, total):
                 self._update(job_id, progress={'completed_steps': step, 'total_steps': total})
@@ -222,6 +256,9 @@ class Store:
                         write_json(self.runtime / 'jobs' / job_id / 'llm_calls' / f'{audit_count:06d}.json', record)
                     with self.lock:
                         metadata = dict(self.jobs[job_id]['metadata'])
+                    for name in ('corrected_decisions', 'retried_calls', 'skipped_decisions', 'invalid_calls'):
+                        if name in event:
+                            metadata['llm_' + name] = event[name]
                     if record is not None:
                         metadata['llm_attempted'] = True
                         response = record.get('response')
@@ -229,12 +266,14 @@ class Store:
                         metadata['llm_used'] = bool(metadata.get('llm_used') or generated)
                     self._update(job_id, llm_progress=event, metadata=metadata)
                 try:
-                    result = run_simulation(dataset, request, progress, decision_callback=decision_progress)
+                    result = run_simulation(dataset, request, progress, decision_callback=decision_progress, should_cancel=should_cancel)
                 except OllamaPolicyError as exc:
                     logging.warning('Local model task failed %s: %s', job_id, exc.code)
                     self._update(job_id, status='failed', finished_at=now(),
                                  error={'code': exc.code, 'message': exc.message})
                     return
+            elif request['engine'] == AGENT_ENGINE:
+                result = run_simulation(dataset, request, progress, should_cancel=should_cancel)
             else:
                 result = run_simulation(dataset, request, progress)
             result['job_id'] = job_id
@@ -242,15 +281,44 @@ class Store:
             result['metadata']['dataset_content_hash'] = content_hash(dataset)
             result['metadata']['schema_version'] = '1.0'
             write_json(self.runtime / 'jobs' / job_id / 'result.json', result)
-            self._update(job_id, status='completed', finished_at=now(), metadata=result['metadata'],
+            terminal_status = 'cancelled' if result['summary']['finished_reason'] == 'cancelled' else 'completed'
+            self._update(job_id, status=terminal_status, finished_at=now(), metadata=result['metadata'],
                          summary=result['summary'], progress={
-                             'completed_steps': request['steps'], 'total_steps': request['steps'],
+                             'completed_steps': result['summary']['steps_completed'], 'total_steps': request['steps'],
                          })
         except Exception:
             logging.exception('Simulation failed: %s', job_id)
             self._update(job_id, status='failed', finished_at=now(), error={
                 'code': 'simulation_failed', 'message': '仿真运行失败，详细原因已记录在本地服务日志中。',
             })
+
+    def history(self):
+        """List saved task summaries without loading results or starting work."""
+        with self.lock:
+            rows = []
+            for job_id, state in self.jobs.items():
+                request = state.get('request') or {}
+                rows.append({
+                    'job_id': job_id, 'status': state['status'],
+                    'created_at': state.get('created_at'), 'started_at': state.get('started_at'),
+                    'finished_at': state.get('finished_at'),
+                    'scenario_name': request.get('scenario_name', ''),
+                    'engine': request.get('engine'), 'dataset_id': request.get('dataset_id'),
+                    'summary': state.get('summary'), 'error': state.get('error'),
+                })
+            rows = json.loads(json.dumps(rows))
+        rows.sort(key=lambda item: (item.get('created_at') or '', item['job_id']), reverse=True)
+        return {'items': rows, 'total': len(rows)}
+
+    def job_dataset(self, job_id):
+        if not isinstance(job_id, str):
+            raise APIError(404, 'job_not_found', '找不到该任务。')
+        self.state(job_id)
+        with self.lock:
+            path = self.runtime / 'jobs' / job_id / 'dataset.json'
+            if not path.is_file():
+                raise APIError(404, 'job_dataset_not_found', '该任务的输入快照不存在，无法恢复原始输入。')
+            return validate_dataset(read_json(path))
 
     def state(self, job_id):
         with self.lock:
@@ -269,7 +337,7 @@ class Store:
 
     def result(self, job_id):
         state = self.state(job_id)
-        if state['status'] != 'completed':
+        if state['status'] not in ('completed', 'cancelled'):
             raise APIError(409, 'result_not_ready', '任务尚未完成，当前没有可读取的完整结果。',
                            job_id=job_id, status=state['status'], task_error=state['error'])
         with self.lock:
@@ -277,7 +345,7 @@ class Store:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'Task2Demo/1.4'
+    server_version = 'Task2Demo/1.7'
 
     def log_message(self, fmt, *args):
         logging.info('%s %s', self.address_string(), fmt % args)
@@ -338,6 +406,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {
                 'app_id': APP_ID, 'root_id': ROOT_ID, 'pid': os.getpid(),
                 'boot_id': self.server.boot_id, 'status': 'ok', 'engine': 'ic_demo',
+                'stopping': store.stopping,
             })
         if method == 'GET' and path == '/api/v1/example-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_dataset.json'))
@@ -355,13 +424,24 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, read_json(ROOT / 'docs' / 'openapi.json'))
         if method == 'GET' and path == '/api/v1/input-schema':
             return self._json(200, read_json(ROOT / 'docs' / 'input.schema.json'))
+        if method == 'GET' and path == '/api/v1/simulations':
+            return self._json(200, store.history())
         if method == 'POST' and path == '/api/v1/datasets':
             return self._json(201, store.import_dataset(self._body()))
         if method == 'POST' and path == '/api/v1/simulations':
             return self._json(202, store.submit(self._body()))
+        match = re.fullmatch(r'/api/v1/simulations/([^/]+)/cancel', path)
+        if method == 'POST' and match:
+            body = self._body()
+            if not isinstance(body, dict) or body:
+                raise ValidationError('cancel', '停止请求应为一个空 JSON 对象')
+            return self._json(202, store.cancel(match.group(1)))
         match = re.fullmatch(r'/api/v1/datasets/([^/]+)', path)
         if method == 'GET' and match:
             return self._json(200, store.dataset(match.group(1)))
+        match = re.fullmatch(r'/api/v1/simulations/([^/]+)/dataset', path)
+        if method == 'GET' and match:
+            return self._json(200, store.job_dataset(match.group(1)))
         match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|agents|propagation|llm|bundle))?', path)
         if method == 'GET' and match:
             job_id, resource = match.groups()
@@ -445,8 +525,20 @@ def main():
     }
     write_json(runtime / 'server.json', descriptor)
 
+    shutdown_started = threading.Event()
     def stop(_signum, _frame):
-        threading.Thread(target=server.shutdown, daemon=True).start()
+        if shutdown_started.is_set():
+            return
+        shutdown_started.set()
+        store.begin_shutdown()
+        try:
+            write_json(runtime / 'server.json', {**descriptor, 'stopping': True})
+        except OSError:
+            logging.exception('Cannot save shutdown state')
+        def drain():
+            store.executor.shutdown(wait=True)
+            server.shutdown()
+        threading.Thread(target=drain, daemon=True).start()
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)

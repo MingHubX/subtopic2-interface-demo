@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "1.4.0",
-    "description": "课题一标准JSON输入，课题三候选方案与结果接口。页面使用ollama_agent_demo，由本机qwen2.5:7b依据用户私有记忆与已见文本选择行为；有界信任、时间衰减、规则反思和发帖模板仍由程序执行。三个历史引擎仍兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
+    "version": "1.7.0",
+    "description": "课题一标准JSON输入，课题三候选方案与结果接口。当前页面以500名合成用户、本机qwen2.5:7b和自然结束模式运行，不设步数或深度上限；无新帖且无待办时结束，也可手动取消并保留部分结果。有界信任、时间衰减、规则反思和发帖模板仍由程序执行。历史固定窗口请求兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
   },
   "servers": [
     {
@@ -940,7 +940,7 @@
         "tags": [
           "课题一输入"
         ],
-        "summary": "取得24用户本机千问云南旅游合成小样例",
+        "summary": "取得500用户本机千问云南旅游合成样例",
         "responses": {
           "200": {
             "description": "成功",
@@ -1026,6 +1026,94 @@
       }
     },
     "/api/v1/simulations": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "只读列出已保存的历史任务及摘要，不触发推理",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "课题三输出"
@@ -1227,6 +1315,218 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/simulations/{job_id}/dataset": {
+      "get": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "读取该任务提交时保存的输入快照；不依赖当前已导入的同编号数据集",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/simulations/{job_id}/cancel": {
+      "post": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "请求停止Agent任务，当前调用结束后保留已完成记录",
+        "responses": {
+          "202": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
               }
             }
           }
@@ -2412,10 +2712,19 @@
             "uniqueItems": true
           },
           "steps": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 1,
             "maximum": 100,
-            "default": 12
+            "default": 12,
+            "description": "固定窗口为1..100；run_until_extinct=true时省略或传null，不能再传正数步数。"
+          },
+          "run_until_extinct": {
+            "type": "boolean",
+            "default": false,
+            "description": "仅两个Agent引擎支持。true表示不设步数／传播深度上限，直到无新帖且无待办或用户取消。"
           },
           "random_seed": {
             "type": "integer",
@@ -2639,11 +2948,14 @@
                 "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
               },
               "max_calls": {
-                "type": "integer",
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "minimum": 1,
                 "maximum": 500,
                 "default": 80,
-                "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+                "description": "正整数表示请求预算，含格式纠正重试；null表示不设总调用上限。当前500用户示例明确传null。"
               },
               "timeout_seconds": {
                 "type": "integer",
@@ -2730,8 +3042,17 @@
             },
             "else": {
               "not": {
-                "required": [
-                  "agent_parameters"
+                "anyOf": [
+                  {
+                    "required": [
+                      "agent_parameters"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "run_until_extinct"
+                    ]
+                  }
                 ]
               }
             }
@@ -2755,6 +3076,43 @@
                 "required": [
                   "llm_parameters"
                 ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "run_until_extinct": {
+                  "const": true
+                }
+              },
+              "required": [
+                "run_until_extinct"
+              ]
+            },
+            "then": {
+              "required": [
+                "engine"
+              ],
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "local_agent_demo",
+                    "ollama_agent_demo"
+                  ]
+                },
+                "steps": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "steps": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
               }
             }
           }
@@ -3086,11 +3444,14 @@
                 "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
               },
               "max_calls": {
-                "type": "integer",
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "minimum": 1,
                 "maximum": 500,
                 "default": 80,
-                "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+                "description": "正整数表示请求预算，含格式纠正重试；null表示不设总调用上限。当前500用户示例明确传null。"
               },
               "timeout_seconds": {
                 "type": "integer",
@@ -3114,6 +3475,26 @@
             },
             "additionalProperties": false
           },
+          "llm_corrected_decisions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅补入本人已知的选定来源后通过核验的决策数；原始响应保持不变。"
+          },
+          "llm_retried_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "同一次决策中第2或第3次实际模型请求数，仍计入实际调用与有限预算。"
+          },
+          "llm_skipped_decisions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "连续3次输出无效后明确跳过且未发表的决策数，不计为模型选择阅读。"
+          },
+          "llm_invalid_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
+          },
           "llm_model": {
             "const": "qwen2.5:7b"
           },
@@ -3132,6 +3513,25 @@
           },
           "decision_mode": {
             "const": "ollama"
+          },
+          "run_until_extinct": {
+            "type": "boolean"
+          },
+          "requested_steps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "partial_result": {
+            "type": "boolean",
+            "description": "用户取消保留的部分结果为true。"
+          },
+          "stopping_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
           },
           "elapsed_time_unit": {
             "const": "minute"
@@ -3179,8 +3579,30 @@
             "minimum": 0
           },
           "requested_steps": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "extinct_step": {
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
+          },
+          "finished_reason": {
+            "enum": [
+              "extinct",
+              "horizon_reached",
+              "cancelled"
+            ]
+          },
+          "max_post_depth": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "完整帖子来源图的最大深度；max_depth仍为用户首次参与森林深度。"
           },
           "activation_rate": {
             "type": "number",
@@ -3239,6 +3661,26 @@
           "llm_calls": {
             "type": "integer",
             "minimum": 0
+          },
+          "llm_corrected_decisions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅补入本人已知的选定来源后通过核验的决策数；原始响应保持不变。"
+          },
+          "llm_retried_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "同一次决策中第2或第3次实际模型请求数，仍计入实际调用与有限预算。"
+          },
+          "llm_skipped_decisions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "连续3次输出无效后明确跳过且未发表的决策数，不计为模型选择阅读。"
+          },
+          "llm_invalid_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
           },
           "initial_mean_opinion": {
             "type": "number",
@@ -3490,7 +3932,7 @@
             },
             {
               "engine": "local_agent_demo",
-              "engine_version": "local-agent-demo-1.0",
+              "engine_version": "local-agent-demo-1.1",
               "required_inputs": [
                 "users[].opinion",
                 "contents[selected].stance",
@@ -3508,12 +3950,14 @@
                 "deferred_planning": true,
                 "repeated_publication": true,
                 "profile_based_decisions": true,
-                "llm_decisions": false
+                "llm_decisions": false,
+                "natural_extinction": true,
+                "cooperative_cancellation": true
               }
             },
             {
               "engine": "ollama_agent_demo",
-              "engine_version": "ollama-agent-demo-1.0",
+              "engine_version": "ollama-agent-demo-1.2",
               "required_inputs": [
                 "users[].opinion",
                 "contents[selected].stance",
@@ -3533,7 +3977,11 @@
                 "profile_based_decisions": true,
                 "llm_decisions": true,
                 "llm_generated_posts": false,
-                "llm_generated_reflections": false
+                "llm_generated_reflections": false,
+                "natural_extinction": true,
+                "validated_output_correction": true,
+                "invalid_decision_skip": true,
+                "cooperative_cancellation": true
               }
             }
           ],
@@ -3595,7 +4043,27 @@
                 "temperature": 0.2,
                 "max_output_tokens": 384
               },
-              "automatic_model_download": false
+              "automatic_model_download": false,
+              "output_correction": {
+                "max_attempts_per_decision": 3,
+                "mechanical_repair": "append_known_selected_source_to_evidence_only",
+                "invalid_output_after_retries": "skip_decision_without_publication",
+                "infrastructure_errors": "fail_task",
+                "raw_responses_preserved": true
+              }
+            },
+            "natural_propagation": {
+              "engines": [
+                "local_agent_demo",
+                "ollama_agent_demo"
+              ],
+              "max_steps": null,
+              "max_depth": null,
+              "stop_when": "no_new_posts_and_no_pending_plans",
+              "demo_users": 500,
+              "demo_max_calls": null,
+              "fixed_window_max_steps": 100,
+              "cancel_preserves_partial_results": true
             }
           },
           "inputs": {
@@ -3636,13 +4104,13 @@
           },
           "outputs": {
             "summary": "导入用户中的模拟节点激活规模，包含初始发布节点。",
-            "timeseries": "第0至请求轮次的新增与累计模拟激活；step不对应真实时钟。",
+            "timeseries": "固定窗口从第0到请求轮次；自然传播从第0到实际结束轮次，配置分钟仍是仿真假设。",
             "graph": "全部导入节点及本次模拟的成功激活父边，不是现实因果链。",
             "cohorts": "按唯一主圈层统计；分母为导入人数，空圈层比例为null。",
             "opinions": "态度及两种Agent引擎提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。",
             "agents": "两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与千问决策由元数据区分。",
             "propagation": "两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；用户可多次发表。",
-            "llm": "仅千问引擎提供实际模型请求、响应、版本、耗时与token统计；不是模型内部思维链。",
+            "llm": "仅千问引擎提供实际模型请求、原始响应、字段错误、修复／重试／跳过记录、版本、耗时与token统计；不是模型内部思维链。",
             "unavailable_metrics": [
               "real_exposure_users",
               "views"
@@ -3678,7 +4146,10 @@
             "用户首次参与森林只用于人数概览，完整多次发表路径以propagation中的帖子及接触账本为准。",
             "ollama_agent_demo只向本机qwen2.5:7b提供本人可见上下文选择行为；数值态度、来源核验、模板发表与规则反思仍由程序执行。",
             "千问的文本判断尚未经真实数据验证；模型选择不是转发概率估计，行为概率和合成的总概率记为null。",
-            "千问连接、模型缺失、超时、非法输出和调用预算错误会明确失败，不自动退回规则；随机种子不保证重新推理完全一致。"
+            "千问连接、模型缺失、超时和调用预算错误仍明确失败；输出错误先按具体原因纠错，最多3次仍无效则明确跳过本次决策并保留审计，不自动退回规则。随机种子不保证重新推理完全一致。",
+            "机械修复只补入本人已知且由模型选定的来源证据，不改动作、来源或理由；跳过会改变模拟传播，应结合llm_skipped_decisions与调用审计解释结果。",
+            "自然传播不设总轮数或层数上限；默认500人任务不设模型调用总预算，个人发表次数及冷却仍为行为约束。",
+            "自然传播直到无新帖且无待办；用户主动停止时当前调用可结束，保留已完成传播与完整当轮态度更新并标记部分结果。"
           ]
         }
       },
@@ -3821,8 +4292,7 @@
                 },
                 "update_count": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 }
               },
               "additionalProperties": false
@@ -3845,8 +4315,7 @@
               "properties": {
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "mean_opinion": {
                   "type": "number",
@@ -3885,8 +4354,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 2,
-            "maxItems": 101
+            "minItems": 1
           },
           "events": {
             "type": "array",
@@ -3910,8 +4378,7 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 1,
-                  "maximum": 100
+                  "minimum": 1
                 },
                 "opinion_before": {
                   "type": "number",
@@ -3953,8 +4420,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 50000
+            "minItems": 0
           }
         },
         "additionalProperties": false
@@ -4410,8 +4876,7 @@
                       },
                       "step": {
                         "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100
+                        "minimum": 0
                       },
                       "stance": {
                         "type": "number",
@@ -4454,8 +4919,7 @@
                       },
                       "step": {
                         "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100
+                        "minimum": 0
                       },
                       "evidence_memory_ids": {
                         "type": "array",
@@ -4482,8 +4946,7 @@
                     },
                     "additionalProperties": false
                   },
-                  "minItems": 0,
-                  "maxItems": 100
+                  "minItems": 0
                 },
                 "plan": {
                   "anyOf": [
@@ -4539,13 +5002,11 @@
                         },
                         "created_step": {
                           "type": "integer",
-                          "minimum": 0,
-                          "maximum": 100
+                          "minimum": 0
                         },
                         "scheduled_step": {
                           "type": "integer",
-                          "minimum": 1,
-                          "maximum": 110
+                          "minimum": 1
                         },
                         "reason": {
                           "type": "string",
@@ -4598,13 +5059,11 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 144000
+                  "minimum": 0
                 },
                 "action": {
                   "enum": [
@@ -4650,8 +5109,7 @@
                     "integer",
                     "null"
                   ],
-                  "minimum": 1,
-                  "maximum": 110
+                  "minimum": 1
                 },
                 "reason": {
                   "type": "string",
@@ -4665,8 +5123,119 @@
                 "decision_source": {
                   "enum": [
                     "ollama",
-                    "environment"
+                    "environment",
+                    "validation_skip"
                   ]
+                },
+                "skipped": {
+                  "type": "boolean",
+                  "description": "输出多次无效后的环境跳过；action=read仅为无发表占位，不能解释成模型选择阅读。"
+                },
+                "validation_error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "issues"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4000
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "code": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "message": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000
+                          },
+                          "allowed": {
+                            "type": "array"
+                          }
+                        },
+                        "additionalProperties": true
+                      },
+                      "minItems": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "validation_repaired": {
+                  "type": "boolean"
+                },
+                "validation_repairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "code",
+                      "field",
+                      "added_memory_id",
+                      "before",
+                      "after"
+                    ],
+                    "properties": {
+                      "code": {
+                        "const": "include_selected_source"
+                      },
+                      "field": {
+                        "const": "evidence_memory_ids"
+                      },
+                      "added_memory_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "before": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "minItems": 1
+                      },
+                      "after": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
                 },
                 "model_call_id": {
                   "type": [
@@ -4678,10 +5247,83 @@
                   "maxLength": 80
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "decision_source": {
+                            "const": "validation_skip"
+                          }
+                        },
+                        "required": [
+                          "decision_source"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "skipped": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "skipped"
+                        ]
+                      }
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "decision_source",
+                      "skipped",
+                      "validation_error"
+                    ],
+                    "properties": {
+                      "decision_source": {
+                        "const": "validation_skip"
+                      },
+                      "skipped": {
+                        "const": true
+                      },
+                      "action": {
+                        "const": "read"
+                      },
+                      "executed": {
+                        "const": false
+                      },
+                      "scheduled_step": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "validation_repaired": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "validation_repaired"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "validation_repairs"
+                    ],
+                    "properties": {
+                      "validation_repairs": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                }
+              ]
             },
-            "minItems": 0,
-            "maxItems": 50000
+            "minItems": 0
           }
         },
         "additionalProperties": false
@@ -4754,13 +5396,11 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 144000
+                  "minimum": 0
                 },
                 "stance": {
                   "type": "number",
@@ -4782,8 +5422,7 @@
                 },
                 "depth": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 }
               },
               "additionalProperties": false
@@ -4838,13 +5477,11 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 144000
+                  "minimum": 0
                 },
                 "action": {
                   "enum": [
@@ -4908,13 +5545,11 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 144000
+                  "minimum": 0
                 },
                 "base_contact_probability": {
                   "type": "number",
@@ -4957,11 +5592,14 @@
             "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
           },
           "max_calls": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 1,
             "maximum": 500,
             "default": 80,
-            "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+            "description": "正整数表示请求预算，含格式纠正重试；null表示不设总调用上限。当前500用户示例明确传null。"
           },
           "timeout_seconds": {
             "type": "integer",
@@ -5010,7 +5648,10 @@
             "maxLength": 200
           },
           "prompt_version": {
-            "const": "yunnan-qwen-agent-1.0"
+            "enum": [
+              "yunnan-qwen-agent-1.0",
+              "yunnan-qwen-agent-1.1"
+            ]
           },
           "endpoint": {
             "const": "http://127.0.0.1:11434"
@@ -5032,11 +5673,14 @@
                 "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
               },
               "max_calls": {
-                "type": "integer",
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "minimum": 1,
                 "maximum": 500,
                 "default": 80,
-                "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+                "description": "正整数表示请求预算，含格式纠正重试；null表示不设总调用上限。当前500用户示例明确传null。"
               },
               "timeout_seconds": {
                 "type": "integer",
@@ -5089,8 +5733,7 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "request": {
                   "type": "object",
@@ -5108,6 +5751,96 @@
                 "elapsed_seconds": {
                   "type": "number",
                   "minimum": 0
+                },
+                "attempt": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "validation_issues": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "field",
+                      "code",
+                      "message"
+                    ],
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      },
+                      "allowed": {
+                        "type": "array"
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  "minItems": 0
+                },
+                "repairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "code",
+                      "field",
+                      "added_memory_id",
+                      "before",
+                      "after"
+                    ],
+                    "properties": {
+                      "code": {
+                        "const": "include_selected_source"
+                      },
+                      "field": {
+                        "const": "evidence_memory_ids"
+                      },
+                      "added_memory_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "before": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "minItems": 1
+                      },
+                      "after": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
+                },
+                "skipped": {
+                  "type": "boolean"
                 },
                 "decision": {
                   "type": [
@@ -5135,6 +5868,39 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 4000
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "field",
+                              "code",
+                              "message"
+                            ],
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "code": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "message": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000
+                              },
+                              "allowed": {
+                                "type": "array"
+                              }
+                            },
+                            "additionalProperties": true
+                          },
+                          "minItems": 0
                         }
                       },
                       "additionalProperties": false
@@ -5147,8 +5913,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 500
+            "minItems": 0
           },
           "summary": {
             "type": "object",
@@ -5159,10 +5924,29 @@
               "total_duration_seconds"
             ],
             "properties": {
-              "call_count": {
+              "corrected_decisions": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 500
+                "description": "仅补入本人已知的选定来源后通过核验的决策数；原始响应保持不变。"
+              },
+              "retried_calls": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "同一次决策中第2或第3次实际模型请求数，仍计入实际调用与有限预算。"
+              },
+              "skipped_decisions": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "连续3次输出无效后明确跳过且未发表的决策数，不计为模型选择阅读。"
+              },
+              "invalid_calls": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
+              },
+              "call_count": {
+                "type": "integer",
+                "minimum": 0
               },
               "prompt_tokens": {
                 "type": "integer",
@@ -5193,13 +5977,35 @@
           "last_call_seconds"
         ],
         "properties": {
-          "completed_calls": {
+          "corrected_decisions": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 500
+            "description": "仅补入本人已知的选定来源后通过核验的决策数；原始响应保持不变。"
+          },
+          "retried_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "同一次决策中第2或第3次实际模型请求数，仍计入实际调用与有限预算。"
+          },
+          "skipped_decisions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "连续3次输出无效后明确跳过且未发表的决策数，不计为模型选择阅读。"
+          },
+          "invalid_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
+          },
+          "completed_calls": {
+            "type": "integer",
+            "minimum": 0
           },
           "max_calls": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 1,
             "maximum": 500
           },
@@ -5219,7 +6025,9 @@
             "enum": [
               "generating",
               "completed",
-              "failed"
+              "failed",
+              "correcting",
+              "skipped"
             ]
           },
           "last_call_seconds": {
@@ -5277,6 +6085,176 @@
           }
         },
         "additionalProperties": false
+      },
+      "CancelRequest": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": false
+      },
+      "CancelReceipt": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "cancel_requested"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "cancelling",
+              "completed",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "cancel_requested": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "JobListItem": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "scenario_name",
+          "engine",
+          "dataset_id",
+          "summary",
+          "error"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "cancelling",
+              "completed",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "scenario_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "engine": {
+            "enum": [
+              "ic_demo",
+              "ic_deffuant_demo",
+              "local_agent_demo",
+              "ollama_agent_demo",
+              null
+            ]
+          },
+          "dataset_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Summary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "JobList": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobListItem"
+            },
+            "minItems": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "description": "当前服务运行目录中已恢复或创建的任务摘要，按创建时间从新到旧排列；不分页，不触发推理或新建任务。"
       },
       "TimeseriesResponse": {
         "type": "object",
@@ -5345,8 +6323,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 2,
-            "maxItems": 101
+            "minItems": 1
           },
           "step_zero_includes_publishers": {
             "const": true
@@ -5562,8 +6539,7 @@
                 },
                 "contact_step": {
                   "type": "integer",
-                  "minimum": 1,
-                  "maximum": 100
+                  "minimum": 1
                 },
                 "contact_elapsed_minutes": {
                   "type": "number",
@@ -5810,8 +6786,7 @@
                 },
                 "update_count": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 }
               },
               "additionalProperties": false
@@ -5834,8 +6809,7 @@
               "properties": {
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "mean_opinion": {
                   "type": "number",
@@ -5874,8 +6848,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 2,
-            "maxItems": 101
+            "minItems": 1
           },
           "events": {
             "type": "array",
@@ -5899,8 +6872,7 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 1,
-                  "maximum": 100
+                  "minimum": 1
                 },
                 "opinion_before": {
                   "type": "number",
@@ -5942,8 +6914,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 50000
+            "minItems": 0
           },
           "job_id": {
             "type": "string"
@@ -6238,8 +7209,7 @@
                       },
                       "step": {
                         "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100
+                        "minimum": 0
                       },
                       "stance": {
                         "type": "number",
@@ -6282,8 +7252,7 @@
                       },
                       "step": {
                         "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100
+                        "minimum": 0
                       },
                       "evidence_memory_ids": {
                         "type": "array",
@@ -6310,8 +7279,7 @@
                     },
                     "additionalProperties": false
                   },
-                  "minItems": 0,
-                  "maxItems": 100
+                  "minItems": 0
                 },
                 "plan": {
                   "anyOf": [
@@ -6367,13 +7335,11 @@
                         },
                         "created_step": {
                           "type": "integer",
-                          "minimum": 0,
-                          "maximum": 100
+                          "minimum": 0
                         },
                         "scheduled_step": {
                           "type": "integer",
-                          "minimum": 1,
-                          "maximum": 110
+                          "minimum": 1
                         },
                         "reason": {
                           "type": "string",
@@ -6426,13 +7392,11 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 144000
+                  "minimum": 0
                 },
                 "action": {
                   "enum": [
@@ -6478,8 +7442,7 @@
                     "integer",
                     "null"
                   ],
-                  "minimum": 1,
-                  "maximum": 110
+                  "minimum": 1
                 },
                 "reason": {
                   "type": "string",
@@ -6493,8 +7456,119 @@
                 "decision_source": {
                   "enum": [
                     "ollama",
-                    "environment"
+                    "environment",
+                    "validation_skip"
                   ]
+                },
+                "skipped": {
+                  "type": "boolean",
+                  "description": "输出多次无效后的环境跳过；action=read仅为无发表占位，不能解释成模型选择阅读。"
+                },
+                "validation_error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "issues"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4000
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "code": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "message": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000
+                          },
+                          "allowed": {
+                            "type": "array"
+                          }
+                        },
+                        "additionalProperties": true
+                      },
+                      "minItems": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "validation_repaired": {
+                  "type": "boolean"
+                },
+                "validation_repairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "code",
+                      "field",
+                      "added_memory_id",
+                      "before",
+                      "after"
+                    ],
+                    "properties": {
+                      "code": {
+                        "const": "include_selected_source"
+                      },
+                      "field": {
+                        "const": "evidence_memory_ids"
+                      },
+                      "added_memory_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "before": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "minItems": 1
+                      },
+                      "after": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
                 },
                 "model_call_id": {
                   "type": [
@@ -6506,10 +7580,83 @@
                   "maxLength": 80
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "decision_source": {
+                            "const": "validation_skip"
+                          }
+                        },
+                        "required": [
+                          "decision_source"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "skipped": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "skipped"
+                        ]
+                      }
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "decision_source",
+                      "skipped",
+                      "validation_error"
+                    ],
+                    "properties": {
+                      "decision_source": {
+                        "const": "validation_skip"
+                      },
+                      "skipped": {
+                        "const": true
+                      },
+                      "action": {
+                        "const": "read"
+                      },
+                      "executed": {
+                        "const": false
+                      },
+                      "scheduled_step": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "validation_repaired": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "validation_repaired"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "validation_repairs"
+                    ],
+                    "properties": {
+                      "validation_repairs": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                }
+              ]
             },
-            "minItems": 0,
-            "maxItems": 50000
+            "minItems": 0
           },
           "job_id": {
             "type": "string"
@@ -6590,13 +7737,11 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 144000
+                  "minimum": 0
                 },
                 "stance": {
                   "type": "number",
@@ -6618,8 +7763,7 @@
                 },
                 "depth": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 }
               },
               "additionalProperties": false
@@ -6674,13 +7818,11 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 144000
+                  "minimum": 0
                 },
                 "action": {
                   "enum": [
@@ -6744,13 +7886,11 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 144000
+                  "minimum": 0
                 },
                 "base_contact_probability": {
                   "type": "number",
@@ -6809,7 +7949,10 @@
             "maxLength": 200
           },
           "prompt_version": {
-            "const": "yunnan-qwen-agent-1.0"
+            "enum": [
+              "yunnan-qwen-agent-1.0",
+              "yunnan-qwen-agent-1.1"
+            ]
           },
           "endpoint": {
             "const": "http://127.0.0.1:11434"
@@ -6831,11 +7974,14 @@
                 "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
               },
               "max_calls": {
-                "type": "integer",
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "minimum": 1,
                 "maximum": 500,
                 "default": 80,
-                "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+                "description": "正整数表示请求预算，含格式纠正重试；null表示不设总调用上限。当前500用户示例明确传null。"
               },
               "timeout_seconds": {
                 "type": "integer",
@@ -6888,8 +8034,7 @@
                 },
                 "step": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
                 },
                 "request": {
                   "type": "object",
@@ -6907,6 +8052,96 @@
                 "elapsed_seconds": {
                   "type": "number",
                   "minimum": 0
+                },
+                "attempt": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "validation_issues": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "field",
+                      "code",
+                      "message"
+                    ],
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      },
+                      "allowed": {
+                        "type": "array"
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  "minItems": 0
+                },
+                "repairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "code",
+                      "field",
+                      "added_memory_id",
+                      "before",
+                      "after"
+                    ],
+                    "properties": {
+                      "code": {
+                        "const": "include_selected_source"
+                      },
+                      "field": {
+                        "const": "evidence_memory_ids"
+                      },
+                      "added_memory_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "before": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "minItems": 1
+                      },
+                      "after": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
+                },
+                "skipped": {
+                  "type": "boolean"
                 },
                 "decision": {
                   "type": [
@@ -6934,6 +8169,39 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 4000
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "field",
+                              "code",
+                              "message"
+                            ],
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "code": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "message": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000
+                              },
+                              "allowed": {
+                                "type": "array"
+                              }
+                            },
+                            "additionalProperties": true
+                          },
+                          "minItems": 0
                         }
                       },
                       "additionalProperties": false
@@ -6946,8 +8214,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 500
+            "minItems": 0
           },
           "summary": {
             "type": "object",
@@ -6958,10 +8225,29 @@
               "total_duration_seconds"
             ],
             "properties": {
-              "call_count": {
+              "corrected_decisions": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 500
+                "description": "仅补入本人已知的选定来源后通过核验的决策数；原始响应保持不变。"
+              },
+              "retried_calls": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "同一次决策中第2或第3次实际模型请求数，仍计入实际调用与有限预算。"
+              },
+              "skipped_decisions": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "连续3次输出无效后明确跳过且未发表的决策数，不计为模型选择阅读。"
+              },
+              "invalid_calls": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
+              },
+              "call_count": {
+                "type": "integer",
+                "minimum": 0
               },
               "prompt_tokens": {
                 "type": "integer",
@@ -7076,8 +8362,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 2,
-                "maxItems": 101
+                "minItems": 1
               },
               "step_zero_includes_publishers": {
                 "const": true
@@ -7285,8 +8570,7 @@
                     },
                     "contact_step": {
                       "type": "integer",
-                      "minimum": 1,
-                      "maximum": 100
+                      "minimum": 1
                     },
                     "contact_elapsed_minutes": {
                       "type": "number",
@@ -7517,8 +8801,7 @@
                     },
                     "update_count": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "minimum": 0
                     }
                   },
                   "additionalProperties": false
@@ -7541,8 +8824,7 @@
                   "properties": {
                     "step": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "minimum": 0
                     },
                     "mean_opinion": {
                       "type": "number",
@@ -7581,8 +8863,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 2,
-                "maxItems": 101
+                "minItems": 1
               },
               "events": {
                 "type": "array",
@@ -7606,8 +8887,7 @@
                     },
                     "step": {
                       "type": "integer",
-                      "minimum": 1,
-                      "maximum": 100
+                      "minimum": 1
                     },
                     "opinion_before": {
                       "type": "number",
@@ -7649,8 +8929,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 0,
-                "maxItems": 50000
+                "minItems": 0
               }
             },
             "additionalProperties": false
@@ -7937,8 +9216,7 @@
                           },
                           "step": {
                             "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
+                            "minimum": 0
                           },
                           "stance": {
                             "type": "number",
@@ -7981,8 +9259,7 @@
                           },
                           "step": {
                             "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
+                            "minimum": 0
                           },
                           "evidence_memory_ids": {
                             "type": "array",
@@ -8009,8 +9286,7 @@
                         },
                         "additionalProperties": false
                       },
-                      "minItems": 0,
-                      "maxItems": 100
+                      "minItems": 0
                     },
                     "plan": {
                       "anyOf": [
@@ -8066,13 +9342,11 @@
                             },
                             "created_step": {
                               "type": "integer",
-                              "minimum": 0,
-                              "maximum": 100
+                              "minimum": 0
                             },
                             "scheduled_step": {
                               "type": "integer",
-                              "minimum": 1,
-                              "maximum": 110
+                              "minimum": 1
                             },
                             "reason": {
                               "type": "string",
@@ -8125,13 +9399,11 @@
                     },
                     "step": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "minimum": 0
                     },
                     "elapsed_minutes": {
                       "type": "number",
-                      "minimum": 0,
-                      "maximum": 144000
+                      "minimum": 0
                     },
                     "action": {
                       "enum": [
@@ -8177,8 +9449,7 @@
                         "integer",
                         "null"
                       ],
-                      "minimum": 1,
-                      "maximum": 110
+                      "minimum": 1
                     },
                     "reason": {
                       "type": "string",
@@ -8192,8 +9463,119 @@
                     "decision_source": {
                       "enum": [
                         "ollama",
-                        "environment"
+                        "environment",
+                        "validation_skip"
                       ]
+                    },
+                    "skipped": {
+                      "type": "boolean",
+                      "description": "输出多次无效后的环境跳过；action=read仅为无发表占位，不能解释成模型选择阅读。"
+                    },
+                    "validation_error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "issues"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "field",
+                              "code",
+                              "message"
+                            ],
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "code": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "message": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000
+                              },
+                              "allowed": {
+                                "type": "array"
+                              }
+                            },
+                            "additionalProperties": true
+                          },
+                          "minItems": 0
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "validation_repaired": {
+                      "type": "boolean"
+                    },
+                    "validation_repairs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "code",
+                          "field",
+                          "added_memory_id",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "code": {
+                            "const": "include_selected_source"
+                          },
+                          "field": {
+                            "const": "evidence_memory_ids"
+                          },
+                          "added_memory_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "before": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "minItems": 1
+                          },
+                          "after": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "minItems": 1
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "minItems": 0
                     },
                     "model_call_id": {
                       "type": [
@@ -8205,10 +9587,83 @@
                       "maxLength": 80
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "if": {
+                        "anyOf": [
+                          {
+                            "properties": {
+                              "decision_source": {
+                                "const": "validation_skip"
+                              }
+                            },
+                            "required": [
+                              "decision_source"
+                            ]
+                          },
+                          {
+                            "properties": {
+                              "skipped": {
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "skipped"
+                            ]
+                          }
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "decision_source",
+                          "skipped",
+                          "validation_error"
+                        ],
+                        "properties": {
+                          "decision_source": {
+                            "const": "validation_skip"
+                          },
+                          "skipped": {
+                            "const": true
+                          },
+                          "action": {
+                            "const": "read"
+                          },
+                          "executed": {
+                            "const": false
+                          },
+                          "scheduled_step": {
+                            "type": "null"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "validation_repaired": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "validation_repaired"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "validation_repairs"
+                        ],
+                        "properties": {
+                          "validation_repairs": {
+                            "minItems": 1
+                          }
+                        }
+                      }
+                    }
+                  ]
                 },
-                "minItems": 0,
-                "maxItems": 50000
+                "minItems": 0
               }
             },
             "additionalProperties": false
@@ -8281,13 +9736,11 @@
                     },
                     "step": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "minimum": 0
                     },
                     "elapsed_minutes": {
                       "type": "number",
-                      "minimum": 0,
-                      "maximum": 144000
+                      "minimum": 0
                     },
                     "stance": {
                       "type": "number",
@@ -8309,8 +9762,7 @@
                     },
                     "depth": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "minimum": 0
                     }
                   },
                   "additionalProperties": false
@@ -8365,13 +9817,11 @@
                     },
                     "step": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "minimum": 0
                     },
                     "elapsed_minutes": {
                       "type": "number",
-                      "minimum": 0,
-                      "maximum": 144000
+                      "minimum": 0
                     },
                     "action": {
                       "enum": [
@@ -8435,13 +9885,11 @@
                     },
                     "step": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "minimum": 0
                     },
                     "elapsed_minutes": {
                       "type": "number",
-                      "minimum": 0,
-                      "maximum": 144000
+                      "minimum": 0
                     },
                     "base_contact_probability": {
                       "type": "number",
@@ -8492,7 +9940,10 @@
                 "maxLength": 200
               },
               "prompt_version": {
-                "const": "yunnan-qwen-agent-1.0"
+                "enum": [
+                  "yunnan-qwen-agent-1.0",
+                  "yunnan-qwen-agent-1.1"
+                ]
               },
               "endpoint": {
                 "const": "http://127.0.0.1:11434"
@@ -8514,11 +9965,14 @@
                     "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
                   },
                   "max_calls": {
-                    "type": "integer",
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
                     "minimum": 1,
                     "maximum": 500,
                     "default": 80,
-                    "description": "每任务实际模型请求上限，包含格式纠正重试；耗尽时明确失败。"
+                    "description": "正整数表示请求预算，含格式纠正重试；null表示不设总调用上限。当前500用户示例明确传null。"
                   },
                   "timeout_seconds": {
                     "type": "integer",
@@ -8571,8 +10025,7 @@
                     },
                     "step": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "minimum": 0
                     },
                     "request": {
                       "type": "object",
@@ -8590,6 +10043,96 @@
                     "elapsed_seconds": {
                       "type": "number",
                       "minimum": 0
+                    },
+                    "attempt": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 3
+                    },
+                    "validation_issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "code": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "message": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000
+                          },
+                          "allowed": {
+                            "type": "array"
+                          }
+                        },
+                        "additionalProperties": true
+                      },
+                      "minItems": 0
+                    },
+                    "repairs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "code",
+                          "field",
+                          "added_memory_id",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "code": {
+                            "const": "include_selected_source"
+                          },
+                          "field": {
+                            "const": "evidence_memory_ids"
+                          },
+                          "added_memory_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "before": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "minItems": 1
+                          },
+                          "after": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "minItems": 1
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "minItems": 0
+                    },
+                    "skipped": {
+                      "type": "boolean"
                     },
                     "decision": {
                       "type": [
@@ -8617,6 +10160,39 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 4000
+                            },
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "field",
+                                  "code",
+                                  "message"
+                                ],
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 4000
+                                  },
+                                  "allowed": {
+                                    "type": "array"
+                                  }
+                                },
+                                "additionalProperties": true
+                              },
+                              "minItems": 0
                             }
                           },
                           "additionalProperties": false
@@ -8629,8 +10205,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 0,
-                "maxItems": 500
+                "minItems": 0
               },
               "summary": {
                 "type": "object",
@@ -8641,10 +10216,29 @@
                   "total_duration_seconds"
                 ],
                 "properties": {
-                  "call_count": {
+                  "corrected_decisions": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 500
+                    "description": "仅补入本人已知的选定来源后通过核验的决策数；原始响应保持不变。"
+                  },
+                  "retried_calls": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "同一次决策中第2或第3次实际模型请求数，仍计入实际调用与有限预算。"
+                  },
+                  "skipped_decisions": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "连续3次输出无效后明确跳过且未发表的决策数，不计为模型选择阅读。"
+                  },
+                  "invalid_calls": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
+                  },
+                  "call_count": {
+                    "type": "integer",
+                    "minimum": 0
                   },
                   "prompt_tokens": {
                     "type": "integer",
@@ -8742,9 +10336,14 @@
             "enum": [
               "queued",
               "running",
+              "cancelling",
               "completed",
-              "failed"
+              "failed",
+              "cancelled"
             ]
+          },
+          "cancel_requested": {
+            "type": "boolean"
           },
           "progress": {
             "type": "object",
@@ -8754,10 +10353,15 @@
             ],
             "properties": {
               "completed_steps": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0
               },
               "total_steps": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
               }
             },
             "additionalProperties": false
@@ -8779,13 +10383,35 @@
               "last_call_seconds"
             ],
             "properties": {
-              "completed_calls": {
+              "corrected_decisions": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 500
+                "description": "仅补入本人已知的选定来源后通过核验的决策数；原始响应保持不变。"
+              },
+              "retried_calls": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "同一次决策中第2或第3次实际模型请求数，仍计入实际调用与有限预算。"
+              },
+              "skipped_decisions": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "连续3次输出无效后明确跳过且未发表的决策数，不计为模型选择阅读。"
+              },
+              "invalid_calls": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
+              },
+              "completed_calls": {
+                "type": "integer",
+                "minimum": 0
               },
               "max_calls": {
-                "type": "integer",
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "minimum": 1,
                 "maximum": 500
               },
@@ -8805,7 +10431,9 @@
                 "enum": [
                   "generating",
                   "completed",
-                  "failed"
+                  "failed",
+                  "correcting",
+                  "skipped"
                 ]
               },
               "last_call_seconds": {

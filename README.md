@@ -6,16 +6,16 @@
 
 这个 Demo 跑通两个交付边界：课题一提供标准数据，课题三提交发布方案并通过接口取得仿真结果。当前演示为**云南旅游正负面舆论的合成案例**：围绕同一条虚构旅游线路，设置正面、中性观望和负面评价，不指真实景区、商家或实际投诉。真实数据来源仍待确认。
 
-本版页面固定使用本机千问 Agent 引擎 `ollama_agent_demo`（`ollama-agent-demo-1.0`）。各用户保留独立记忆与上下文，共享同一份 `qwen2.5:7b` 模型权重。模型只根据本人已见信息选择行为并给出简短依据；环境负责来源核验、冷却、上限、模板发表和Deffuant数值态度更新，反思仍是规则摘要。历史三类引擎保留API和已完成结果兼容，页面只有一个入口。模型服务固定本机11434，不自动下载或调用云模型。
+本版页面固定使用本机千问 Agent 引擎 `ollama_agent_demo`（`ollama-agent-demo-1.2`）。各用户保留独立记忆与上下文，共享同一份 `qwen2.5:7b` 模型权重。模型只根据本人已见信息选择行为并给出简短依据；环境负责来源核验、冷却、上限、模板发表和Deffuant数值态度更新，反思仍是规则摘要。历史三类引擎保留API和已完成结果兼容，页面只有一个入口。模型服务固定本机11434，不自动下载或调用云模型。
 
 信息仍随首发时间衰减：默认每步30分钟、信息半衰期3小时，首发3小时后新鲜度50%，6小时后25%，按该比例降低接触概率。转发、反驳和评论均不重置话题年龄。时间尺度是未经真实平台日志校准的演示假设。[用户 Agent 模型说明](docs/用户Agent模型说明.md)介绍既有规则与路径证据；[千问接入说明](docs/千问本地Agent接入说明.md)介绍实际模型调用；[时间衰减说明](docs/时间衰减论文与实现说明.md)说明论文与当前半衰期的区别。
 
 ## 直接体验（macOS）
 
 1. 双击本文件夹里的 **一键启动.command**，启动本机服务并打开网页。
-2. 确认本机Ollama已运行并已安装 `qwen2.5:7b`；页面的模型检查只读取安装状态。点击 **加载千问 Agent 示例**，载入24名合成用户、6圈层、72条有向关系及3条内容。该输入从原240人场景明确抽取为版本化诱导子图，每圈4人，控制本地推理耗时。
-3. 选择内容、发布者及参数，点击开始仿真；默认6步、每步30分钟、每人最多2帖，调用预算80次。页面显示当前用户与调用进度，本地推理可能需要数分钟。
-4. 查看信息新鲜度、用户首次参与概览和完整帖子传播路径；选择用户查看其独立记忆、规则反思、待办及决策。展开课题三接口查看JSON或下载完整结果。
+2. 确认本机Ollama运行且已安装 `qwen2.5:7b`，点击 **加载千问 Agent 示例**。默认输入为500个不同合成账号、5065条有向关系、6个不等规模圈层及3条内容；该网络重新生成，没有复制账号或仅抽取24人。500是导入人数，不代表所有人都会参与传播。
+3. 选择内容、发布者及个人行为参数，点击开始仿真。默认持续到没有新帖和待办，不设置传播层数、总轮数或模型调用总数上限；单人发帖上限和冷却间隔仍是行为约束。页面持续显示已执行轮次、模型调用次数和当前用户。
+4. 查看信息新鲜度、完整帖子路径与个人记录。可随时点击 **停止仿真**；当前模型调用结束后不再发起后续调用，保留已生成路径和完整当轮态度更新，并显示“部分结果”。
 5. 改选其他发布用户，可在相同模型设定下再跑一遍。随机种子控制接触抽样；大模型重新推理可能不同，应同时保存实际请求和响应，不能以单次结果判断真实效果排序。
 
 页面保留单一用户 Agent 态度传播模式。当前数值轴表示“对本合成云南旅游案例的总体评价”：−1为负面、0为中性观望、+1为正面，不推断全省人群看法。赞同／反驳针对所接触的消息，**赞同负面消息仍可能是负面评价**。输入与公式见 [态度模型说明](docs/态度模型说明.md)，数据生成、假设和结构审计见 [云南旅游合成演示数据说明](docs/云南旅游合成演示数据说明.md)。
@@ -40,7 +40,7 @@ py -3 server.py --port 8765
 
 ## 课题一提供什么
 
-推荐以 `data/sample_qwen_dataset.json` 为小规模模板，原240人输入仍在 `data/sample_agent_dataset.json`，以 `docs/input.schema.json` 为机器可读结构。导入接口为 `POST /api/v1/datasets`，上传内容就是该JSON对象，不需要套额外字段。
+推荐以 `data/sample_qwen_dataset.json` 为500人模板，原240人输入仍在 `data/sample_agent_dataset.json`，以 `docs/input.schema.json` 为机器可读结构。导入接口为 `POST /api/v1/datasets`，上传内容就是该JSON对象，不需要套额外字段。
 
 | 字段 | 内容 | 当前用途 |
 | --- | --- | --- |
@@ -68,8 +68,10 @@ py -3 server.py --port 8765
 | 方法与路径 | 用途 |
 | --- | --- |
 | `GET /api/v1/capabilities` | 调用前确认模型能力、计算字段、指标口径与未实现功能 |
+| `GET /api/v1/simulations` | 按创建时间从新到旧列出已保存任务及摘要；只读，不触发推理 |
 | `POST /api/v1/simulations` | 提交方案，返回任务编号，HTTP 202 |
 | `GET /api/v1/simulations/{job_id}` | 查询状态、进度、输入参数及完成摘要 |
+| `GET /api/v1/simulations/{job_id}/dataset` | 读取该次任务的输入快照，供历史结果查看使用 |
 | `GET /api/v1/simulations/{job_id}/timeseries` | 逐步新增与累计节点激活曲线 |
 | `GET /api/v1/simulations/{job_id}/graph` | 节点及本次成功激活边 |
 | `GET /api/v1/simulations/{job_id}/cohorts` | 各圈层人数、激活人数、激活比例 |
@@ -77,11 +79,16 @@ py -3 server.py --port 8765
 | `GET /api/v1/simulations/{job_id}/agents` | 用户记忆、规则反思、待办与行为记录 |
 | `GET /api/v1/simulations/{job_id}/propagation` | 完整帖子、接触证据和传播路径 |
 | `GET /api/v1/simulations/{job_id}/llm` | 实际模型请求／响应、耗时及token统计 |
+| `POST /api/v1/simulations/{job_id}/cancel` | 请求停止Agent任务，JSON正文为{}，当前调用结束后保留部分结果 |
 | `GET /api/v1/simulations/{job_id}/bundle` | 下载包含参数和元数据的完整结果 |
 
-推荐输入和方案见 `data/sample_qwen_dataset.json`、`data/sample_qwen_simulation.json`，页面和默认客户端明确提交 `engine=ollama_agent_demo`。模型固定qwen2.5:7b；每次请求超时默认60秒、温度0.2、输出上限384 token，任务最多80次调用（含格式纠正重试）。参数范围和失败含义见[千问接入说明](docs/千问本地Agent接入说明.md)。新引擎补齐态度、时间及Agent默认参数；所选内容必须有stance、每位用户必须有opinion，缺失不补为中立。旧API省略engine仍按基础IC处理。
+默认方案为 `data/sample_qwen_dataset.json`、`data/sample_qwen_simulation.json`，明确提交 `engine=ollama_agent_demo`、`run_until_extinct=true`、`steps=null`、`llm_parameters.max_calls=null`。自然模式不接受同时提供正整数steps；固定窗口历史API仍支持1至100步。模型每次请求超时与输出长度仍受控；输出错误会纠正或明确跳过该次决策，连接／模型／超时／有限预算错误仍明确失败；null调用预算表示不设总数。完整语义见[500用户自然传播说明](docs/500用户自然传播说明.md)。
 
-任务状态为 `queued`、`running`、`completed`、`failed`。只有 `completed` 后才能读取完整结果；提前取结果返回409，不存在的任务返回404。若运行中服务被意外终止，重启后该任务标为失败，可重新提交；已经完成的结果仍可查询。
+任务状态为 `queued`、`running`、`cancelling`、`completed`、`cancelled`、`failed`。completed可读完整结果，cancelled可读带标记的部分结果；其他未完成状态读结果返回409，不存在任务返回404。若运行中服务被意外终止，重启后该任务标为失败，可重新提交；已经完成的结果仍可查询。
+
+网页的“历史运行”列表可选择已保存任务，再点击“查看结果”。默认优先选中最近一次完成的任务；手动停止的任务显示为部分结果，失败任务显示错误说明。查看历史会读取原输入快照、原参数和已存结果，不重新导入数据或提交仿真，也不要求模型在线。运行中的新任务需先完成或停止，再切换历史结果。
+
+也可直接打开 `http://127.0.0.1:8765/?job={job_id}`，将 `{job_id}` 替换为32位任务编号。结果页地址可复制保存；查看成功后页面定位到结果区域，下载仍对应所选的历史任务。历史输入使用 `/api/v1/simulations/{job_id}/dataset`，即使当前导入数据有变化，也按该次保存的快照展示。
 
 无需网页的课题三调用示例：
 
@@ -89,7 +96,7 @@ py -3 server.py --port 8765
 python3 client_example.py --base-url http://127.0.0.1:8765
 ```
 
-脚本默认导入千问24人样例、提交本机千问方案、轮询状态，读取激活曲线、用户图、圈层、态度、Agent记忆及完整帖子路径，并下载完整JSON。结果按每次 `job_id` 分目录保存到 `output/client_example/`，不会覆盖之前结果。使用其他数据时传入 `--dataset` 和 `--request`。默认端口发生变化时，替换 `--base-url`。
+客户端默认导入500人自然传播方案，`--timeout 0`（默认）一直等待；正数timeout仅停止客户端等待，不截断后台传播。Ctrl+C会提交任务停止请求。每次输出按job_id分目录保存，包含模型实际请求、响应与来源证据。
 
 机器可读接口说明为 `docs/openapi.json`，也可通过服务的 `/api/v1/openapi.json` 读取。详细字段说明见 `docs/接口说明.md`。
 
@@ -97,7 +104,7 @@ python3 client_example.py --base-url http://127.0.0.1:8765
 
 每条新帖在下一轮沿作者的有向关系尝试模拟接触。用户只根据自己的画像、已接触消息及检索记忆作出行为决策，可阅读、忽略、赞同传播、反驳或评论；冷却期间可保留待办。每条非种子帖都引用该作者实际收到的来源帖子和接触记录，环境核验后写入完整路径。用户可以多次发表；首次参与的父边另存作人数概览。
 
-第0步含初始发布节点。请求12步时，返回第0至12步的曲线；传播提前停止后，剩余步数补零新增。`peak_step` 计算发布后新增激活人数的峰值，不包含第0步；没有后续新增时为 `null`。
+第0步包含种子。自然模式的 `requested_steps` 与进度总步数为null，`steps_completed`和仿真时长取实际结束轮次；不把未知总量显示成百分比。没有新帖但仍有未来待办时继续推进。手动停止时状态为cancelled，完整结果仍可读取，metadata.partial_result=true；取消前尚未开始计算时可以只有第0步一个点。
 
 Agent把过程分为模拟接触、记忆检索与行为决策、同步态度更新。已参与用户仍可接触、改变态度并在上限内再次发表。同轮态度更新仅执行一次；规则反思是已有消息的证据摘要，不会再额外修改数值态度。图中的首次参与用户数与完整帖子数应分别统计。
 
@@ -122,7 +129,7 @@ Agent把过程分为模拟接触、记忆检索与行为决策、同步态度更
 | `opinion_model.py` | 历史态度引擎，有界信任更新与立场相关传播 |
 | `agent_model.py` / `agent_policy.py` | 用户独立记忆、规则策略、待办与有证据的帖子路径；未来策略接口 |
 | `generate_agent_demo_data.py` | 保留240人规则Agent样例 |
-| `generate_qwen_demo_data.py` | 从240人场景确定性派生24人千问小样例 |
+| `generate_qwen_demo_data.py` | 默认重新生成500人网络；population=24保留历史小样例生成路径 |
 | `ollama_policy.py` | 本机千问结构化决策、超时预算及实际调用审计 |
 | `server.py` | 输入、异步任务、持久化和输出接口 |
 | `web/` | 演示网页 |
@@ -139,6 +146,7 @@ python3 -m unittest discover -s tests -p test_opinion_model.py -v
 python3 -m unittest discover -s tests -p 'test_time*.py' -v
 python3 -m unittest discover -s tests -p 'test_agent*.py' -v
 python3 -m unittest discover -s tests -p 'test_ollama*.py' -v
+python3 -m unittest discover -s tests -p 'test_natural*.py' -v
 python3 tests/test_http_acceptance.py --base-url http://127.0.0.1:8765
 ```
 
@@ -146,6 +154,8 @@ HTTP验收前须启动服务。命令行启动可以用 `python3 launcher.py sta
 
 本模型机制参考 [NDlib 的 IndependentCascadesModel](https://github.com/GiulioRossetti/ndlib/blob/master/ndlib/models/epidemics/IndependentCascadesModel.py)。本版代码为独立实现，没有复制上游源文件；本 Demo 的运行不需要下载 NDlib 或其他参考仓库。
 
-千问连接、模型缺失、超时、预算耗尽或非法输出会明确失败，不自动退回规则。模型选择不是发表概率估计，Qwen首次参与边的 `probability`／`action_probability` 为 `null`（未估计），不能补成0或1。每个实际调用及失败记录保存在任务目录；完整结果含 `llm`。固定随机种子不保证重新推理完全一致，保存的真实请求和响应用于审计。
+千问连接、模型缺失、超时或预算耗尽仍明确失败。输出错误先提供具体字段反馈，最多3次实际尝试仍无效则明确跳过该次决策、继续其他用户；不自动退回规则。仅当唯一错误为证据漏列本人已知的选定来源时，程序追加该来源，保留原始响应及修复前后证据。模型选择不是发表概率估计，Qwen首次参与边的 `probability`／`action_probability` 为 `null`（未估计），不能补成0或1。每个实际调用及失败记录保存在任务目录；完整结果含 `llm`。固定随机种子不保证重新推理完全一致，保存的真实请求和响应用于审计。页面和结果同时显示自动纠正、重试与跳过计数；`decision_source=validation_skip`、`skipped=true` 表示未发表的环境占位，不能当作模型选择阅读。跳过会影响传播结果，应纳入实验记录。
 
-独立真实模型验收可运行 `python3 tests/run_qwen_smoke.py --base-url http://127.0.0.1:8765`，会使用本机模型并保存证据到 `output/qwen_validation/`。离线单测不推理，六组浏览器回归使用明确的测试适配／mock；真实运行与mock结果分别记录。
+独立真实模型小样例验收可运行 `python3 tests/run_qwen_smoke.py --base-url http://127.0.0.1:8765`；脚本明确使用保留的历史24人固定窗口样例，避免检查时自动启动500人长任务。500人499层长链与取消一致性使用标明的模型替身测试，不能据此声称500人真实千问全程已经验证。
+
+完整帖路径深度为 `summary.max_post_depth`；`max_depth`继续保留用户首次参与树口径。主页面显示完整帖子路径深度。同一用户多次发表时，完整路径可能深于首次参与树。历史24人输入另保存在 `sample_qwen24_dataset.json` / `sample_qwen24_simulation.json`；旧240人输入继续用于兼容和回归。

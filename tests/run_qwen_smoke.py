@@ -26,8 +26,10 @@ def main():
         with urlopen(Request(base + path, data=data, headers={'Content-Type': 'application/json'}), timeout=20) as response:
             return json.load(response)
 
-    dataset = json.loads((ROOT / 'data/sample_qwen_dataset.json').read_text())
-    request = json.loads((ROOT / 'data/sample_qwen_simulation.json').read_text())
+    # Deliberately keep live acceptance small; the product fixture is now 500
+    # users with no global horizon and must not be launched by a smoke check.
+    dataset = json.loads((ROOT / 'data/sample_qwen24_dataset.json').read_text())
+    request = json.loads((ROOT / 'data/sample_qwen24_simulation.json').read_text())
     api('/api/v1/datasets', dataset)
     submitted = api('/api/v1/simulations', request)
     print('Real Qwen task:', submitted['job_id'], flush=True)

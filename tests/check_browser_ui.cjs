@@ -36,11 +36,11 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
         if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
         if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
           const body=JSON.parse(options.body);
-          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;options={...options,body:JSON.stringify(body)}}
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;body.steps=Number(document.querySelector('#stepsInput')?.value||12);options={...options,body:JSON.stringify(body)}}
         }
         return original(url,options);
       };
-      window.addEventListener('DOMContentLoaded',()=>{document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
+      window.addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('#stepsInput')){const field=document.createElement('div');field.className='field';field.innerHTML='<label for="stepsInput">历史固定窗口测试步数</label><input id="stepsInput" type="number" min="1" max="100" value="12">';document.querySelector('#naturalStopInfo').after(field)}document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
     });
 await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
   await record('initial state disables simulation',async()=>{assert.ok(await page.locator('#runBtn').isDisabled());return {}});
@@ -76,7 +76,7 @@ await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
    await waitDone(page);const id=await page.locator('#jobId').textContent();const resultResponse=await context.request.get(BASE+'/api/v1/simulations/'+id+'/bundle');assert.equal(resultResponse.status(),200);const bundle=await resultResponse.json();
    assert.equal(Number((await page.locator('#kpiTotal').innerText()).replaceAll(',','')),bundle.summary.total_activated_users);
    assert.equal(Number(await page.locator('#kpiNew').innerText()),bundle.summary.newly_activated_users);
-   assert.equal(Number(await page.locator('#kpiDepth').innerText()),bundle.summary.max_depth);
+   assert.equal(Number(await page.locator('#kpiDepth').innerText()),bundle.summary.max_post_depth??(bundle.propagation?.posts?.length?Math.max(...bundle.propagation.posts.map(post=>post.depth)):bundle.summary.max_depth));
    assert.equal(bundle.summary.initial_publishers,2);assert.equal(bundle.metadata.result_kind,'simulation');assert.equal(bundle.summary.real_exposure_users,null);
    assert.equal(await page.locator('#cohortRows tr').count(),bundle.cohorts.items.length);
    for(let i=0;i<bundle.cohorts.items.length;i++){const cells=await page.locator('#cohortRows tr').nth(i).locator('td').allTextContents();assert.equal(Number(cells[1]),bundle.cohorts.items[i].population_users);assert.equal(Number(cells[2]),bundle.cohorts.items[i].activated_users);}
@@ -118,7 +118,7 @@ await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
   });
   // These two tests exercise worst-case graph geometry, independently of time-decayed contact.
   // Strip time only from these layout fixtures so all p=1 links are deterministically present.
-  const legacyLayout=async route=>{const request=route.request().postDataJSON();request.engine='ic_deffuant_demo';delete request.llm_parameters;delete request.agent_parameters;delete request.time_parameters;await route.continue({postData:JSON.stringify(request)});};
+  const legacyLayout=async route=>{if(route.request().method()==='GET')return route.continue();const request=route.request().postDataJSON();request.engine='ic_deffuant_demo';delete request.llm_parameters;delete request.agent_parameters;delete request.time_parameters;await route.continue({postData:JSON.stringify(request)});};
   await page.route('**/api/v1/simulations',legacyLayout);
   await record('500-user wide graph, long text and empty cohort',async()=>{
    const data=structuredClone(sample);data.dataset_id='browser-wide-'+Date.now();data.event.title='长标题'.repeat(90);data.provenance.description='x'.repeat(1900);data.contents[0].title='长内容标题'.repeat(50);

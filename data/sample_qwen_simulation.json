@@ -1,13 +1,14 @@
 {
-  "dataset_id": "synthetic-yunnan-qwen24-v1-20261031",
+  "dataset_id": "synthetic-yunnan-qwen500-v1-20261031",
   "content_id": "content-001",
   "publisher_ids": [
     "u001"
   ],
-  "steps": 6,
+  "steps": null,
   "random_seed": 20261029,
   "engine": "ollama_agent_demo",
-  "scenario_name": "云南旅游千问24用户合成演示",
+  "scenario_name": "云南旅游千问500用户自然传播演示",
+  "run_until_extinct": true,
   "opinion_parameters": {
     "confidence_threshold": 0.5,
     "convergence_rate": 0.25,
@@ -27,7 +28,7 @@
   },
   "llm_parameters": {
     "model": "qwen2.5:7b",
-    "max_calls": 80,
+    "max_calls": null,
     "timeout_seconds": 60,
     "temperature": 0.2,
     "max_output_tokens": 384

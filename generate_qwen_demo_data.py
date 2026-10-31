@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Versioned 24-agent induced subgraph for bounded local Qwen demonstrations."""
+"""Versioned 500-user natural-propagation demo and the historical 24-user fixture."""
 
 import argparse
 import json
@@ -10,7 +10,54 @@ from generate_agent_demo_data import build_agent_demo
 from generate_demo_data import DEFAULT_SEED
 
 
-def build_qwen_demo(seed=DEFAULT_SEED):
+def _build_full_demo(seed):
+    dataset, request = build_agent_demo(seed, population=500)
+    source_id = dataset['dataset_id']
+    dataset['dataset_id'] = f'synthetic-yunnan-qwen500-v1-{seed}'
+    dataset['data_version'] = f'qwen500-natural-v1-seed-{seed}'
+    dataset['provenance']['description'] = (
+        '云南旅游本地千问500用户合成演示：重新按固定规则生成500个不同账号与其有向关系，'
+        '包含6个不等规模圈层和正面、中性、负面评价；不是复制用户或抽取24人子集。'
+        '全部内容、画像、态度、关系和概率均为合成假设，不是真实平台样本，未经实证校准。'
+    )
+    metadata = dataset['metadata']
+    metadata['generator_version'] = 'qwen500-demo-data-2.0'
+    metadata['qwen_population'] = {'source_dataset_id': source_id, 'users': 500,
+                                   'network': 'newly_generated_500_user_network', 'outcome_selected': False}
+    metadata['runtime_feature_usage'] = (
+        '千问读取本人画像、态度、已见消息和记忆选择行为；环境管理接触、来源核验、冷却与数值态度。'
+        '自然传播不设轮数、深度和模型调用总数上限，直到无新帖与待办或用户主动停止。'
+    )
+    metadata['agent_inputs'].update(
+        role='合成角色作为千问行为上下文，不代表某类身份必然赞同或反对',
+        activity_level='合成活跃度作为决策上下文，不额外加权接触概率',
+        interests='兴趣标签用于记忆检索和本地千问决策参考',
+    )
+    metadata['scenario_assumptions'] = [line for line in metadata['scenario_assumptions'] if 'Agent另以角色' not in line] + [
+        '500人是本次导入用户数，不代表500人都会实际参与传播。',
+        '不设置传播层数和总轮数上限；个人发表上限和冷却仍是行为约束，手动停止保留部分结果。',
+        '千问只选择行为和简短依据，反思与发表正文仍由程序规则生成。',
+    ]
+    for user in dataset['users']:
+        user['profile']['description'] = (
+            '云南背景的虚构账号；角色、活跃度、兴趣和本人已见消息作为千问决策输入。'
+            '地区、职业描述不单独作为态度推断依据；数据未经真实人群校准。'
+        )
+    dataset = validate_dataset(dataset)
+    request.update(dataset_id=dataset['dataset_id'], engine=OLLAMA_ENGINE, steps=None,
+                   run_until_extinct=True, scenario_name='云南旅游千问500用户自然传播演示',
+                   llm_parameters={**LLM_DEFAULTS, 'max_calls': None})
+    request['agent_parameters']['max_posts_per_agent'] = 2
+    return dataset, validate_simulation(request, dataset)
+
+
+def build_qwen_demo(seed=DEFAULT_SEED, *, population=500):
+    if type(population) is not int:
+        raise ValueError('Qwen demo population must be an integer')
+    if population == 500:
+        return _build_full_demo(seed)
+    if type(population) is not int or population != 24:
+        raise ValueError('Qwen demo population must be 24 or 500')
     dataset, request = build_agent_demo(seed)
     original_id = dataset['dataset_id']
     source = request['publisher_ids'][0]
@@ -68,11 +115,13 @@ def build_qwen_demo(seed=DEFAULT_SEED):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', type=int, default=DEFAULT_SEED)
+    parser.add_argument('--population', type=int, choices=[24, 500], default=500)
     parser.add_argument('--output-dir', type=Path, default=Path(__file__).resolve().parent / 'data')
     args = parser.parse_args(argv)
-    dataset, request = build_qwen_demo(args.seed)
+    dataset, request = build_qwen_demo(args.seed, population=args.population)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for name, payload in [('sample_qwen_dataset.json', dataset), ('sample_qwen_simulation.json', request)]:
+    prefix = 'sample_qwen' if args.population == 500 else 'sample_qwen24'
+    for name, payload in [(prefix + '_dataset.json', dataset), (prefix + '_simulation.json', request)]:
         (args.output_dir / name).write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
     print(json.dumps({'dataset_id': dataset['dataset_id'], 'users': len(dataset['users']),
                       'relations': len(dataset['relations']), 'engine': request['engine']}, ensure_ascii=False))

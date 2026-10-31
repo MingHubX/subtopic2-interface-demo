@@ -22,7 +22,7 @@ jobs:
       - name: Check model and input contracts
         run: python -m unittest discover -s tests -p test_model.py -v
       - name: Check result storage
-        run: python -m unittest discover -s tests -p test_storage.py -v
+        run: python -m unittest discover -s tests -p 'test_storage*.py' -v
       - name: Check capabilities and input-output semantics
         run: python -m unittest discover -s tests -p test_io_review.py -v
       - name: Check opinion diffusion and service persistence
@@ -35,3 +35,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_agent*.py' -v
       - name: Check Qwen adapter with offline model fixtures
         run: python -m unittest discover -s tests -p 'test_ollama*.py' -v
+      - name: Check natural propagation and cooperative cancellation
+        run: python -m unittest discover -s tests -p 'test_natural*.py' -v

@@ -19,11 +19,11 @@
     .button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;max-width:100%;padding:.6rem 1rem;border-radius:.5rem;border:1px solid #cfdcdf;background:#fff;color:var(--ink);font-size:.95rem;line-height:1.45;font-weight:550;text-decoration:none;text-align:center}.button:hover:not(:disabled){background:#f1f6f5;border-color:#b8cdce}.button.primary{background:var(--teal);color:#fff;border-color:var(--teal)}.button.primary:hover:not(:disabled){background:var(--teal-dark)}.button.small{min-height:2.25rem;font-size:.875rem;padding:.4rem .7rem}.button.quiet{background:#f7faf9;border-color:#e2eae7}.actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:.6rem}.load-actions{margin:1.1rem 0}.file-label{position:relative;overflow:hidden}.file-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.file-label:has(input:disabled){opacity:.5;cursor:not-allowed}.file-label:focus-within{outline:.18rem solid #368fbd;outline-offset:.2rem}
     .empty-dataset{padding:1.8rem 1.1rem;background:#f7faf9;border:1px dashed #ccdcd7;border-radius:.6rem;text-align:center;color:var(--muted);font-size:.95rem}.empty-dataset svg{width:2.5rem;height:2.5rem;margin:0 auto .6rem;color:#7e9d92}.dataset-name{font-size:1.1rem;font-weight:650;overflow-wrap:anywhere;line-height:1.5;margin-bottom:.4rem}.dataset-source{font-size:.875rem;color:var(--muted);margin-bottom:1rem;overflow-wrap:anywhere;max-width:72ch}.dataset-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}.stat{min-width:0;border:1px solid #e5eeea;border-radius:.5rem;background:#f7faf9;padding:.6rem .3rem;text-align:center}.stat b{font-size:1.5rem;display:block;font-variant-numeric:tabular-nums}.stat span{font-size:.875rem;color:var(--muted)}.input-note{font-size:.875rem;color:var(--muted);margin-top:1rem}.warning-list{margin:.6rem 0 0;padding-left:1.15rem;font-size:.875rem;color:#8b632a}
     .detail{border-top:1px solid #e6ecea;margin-top:1.25rem;padding-top:.9rem}.detail>summary{font-size:.875rem;color:var(--muted);cursor:pointer}.detail[open]>summary{margin-bottom:.75rem}textarea{display:block;width:100%;min-height:12rem;padding:.8rem;border:1px solid #d7e1df;border-radius:.5rem;background:#f9fbfa;color:#28444f;font-size:.875rem;line-height:1.65;resize:vertical;tab-size:2}.editor-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}.editor-actions span{font-size:.875rem;color:var(--muted);flex:1 1 12rem}.dirty-note{color:#98611c!important}
-    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.field{display:flex;flex-direction:column;gap:.4rem;min-width:0}.field.wide{grid-column:1/-1}.field label{font-size:.875rem;color:#49616c;font-weight:600}.field input,.field select{width:100%;min-width:0;min-height:3rem;border:1px solid #d5e1df;border-radius:.5rem;background:#fff;padding:.6rem .75rem;color:var(--ink);font-size:1rem}.field select{text-overflow:ellipsis}.field input:disabled,.field select:disabled{background:#f4f7f6;color:#8b9c98}.content-hint{font-size:.875rem;color:var(--muted);margin:.6rem 0 1rem;overflow-wrap:anywhere}.model-note{margin:1rem 0;font-size:.875rem;color:var(--muted)}.run-row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:center;margin-top:1rem}.run-row .button{flex:0 1 11rem}.status{font-size:.875rem;color:var(--muted);min-width:0;flex:1 1 11rem}.progress-track{height:.25rem;background:#e8efed;border-radius:.5rem;margin-top:.75rem;overflow:hidden}.progress-bar{height:100%;background:var(--teal);width:0}.spinning{display:inline-block;width:.9rem;height:.9rem;border:.12rem solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.field{display:flex;flex-direction:column;gap:.4rem;min-width:0}.field.wide{grid-column:1/-1}.field label{font-size:.875rem;color:#49616c;font-weight:600}.field input,.field select{width:100%;min-width:0;min-height:3rem;border:1px solid #d5e1df;border-radius:.5rem;background:#fff;padding:.6rem .75rem;color:var(--ink);font-size:1rem}.field select{text-overflow:ellipsis}.field input:disabled,.field select:disabled{background:#f4f7f6;color:#8b9c98}.content-hint{font-size:.875rem;color:var(--muted);margin:.6rem 0 1rem;overflow-wrap:anywhere}.model-note{margin:1rem 0;font-size:.875rem;color:var(--muted)}.run-row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:center;margin-top:1rem}.run-row .button{flex:0 1 11rem}.status{font-size:.875rem;color:var(--muted);min-width:0;flex:1 1 11rem}.progress-track{height:.25rem;background:#e8efed;border-radius:.5rem;margin-top:.75rem;overflow:hidden}.progress-bar{height:100%;background:var(--teal);width:0}.progress-track.indeterminate .progress-bar{width:35%!important;animation:unbounded-progress 1.5s ease-in-out infinite}@keyframes unbounded-progress{0%{transform:translateX(-120%)}100%{transform:translateX(400%)}}.spinning{display:inline-block;width:.9rem;height:.9rem;border:.12rem solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
     .synthetic-summary{margin-top:1rem;padding:.75rem .85rem;border:1px solid #e5eeea;border-radius:.5rem;background:#f7faf9;font-size:.875rem;color:var(--muted)}.synthetic-summary summary{cursor:pointer;color:#426355;font-weight:600}.synthetic-summary p{margin-top:.5rem;overflow-wrap:anywhere}.synthetic-summary .synthetic-boundary{font-size:.8125rem;color:#7b7765}
     .opinion-settings{margin-top:1rem;padding:1rem;background:#f5f9f7;border:1px solid #dce9e3;border-radius:.65rem;min-width:0}.opinion-settings .form-grid{gap:.85rem}.opinion-settings>p{font-size:.875rem;color:var(--muted);margin-bottom:.8rem}.opinion-readiness{margin-top:.8rem!important;margin-bottom:0!important;color:#925b21!important}.opinion-results{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid #e0e9e5}.opinion-results>p{font-size:.875rem;color:var(--muted);margin-top:.35rem}.opinion-table{max-height:28rem;overflow:auto}.opinion-table table{min-width:46rem}.opinion-table th{position:sticky;top:0}.opinion-chart{max-height:24rem;min-height:18rem}.opinion-positive{color:#087f83}.opinion-negative{color:#a8434b}
     .simulation-card{container:plan / inline-size}.publisher-picker{display:block;margin:0;padding:0;border:0}.publisher-picker legend{font-size:.875rem;color:#49616c;font-weight:600;margin-bottom:.5rem;padding:0}.publisher-tools{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.6rem 0}.publisher-count{font-size:.875rem;color:var(--teal-dark);flex:1;min-width:0}.publisher-list{border:1px solid #d5e1df;border-radius:.5rem;max-height:14rem;overflow:auto;background:#fff;overscroll-behavior:contain}.publisher-choice{display:flex!important;align-items:flex-start;gap:.6rem;margin:0;padding:.65rem .75rem;border-bottom:1px solid #edf1ef;cursor:pointer;min-height:3.25rem;font-size:.95rem!important;font-weight:400!important}.publisher-choice:last-child{border-bottom:0}.publisher-choice:hover{background:#f2f8f5}.publisher-choice:has(input:checked){background:#edf7f3}.publisher-choice input{width:1.2rem!important;min-height:1.2rem!important;height:1.2rem;flex:0 0 1.2rem;margin:.2rem 0 0;accent-color:var(--teal);padding:0!important}.publisher-choice>span{min-width:0;overflow-wrap:anywhere}.publisher-choice small{font-size:.875rem;display:block;color:var(--muted);overflow-wrap:anywhere}.publisher-empty{padding:.9rem;font-size:.875rem;color:var(--muted)}.publisher-hint{font-size:.875rem;color:var(--muted);margin:.5rem 0 .15rem}
-    .result-card{grid-column:1/-1;container:result / inline-size}.result-empty{display:flex;align-items:center;justify-content:center;gap:1.2rem;background:#f8faf9;border-radius:.6rem;padding:2.5rem 1.25rem;color:var(--muted)}.result-empty svg{color:#8bad9e;width:3rem;height:3rem;flex:none}.result-empty strong{color:#4e6c60;font-size:1rem;display:block;margin-bottom:.25rem}.result-empty p{font-size:.875rem}.result-meta{font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:1.25rem 0 1.5rem}.kpi{min-width:0;background:#f5f9f7;border:1px solid #e0ece5;border-radius:.7rem;padding:1rem}.kpi .label{font-size:.875rem;color:var(--muted)}.kpi .value{font-size:2rem;line-height:1.5;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.kpi .caption{font-size:.875rem;color:#71877d}
+    .result-card{grid-column:1/-1;container:result / inline-size}.history-controls{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.6rem;margin-bottom:.5rem}.history-controls .field{flex:1 1 22rem;min-width:0;margin:0}.history-controls select{width:100%;min-width:0}.history-status{font-size:.875rem;color:var(--muted);margin-bottom:1rem}.result-empty{display:flex;align-items:center;justify-content:center;gap:1.2rem;background:#f8faf9;border-radius:.6rem;padding:2.5rem 1.25rem;color:var(--muted)}.result-empty svg{color:#8bad9e;width:3rem;height:3rem;flex:none}.result-empty strong{color:#4e6c60;font-size:1rem;display:block;margin-bottom:.25rem}.result-empty p{font-size:.875rem}.result-meta{font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:1.25rem 0 1.5rem}.kpi{min-width:0;background:#f5f9f7;border:1px solid #e0ece5;border-radius:.7rem;padding:1rem}.kpi .label{font-size:.875rem;color:var(--muted)}.kpi .value{font-size:2rem;line-height:1.5;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.kpi .caption{font-size:.875rem;color:#71877d}
     .visuals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}.visual-panel{border:1px solid #e1e9e6;border-radius:.75rem;overflow:hidden;min-width:0}.visual-head{padding:1rem 1rem 0}.visual-head p{font-size:.875rem;color:var(--muted);margin-top:.25rem}.plot{width:100%;max-width:100%;min-width:0;padding:.5rem;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}.plot svg{display:block;width:auto;min-width:0;max-width:none;height:auto}.chart-plot{min-height:20rem}.graph-plot{max-height:26rem;min-height:20rem}.plot-help{font-size:.875rem;color:var(--muted);padding:0 1rem .75rem}.node-detail{font-size:.875rem;color:#426355;background:#f5f9f7;border-top:1px solid #e1e9e6;padding:.65rem 1rem;overflow-wrap:anywhere;min-height:2.6rem}.legend{display:flex;flex-wrap:wrap;gap:.75rem;font-size:.875rem;color:var(--muted);padding:0 1rem .9rem;max-height:10rem;overflow:auto;overflow-wrap:anywhere}.legend span{display:inline-flex;align-items:flex-start;gap:.35rem;min-width:0;max-width:100%}.dot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:var(--blue);flex:none;margin-top:.4rem}.dot.bar{background:#9edbd0;border-radius:.1rem}.dot.seed{background:#fff;border:.12rem solid #24424d;width:.65rem;height:.65rem}.legend .graph-help{flex-basis:100%;display:block}.graph-node{cursor:pointer}.graph-node:focus{outline:none}.graph-node:focus circle,.graph-node:hover circle{stroke:#17313b;stroke-width:3}
     .table-section{margin-top:1.5rem}.table-section>p{font-size:.875rem;color:var(--muted);margin-top:.3rem}.table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior:contain;margin-top:.8rem;border:1px solid #e0e9e5;border-radius:.6rem}table{border-collapse:collapse;width:100%;min-width:40rem;table-layout:fixed;font-size:.95rem;white-space:nowrap}th{background:#f1f6f3;color:#577265;font-size:.875rem;font-weight:600}td,th{padding:.8rem;text-align:left;border-bottom:1px solid #e5ede9}th:first-child,td:first-child{white-space:normal;overflow-wrap:anywhere;width:24%}td.numeric,th.numeric{text-align:right;font-variant-numeric:tabular-nums}tbody tr:last-child td{border-bottom:0}.rate{display:inline-block;min-width:3.4rem;text-align:right}.ratebar{display:inline-block;vertical-align:middle;margin-right:.6rem;width:4rem;height:.35rem;background:#e4ede8;border-radius:.4rem;overflow:hidden}.ratebar i{height:100%;background:var(--teal);display:block}.result-boundary{font-size:.875rem;color:var(--muted);margin-top:1rem}
     .api-section{grid-column:1/-1;padding:1.2rem 1.5rem}.api-section>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:1rem;font-weight:650;list-style:none;gap:.75rem}.api-section>summary::-webkit-details-marker{display:none}.api-section>summary>div{min-width:0}.api-section>summary::after{content:"＋";color:#749487;font-size:1.4rem;flex:none}.api-section[open]>summary::after{content:"－"}.api-section>summary span{font-size:.875rem;color:var(--muted);font-weight:400;display:block}.api-intro{font-size:.875rem;color:var(--muted);margin:1rem 0}.jobline{display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap;font-size:.875rem}.jobline code{font-size:.875rem;color:#386250;background:#f2f7f3;padding:.4rem .6rem;border-radius:.4rem;max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-all}.api-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:1.25rem}.api-list{display:flex;flex-direction:column;gap:.6rem;min-width:0}.endpoint{display:flex;align-items:flex-start;gap:.6rem;border:1px solid #dce7e1;border-radius:.5rem;padding:.7rem .8rem;background:#fff;text-align:left;min-width:0;width:100%}.endpoint:hover:not(:disabled){background:#f4f8f5}.endpoint.selected{background:#edf6f1;border-color:#a6cbbb}.method{font:600 .8rem/1.4 ui-monospace,monospace;border-radius:.25rem;padding:.25rem .35rem;color:#236d52;background:#e4f2e8;flex:none;margin-top:.15rem}.method.post{color:#735b24;background:#fff1d5}.endpoint>span:last-child{flex:1;min-width:0}.endpoint .route{font:.875rem/1.6 ui-monospace,monospace;color:#3b5d4d;overflow-wrap:anywhere;word-break:break-word;display:block}.endpoint small{font-size:.875rem;color:var(--muted);display:block;margin-top:.15rem}.json-panel{min-width:0;border:1px solid #dbe5df;border-radius:.6rem;background:#f8faf9;overflow:hidden}.json-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;border-bottom:1px solid #e1e9e3;padding:.6rem .8rem}.json-toolbar span{font-size:.875rem;color:var(--muted);overflow-wrap:anywhere;min-width:0;flex:1 1 12rem}.json-panel pre{margin:0;padding:.9rem;overflow:auto;max-width:100%;max-height:24rem;min-height:16rem;font-size:.875rem;line-height:1.7;white-space:pre;color:#345847}.api-links{display:flex;gap:1rem;margin-top:1rem;font-size:.875rem;flex-wrap:wrap}.api-links>a{max-width:100%;overflow-wrap:anywhere}
@@ -67,7 +67,7 @@
       <details class="detail" id="inputDetails"><summary>查看或编辑输入数据</summary><textarea id="datasetEditor" spellcheck="false" aria-label="课题一数据 JSON" placeholder="可以粘贴符合约定的 JSON 数据，然后点击应用输入。"></textarea><div class="editor-actions"><span id="editorStatus">修改后需重新应用，才会参与下一次仿真。</span><button id="applyInput" class="button small">应用输入</button></div></details>
     </section>
     <section class="card simulation-card" aria-labelledby="simulationTitle">
-      <div class="card-head"><div><div class="eyebrow">02 / 仿真计算</div><h2 id="simulationTitle">设置一个发布方案</h2></div><span class="pill" id="engineBadge">本地用户 Agent</span></div>
+      <div class="card-head"><div><div class="eyebrow">02 / 仿真计算</div><h2 id="simulationTitle">设置一个发布方案</h2></div><span class="pill" id="engineBadge">本地千问 Agent</span></div>
       <form id="simulationForm">
         <div class="form-grid">
           <div class="field wide"><label for="contentSelect">待发布内容</label><select id="contentSelect" disabled><option>请先导入数据</option></select></div>
@@ -75,7 +75,7 @@
         <p class="content-hint" id="contentHint">内容与模态信息将随任务保存。</p>
         <div class="form-grid plan-fields">
           <fieldset class="field wide publisher-picker"><legend>初始发布用户（可多选）</legend><label class="sr-only" for="publisherSearch">搜索发布用户、编号、圈层或角色</label><input id="publisherSearch" type="search" placeholder="搜索用户、编号、圈层或角色" aria-controls="publisherList" disabled><div class="publisher-tools"><span id="publisherCount" class="publisher-count" role="status" aria-live="polite">尚未导入用户</span><button id="clearPublishers" class="button small quiet" type="button" disabled>清空选择</button></div><div id="publisherList" class="publisher-list" tabindex="0" role="group" aria-label="初始发布用户列表"><p class="publisher-empty">导入数据后选择一个或多个用户。</p></div><p class="publisher-hint">默认选择首个用户。搜索只筛选列表，不会取消已选用户。</p></fieldset>
-          <div class="field"><label for="stepsInput">模拟步数</label><input id="stepsInput" type="number" min="1" max="100" value="6" step="1" required disabled></div>
+          <div class="field" id="naturalStopInfo"><label>结束条件</label><p class="sub">没有新帖、也没有待办时自然结束，不设传播步数或深度上限。</p></div>
           <div class="field"><label for="seedInput">随机种子</label><input id="seedInput" type="number" min="0" max="4294967295" value="20261029" step="1" required disabled></div>
           <div class="field wide"><label for="scenarioInput">方案名称</label><input id="scenarioInput" type="text" maxlength="200" value="演示方案 A" disabled></div>
         </div>
@@ -110,23 +110,25 @@
           </div></details><p class="opinion-readiness" id="agentReadiness" role="status" hidden></p>
         </section>
         <section id="llmSettings" class="opinion-settings" aria-labelledby="llmSettingsTitle">
-          <p id="llmSettingsTitle"><strong>本机千问 Qwen2.5:7b</strong> · 所有用户共用一个本地模型，各自记忆独立。默认24人合成小样例从原240人场景明确抽取，以控制推理耗时。请先在本机运行 Ollama 并安装该模型。</p>
+          <p id="llmSettingsTitle"><strong>本机千问 Qwen2.5:7b</strong> · 所有用户共用一个本地模型，各自记忆独立。默认500名合成用户参与，不按固定轮数截断传播。请先在本机运行 Ollama 并安装该模型。</p>
           <p id="llmServiceStatus" role="status" class="input-note">正在检查本机模型服务…</p><button id="checkLocalModel" class="button small quiet" type="button">检查本机模型</button>
-          <div class="field"><label for="llmMaxCallsInput">本次最多模型调用（1–500 次）</label><input id="llmMaxCallsInput" type="number" min="1" max="500" step="1" value="80" required disabled></div>
-          <p class="input-note">模型请求超时60秒；达到调用上限或模型出错时会明确停止，不会悄悄切回规则。实际推理可能需要数分钟。随机种子用于接触抽样；核对千问行为时需保留实际调用记录。</p>
+          <p id="unlimitedCallsNote" class="input-note">模型调用总次数不设上限；运行中可点击“停止仿真”，保留已经完成的记录。</p>
+          <p class="input-note">单次模型请求超时60秒；模型出错会明确停止，不会悄悄切回规则。500人共享本地模型可能运行较久。随机种子用于接触抽样；核对千问行为时需保留实际调用记录。</p>
           <p class="opinion-readiness" id="llmReadiness" role="status" hidden></p>
         </section>
         <p class="model-note" id="modelNote">角色、活跃程度、兴趣与个人记忆作为本机千问模型的决策上下文；态度在轮末按接纳门槛调整。信息越旧，接触机会越少；转发、反驳与评论不重置首发年龄，也不会使态度自动归零。用户可多次发帖，每次行为引用自己已接触的帖子。时间尺度与行为规则均为合成场景设定。</p>
-        <div class="run-row"><button class="button primary" id="runBtn" type="submit" disabled>开始仿真 <span aria-hidden="true">→</span></button><span class="status" id="runStatus" role="status" aria-live="polite">导入数据后即可运行</span></div>
-        <div class="progress-track" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
+        <div class="run-row"><button class="button primary" id="runBtn" type="submit" disabled>开始仿真 <span aria-hidden="true">→</span></button><button class="button quiet" id="cancelBtn" type="button" disabled>停止仿真</button><span class="status" id="runStatus" role="status" aria-live="polite">导入数据后即可运行</span></div>
+        <p class="input-note" id="cancelHelp">离开网页不会自动停止后台仿真；需要停止时请使用“停止仿真”。</p><div class="progress-track" id="progressTrack" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
       </form>
     </section>
     <section class="card result-card" aria-labelledby="resultTitle">
       <div class="card-head"><div><div class="eyebrow">03 / 结果输出</div><h2 id="resultTitle">给课题三的仿真结果</h2></div><button id="downloadResults" class="button small" disabled>下载完整结果</button></div>
+      <div class="history-controls"><div class="field"><label for="historyJobSelect">历史运行</label><select id="historyJobSelect" aria-describedby="historyStatus"><option value="">正在读取历史运行…</option></select></div><button id="viewHistoryBtn" class="button small" type="button" disabled>查看结果</button><button id="refreshHistoryBtn" class="button small quiet" type="button">刷新列表</button></div>
+      <p class="history-status" id="historyStatus" role="status" aria-live="polite">选择已完成的运行，可直接查看已保存结果。</p>
       <div class="result-empty" id="resultEmpty"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M7 35V9M7 35h31" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m12 29 7-9 7 3 10-12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="20" r="2.5" fill="currentColor"/><circle cx="26" cy="23" r="2.5" fill="currentColor"/></svg><div><strong>运行一次仿真，查看结果</strong><p>同一份结果可通过页面查看，也可通过接口交给课题三。</p></div></div>
       <div id="resultBody" hidden>
         <p class="result-meta" id="resultMeta"></p>
-        <div class="kpis"><div class="kpi"><div class="label">累计激活节点</div><div class="value" id="kpiTotal">—</div><div class="caption">包含初始发布用户</div></div><div class="kpi"><div class="label">新增激活节点</div><div class="value" id="kpiNew">—</div><div class="caption">不含初始发布用户</div></div><div class="kpi"><div class="label">到达圈层</div><div class="value" id="kpiCohorts">—</div><div class="caption">存在已激活节点的圈层</div></div><div class="kpi"><div class="label">最大传播深度</div><div class="value" id="kpiDepth">—</div><div class="caption">由发布用户向外的激活层数</div></div></div>
+        <div class="kpis"><div class="kpi"><div class="label">累计激活节点</div><div class="value" id="kpiTotal">—</div><div class="caption">包含初始发布用户</div></div><div class="kpi"><div class="label">新增激活节点</div><div class="value" id="kpiNew">—</div><div class="caption">不含初始发布用户</div></div><div class="kpi"><div class="label">到达圈层</div><div class="value" id="kpiCohorts">—</div><div class="caption">存在已激活节点的圈层</div></div><div class="kpi"><div class="label">完整传播深度</div><div class="value" id="kpiDepth">—</div><div class="caption">按完整帖子路径计算，含再次发表</div></div></div>
         <section id="timeResults" class="visual-panel" style="margin-bottom:1.25rem" aria-labelledby="timeResultsTitle" hidden><div class="visual-head"><h3 id="timeResultsTitle">信息新鲜度随时间下降</h3><p id="timeSummary"></p></div><div id="freshnessPlot" class="plot" tabindex="0" role="region" aria-label="信息新鲜度曲线，纵轴零到百分之百，可横向滚动"></div><p class="plot-help" id="timeResultNote">新鲜度乘以基础接触概率；它不是态度分值。横轴为场景中的仿真经过时间，与程序计算耗时不同。</p></section>
         <div class="visuals"><section class="visual-panel"><div class="visual-head"><div><h3>时间演化曲线</h3><p id="chartAxisDescription">横轴为仿真经过时间，纵轴为节点数</p></div></div><div id="chartPlot" class="plot chart-plot" tabindex="0" role="region" aria-label="时间曲线，可横向滚动"></div><p class="plot-help">窄屏可在图内左右滚动；数据点提示保留仿真轮次。</p><div class="legend"><span><i class="dot"></i>累计激活</span><span><i class="dot bar"></i>本轮新增激活</span></div></section><section class="visual-panel"><div class="visual-head"><div><h3>用户首次参与概览</h3><p>每人仅显示首次参与；完整多次互动见下方帖子路径</p></div></div><div id="graphPlot" class="plot graph-plot" tabindex="0" role="region" aria-label="模拟传播图，可横向或纵向滚动"></div><p id="graphDetail" class="node-detail" role="status">点击节点或用 Tab 聚焦，查看完整用户信息。</p><div class="legend" id="graphLegend"></div></section></div>
         <section class="table-section"><h3>圈层激活统计</h3><p>按导入数据中的用户去重。比例的分母是该圈层在本次数据集中的用户数。</p><div class="table-scroll" tabindex="0" role="region" aria-label="圈层激活统计，可横向滚动"><table><caption class="sr-only">各圈层用户数、激活人数、激活比例和首次激活步数</caption><thead><tr><th scope="col">圈层</th><th scope="col" class="numeric">用户数</th><th scope="col" class="numeric">已激活</th><th scope="col" class="numeric">激活比例</th><th scope="col" class="numeric">首次激活步数</th></tr></thead><tbody id="cohortRows"></tbody></table></div></section>
@@ -140,6 +142,8 @@
         <section id="llmResults" class="opinion-results" aria-labelledby="llmResultsTitle" hidden>
           <h3 id="llmResultsTitle">本地模型运行记录</h3><p id="llmResultNote"></p>
           <div class="kpis"><div class="kpi"><div class="label">决策模型</div><div class="value" id="llmModelName">—</div><div class="caption">本机 Ollama</div></div><div class="kpi"><div class="label">实际调用次数</div><div class="value" id="llmCallCount">—</div><div class="caption">包括已记录的格式重试</div></div><div class="kpi"><div class="label">模型调用耗时</div><div class="value" id="llmRunSeconds">—</div><div class="caption">实际秒数，与仿真分钟不同</div></div><div class="kpi"><div class="label">输出 token</div><div class="value" id="llmOutputTokens">—</div><div class="caption">来自模型真实返回</div></div></div>
+          <div class="kpis" id="llmCorrectionStats" hidden><div class="kpi"><div class="label">自动纠正</div><div class="value" id="llmCorrectedCount">—</div><div class="caption">补齐已知来源的证据关联</div></div><div class="kpi"><div class="label">纠错重试</div><div class="value" id="llmRetryCount">—</div><div class="caption">重新请求模型的次数</div></div><div class="kpi"><div class="label">决策跳过</div><div class="value" id="llmSkippedCount">—</div><div class="caption">多次无效后本次不发表</div></div><div class="kpi"><div class="label">未采纳输出</div><div class="value" id="llmInvalidCount">—</div><div class="caption">校验未通过的模型返回</div></div></div>
+          <p class="input-note" id="llmCorrectionNote" hidden></p>
           <p class="input-note" id="llmAuditNote"></p><p class="input-note" id="llmProbabilityNote">模型选择不是传播概率估计。首次参与边的行为概率未估计时显示为“—”，不会补成0或100%。完整请求与响应保留在模型接口及下载结果中。</p>
         </section>
         <section id="agentResults" class="opinion-results" aria-labelledby="agentResultsTitle" hidden>
@@ -160,7 +164,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const palette = ['#315ecc','#0a9a8e','#bf8840','#9a6bc4','#bf6a7b','#588e40'];
-  const state = {dataset:null,receipt:null,job:null,outputs:null,importing:false,running:false,pollToken:0,json:null,publishers:new Set(),dirty:false,importToken:0,apiSeq:0,apiReading:false,checkingModel:false};
+  const state = {dataset:null,receipt:null,job:null,outputs:null,importing:false,running:false,pollToken:0,json:null,publishers:new Set(),dirty:false,importToken:0,apiSeq:0,apiReading:false,checkingModel:false,cancelRequested:false,cancelling:false,historyLoading:false,historyRefreshing:false,historyItems:[]};
   let toastTimer;
   const number = n => Number.isFinite(Number(n)) ? Number(n) : 0;
   const format = n => number(n).toLocaleString('zh-CN');
@@ -182,7 +186,7 @@
   function activityLabel(user){const value=user.profile?.activity_level;if(state.dataset?.provenance?.kind!=='synthetic'||typeof value!=='number'||!Number.isFinite(value)||value<0||value>1)return '';return '合成活跃：'+(value>=.66?'高':value>=.33?'中':'低');}
   const AGENT_ENGINE='ollama_agent_demo';
   const AGENT_ENGINES=new Set(['local_agent_demo',AGENT_ENGINE]);
-  const llmDefaults={model:'qwen2.5:7b',max_calls:80,timeout_seconds:60,temperature:0.2,max_output_tokens:384};
+  const llmDefaults={model:'qwen2.5:7b',max_calls:null,timeout_seconds:60,temperature:0.2,max_output_tokens:384};
   const opinionFields=[['confidence_threshold','confidenceInput',0,2,'观点接纳门槛'],['convergence_rate','convergenceInput',0,1,'态度调整比例'],['endorse_probability','endorseInput',0,1,'赞同式传播倾向'],['criticize_probability','criticizeInput',0,1,'反驳式传播倾向']];
   const timeFields=['stepMinutesInput','halfLifeHoursInput'];
   const agentFields=[['memory_limit','memoryLimitInput',5,100,'每人记忆上限'],['retrieval_count','retrievalCountInput',1,10,'每次检索记忆数'],['max_posts_per_agent','maxPostsInput',1,5,'每人最多发帖'],['cooldown_steps','cooldownInput',1,10,'发帖间隔'],['reflection_interval','reflectionIntervalInput',1,20,'反思间隔']];
@@ -195,7 +199,8 @@
     return {step_minutes:step,half_life_minutes:hours*60};
   }
   function agentParameters(){const values={};agentFields.forEach(([key,id,min,max,label])=>{const raw=$(id).value.trim(),value=Number(raw);if(!raw||!Number.isInteger(value)||value<min||value>max)throw new Error(label+'应为 '+min+' 到 '+max+' 的整数。');values[key]=value});if(values.retrieval_count>values.memory_limit)throw new Error('每次检索记忆数不能超过每人记忆上限。');return values;}
-  function llmParameters(){const raw=$('llmMaxCallsInput').value.trim(),count=Number(raw);if(!raw||!Number.isInteger(count)||count<1||count>500)throw new Error('模型调用上限应为 1 到 500 的整数。');return {...llmDefaults,max_calls:count};}
+  function llmParameters(){return {...llmDefaults,max_calls:null};}
+  function correctionProgress(summary){return [['corrected_decisions','已纠正',' 次'],['retried_calls','纠错重试',' 次'],['skipped_decisions','已跳过',' 次决策']].filter(([key])=>number(summary?.[key])>0).map(([key,label,unit])=>label+' '+format(summary[key])+unit).join(' · ');}
   function llmProblem(){if(!state.dataset)return '';try{llmParameters()}catch(error){return error.message}return '';}
   function agentProblem(){if(!state.dataset)return '';try{agentParameters()}catch(error){return error.message}return '';}
   function timeProblem(){if(!state.dataset)return '';try{timeParameters()}catch(error){return error.message}return '';}
@@ -207,7 +212,7 @@
     if(!content||typeof content.stance!=='number'||!Number.isFinite(content.stance)||content.stance< -1||content.stance>1)return '当前内容缺少有效立场（stance）。请在输入数据中填写 −1 到 +1 的内容立场。';
     try{opinionParameters()}catch(error){return error.message}return '';
   }
-  function invalidatePlan(){if(state.running||state.importing)return;clearResults();if(state.dataset){$('runStatus').textContent='方案已修改，请重新运行仿真';flow(2)}updateControls();}
+  function invalidatePlan(){if(state.running||state.importing||state.historyLoading)return;clearResults();if(state.dataset){$('runStatus').textContent='方案已修改，请重新运行仿真';flow(2)}updateControls();}
   function updateModelInfo(problem){updateOpinionAxis();$('opinionReadiness').textContent=problem;$('opinionReadiness').hidden=!problem;}
 
   function errorMessage(error){return error && error.message ? error.message : String(error || '操作未完成，请重试。');}
@@ -216,13 +221,13 @@
   function notify(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true},2200);}
   function flow(stage){[1,2,3].forEach(i=>{const el=$('flow'+i);el.classList.toggle('done',i<stage);el.classList.toggle('active',i===stage);if(i===stage)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});}
   function updateControls(){
-    const busy=state.importing||state.running,ready=!!state.dataset,opinionIssue=opinionProblem(),timeIssue=timeProblem(),agentIssue=agentProblem(),llmIssue=llmProblem(),problem=opinionIssue||timeIssue||agentIssue||llmIssue;
+    const busy=state.importing||state.running||state.historyLoading,ready=!!state.dataset,opinionIssue=opinionProblem(),timeIssue=timeProblem(),agentIssue=agentProblem(),llmIssue=llmProblem(),problem=opinionIssue||timeIssue||agentIssue||llmIssue;
     ['opinionExampleBtn','fileInput','applyInput','datasetEditor'].forEach(id=>{$(id).disabled=busy});
-    ['contentSelect','publisherSearch','stepsInput','seedInput','scenarioInput','clearPublishers'].forEach(id=>{$(id).disabled=busy||!ready});
+    ['contentSelect','publisherSearch','seedInput','scenarioInput','clearPublishers'].forEach(id=>{$(id).disabled=busy||!ready});
     opinionFields.forEach(([,id])=>{$(id).disabled=busy||!ready});
     timeFields.forEach(id=>{$(id).disabled=busy||!ready});
     agentFields.forEach(([,id])=>{$(id).disabled=busy||!ready});
-    $('checkLocalModel').disabled=busy||state.checkingModel;$('agentSelect').disabled=busy||!state.outputs?.agents;$('llmMaxCallsInput').disabled=busy||!ready;
+    $('checkLocalModel').disabled=busy||state.checkingModel;$('agentSelect').disabled=busy||!state.outputs?.agents;
     $('llmReadiness').textContent=llmIssue;$('llmReadiness').hidden=!llmIssue;
     $('agentReadiness').textContent=agentIssue;$('agentReadiness').hidden=!agentIssue;
     updateModelInfo(opinionIssue);$('timeReadiness').textContent=timeIssue;$('timeReadiness').hidden=!timeIssue;
@@ -230,16 +235,63 @@
     $('runBtn').disabled=busy||!ready||state.dirty||!state.publishers.size||!!problem;
     $('downloadInput').disabled=busy||!ready;$('downloadResults').disabled=busy||!state.outputs;$('copyJob').disabled=!state.job;
     document.querySelectorAll('[data-api]').forEach(b=>{b.disabled=busy||state.apiReading||(b.dataset.api==='submit'?(!ready||state.dirty||!state.publishers.size||!!problem):(!state.job||(['opinions','agents','propagation','llm'].includes(b.dataset.api)&&!state.outputs?.[b.dataset.api])))});
+    $('cancelBtn').disabled=!state.running||!state.job||state.cancelRequested||state.cancelling;
+    $('cancelBtn').textContent=state.running&&state.cancelRequested?'正在停止…':state.running&&state.cancelling?'正在发送停止请求…':'停止仿真';
+    $('historyJobSelect').disabled=busy||state.historyRefreshing||!state.historyItems.length;
+    $('viewHistoryBtn').disabled=busy||state.historyRefreshing||!$('historyJobSelect').value;
+    $('refreshHistoryBtn').disabled=busy||state.historyRefreshing;
     $('runBtn').innerHTML=state.running?'<span class="spinning" aria-hidden="true"></span> 正在仿真':'开始仿真 <span aria-hidden="true">→</span>';
     $('simulationForm').setAttribute('aria-busy',String(busy));
     $('editorStatus').textContent=state.dirty?'输入已修改，请先点击“应用输入”。':'修改后需重新应用，才会参与下一次仿真。';
     $('editorStatus').classList.toggle('dirty-note',state.dirty);
   }
-  async function api(path,options={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const response=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})},signal:controller.signal});let payload;try{payload=await response.json()}catch(e){throw new Error('服务未返回有效 JSON，请确认演示服务已正常启动。')}if(!response.ok){const detail=payload.error||{};throw new Error((detail.field?detail.field+'：':'')+(detail.message||'请求失败（'+response.status+'）'))}return payload}catch(e){if(e.name==='AbortError')throw new Error('请求超时，请检查服务状态后重试。');if(e instanceof TypeError)throw new Error('无法连接演示服务，请确认已经启动服务，并通过本地网页地址访问。');throw e}finally{clearTimeout(timeout)}}
-  function clearResults(){state.pollToken++;state.apiSeq++;state.apiReading=false;state.job=null;state.outputs=null;state.json=null;$('resultEmpty').hidden=false;$('resultBody').hidden=true;$('opinionResults').hidden=true;$('timeResults').hidden=true;clearLlmResults();clearAgentResults();$('freshnessPlot').replaceChildren();$('opinionRows').replaceChildren();$('opinionPlot').replaceChildren();$('jobId').textContent='尚未提交';$('jsonTitle').textContent='接口响应';$('jsonOutput').textContent='运行仿真后，在接口列表中选择一项。';$('copyJson').disabled=true;$('progressBar').style.width='0%';document.querySelectorAll('.endpoint').forEach(b=>b.classList.remove('selected'));}
+  async function api(path,options={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const response=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})},signal:controller.signal});let payload;try{payload=await response.json()}catch(e){throw new Error('服务未返回有效 JSON，请确认演示服务已正常启动。')}if(!response.ok){const detail=payload.error||{};const error=new Error((detail.field?detail.field+'：':'')+(detail.message||'请求失败（'+response.status+'）'));error.httpStatus=response.status;error.code=detail.code;throw error}return payload}catch(e){if(e.name==='AbortError')throw new Error('请求超时，请检查服务状态后重试。');if(e instanceof TypeError)throw new Error('无法连接演示服务，请确认已经启动服务，并通过本地网页地址访问。');throw e}finally{clearTimeout(timeout)}}
+  function historyUrl(jobId){const url=new URL(location.href);if(jobId)url.searchParams.set('job',jobId);else url.searchParams.delete('job');history.replaceState(null,'',url.pathname+url.search+url.hash);}
+  function clearResults(){historyUrl(null);$('engineBadge').textContent='本地千问 Agent';state.cancelRequested=false;state.cancelling=false;$('progressTrack').classList.remove('indeterminate');$('progressTrack').hidden=false;state.pollToken++;state.apiSeq++;state.apiReading=false;state.job=null;state.outputs=null;state.json=null;$('resultEmpty').hidden=false;$('resultBody').hidden=true;$('opinionResults').hidden=true;$('timeResults').hidden=true;clearLlmResults();clearAgentResults();$('freshnessPlot').replaceChildren();$('opinionRows').replaceChildren();$('opinionPlot').replaceChildren();$('jobId').textContent='尚未提交';$('jsonTitle').textContent='接口响应';$('jsonOutput').textContent='运行仿真后，在接口列表中选择一项。';$('copyJson').disabled=true;$('progressBar').style.width='0%';document.querySelectorAll('.endpoint').forEach(b=>b.classList.remove('selected'));}
   function clearDataset(){state.dataset=null;state.receipt=null;state.publishers.clear();state.dirty=false;clearResults();$('datasetEmpty').hidden=false;$('datasetInfo').hidden=true;$('syntheticSummary').hidden=true;$('sourceBadge').textContent='等待导入数据';$('sourceBadge').className='pill wait';$('contentSelect').replaceChildren(new Option('请先导入数据',''));$('publisherSearch').value='';$('publisherList').replaceChildren();const hint=document.createElement('p');hint.className='publisher-empty';hint.textContent='导入数据后选择一个或多个用户。';$('publisherList').append(hint);$('publisherCount').textContent='尚未导入用户';$('contentHint').textContent='内容与模态信息将随任务保存。';$('runStatus').textContent='导入数据后即可运行';flow(1);updateControls();}
+  const historyStatusNames={completed:'已完成',cancelled:'已停止 · 部分结果',failed:'运行失败',running:'运行中',queued:'排队中',cancelling:'正在停止'};
+  function historyTime(value){if(!value)return '时间未知';const date=new Date(value);return Number.isNaN(date.getTime())?'时间未知':date.toLocaleString('zh-CN',{hour12:false});}
+  async function refreshHistory(){
+    if(state.historyRefreshing||state.running||state.importing||state.historyLoading)return;
+    state.historyRefreshing=true;const previous=$('historyJobSelect').value;updateControls();
+    try{
+      const response=await api('/api/v1/simulations');state.historyItems=Array.isArray(response.items)?response.items.filter(item=>/^[0-9a-f]{32}$/.test(item.job_id)):[];
+      const choices=state.historyItems.map(item=>new Option(historyTime(item.started_at||item.created_at)+' · '+(item.scenario_name||'演示方案')+' · '+(historyStatusNames[item.status]||item.status)+(typeof item.summary?.total_activated_users==='number'?' · '+format(item.summary.total_activated_users)+'人参与':''),item.job_id));
+      $('historyJobSelect').replaceChildren(...(choices.length?choices:[new Option('尚无历史运行','')]));
+      const requested=new URL(location.href).searchParams.get('job'),preferred=[state.job?.job_id,requested,previous].find(id=>state.historyItems.some(item=>item.job_id===id))||state.historyItems.find(item=>item.status==='completed')?.job_id||state.historyItems.find(item=>item.status==='cancelled')?.job_id||state.historyItems[0]?.job_id;
+      if(preferred)$('historyJobSelect').value=preferred;
+      $('historyStatus').textContent=choices.length?'选择历史运行并点击“查看结果”；已停止的任务显示部分结果。':'尚无历史运行，完成一次仿真后会保存在这里。';
+    }catch(error){$('historyStatus').textContent='历史列表暂时无法读取：'+errorMessage(error)}finally{state.historyRefreshing=false;updateControls()}
+  }
+  async function openHistory(jobId){
+    if(state.running||state.importing||state.historyLoading)return;
+    if(!/^[0-9a-f]{32}$/.test(jobId||'')){showError(new Error('历史任务编号格式不正确，请从历史列表选择运行。'));$('historyStatus').textContent='历史任务编号格式不正确。';return;}
+    state.historyLoading=true;clearError();$('historyStatus').textContent='正在读取已保存的结果…';updateControls();
+    try{
+      const base='/api/v1/simulations/'+jobId,job=await api(base);
+      if(job.status==='failed')throw new Error('这次历史运行失败：'+(typeof job.error==='string'?job.error:(job.error?.message||'没有生成完整结果。')));
+      if(!['completed','cancelled'].includes(job.status))throw new Error('这次任务'+(historyStatusNames[job.status]||'尚未结束')+'，请等待结束后再查看已保存结果。');
+      const [dataset,bundle]=await Promise.all([api(base+'/dataset'),api(base+'/bundle')]);
+      if(bundle.job_id!==jobId||!bundle.timeseries||!bundle.graph||!bundle.cohorts||!Array.isArray(dataset.users))throw new Error('历史结果或输入快照不完整，请检查该任务保存记录。');
+      const request=bundle.request||job.request||{},loaded={...job,request,summary:bundle.summary||job.summary,metadata:bundle.metadata||job.metadata};
+      clearResults();state.dataset=dataset;state.receipt={data_kind:dataset.provenance?.kind,stats:Object.fromEntries(['users','relations','contents','cohorts'].map(key=>[key,dataset[key]?.length||0])),warnings:[]};state.dirty=false;state.publishers=new Set(request.publisher_ids||[]);
+      $('datasetEditor').value=JSON.stringify(dataset,null,2);$('publisherSearch').value='';renderDataset();
+      if(request.content_id)$('contentSelect').value=request.content_id;
+      if(request.random_seed!==undefined)$('seedInput').value=String(request.random_seed);
+      $('scenarioInput').value=request.scenario_name||'演示方案';
+      opinionFields.forEach(([key,id])=>{if(request.opinion_parameters?.[key]!==undefined)$(id).value=String(request.opinion_parameters[key])});
+      agentFields.forEach(([key,id])=>{if(request.agent_parameters?.[key]!==undefined)$(id).value=String(request.agent_parameters[key])});
+      if(request.time_parameters){$('stepMinutesInput').value=String(request.time_parameters.step_minutes);$('halfLifeHoursInput').value=String(request.time_parameters.half_life_minutes/60)}
+      updateContentHint();state.job=loaded;state.outputs={timeseries:bundle.timeseries,graph:bundle.graph,cohorts:bundle.cohorts,opinions:bundle.opinions||null,agents:bundle.agents||null,propagation:bundle.propagation||null,llm:bundle.llm||null};
+      renderResults(loaded);$('resultMeta').textContent+=' · 历史引擎 '+(request.engine||loaded.metadata?.engine||'—');$('engineBadge').textContent='历史结果 · '+(request.engine||'已保存引擎');$('jobId').textContent=jobId;showJson('历史任务状态与结果摘要',loaded);selectEndpoint('status');flow(3);
+      $('progressTrack').classList.remove('indeterminate');$('progressTrack').hidden=job.status==='cancelled';$('progressBar').style.width='100%';
+      $('runStatus').textContent=job.status==='cancelled'?'已载入历史部分结果（任务已停止）。':'已载入历史完整结果。';$('historyStatus').textContent=historyTime(job.finished_at||job.started_at)+' · '+(historyStatusNames[job.status]||job.status)+' · 任务 '+jobId;
+      if(state.historyItems.some(item=>item.job_id===jobId))$('historyJobSelect').value=jobId;historyUrl(jobId);
+      $('resultTitle').closest('section').scrollIntoView({block:'start'});
+    }catch(error){showError(error);$('historyStatus').textContent='未能打开历史结果：'+errorMessage(error)}finally{state.historyLoading=false;updateControls()}
+  }
   async function importDataset(read){
-    if(state.importing||state.running)return;
+    if(state.importing||state.running||state.historyLoading)return;
     clearDataset();const token=++state.importToken;state.importing=true;clearError();$('runStatus').textContent='正在读取并检查输入数据…';updateControls();
     try{
       const payload=typeof read==='function'?await read():read;
@@ -289,39 +341,53 @@
   function updateContentHint(){const content=(state.dataset?.contents||[]).find(c=>c.content_id===$('contentSelect').value);$('contentHint').textContent=content?String(content.text||'').slice(0,110)+(typeof content.stance==='number'?' · 内容立场 '+signed(content.stance):''):'内容与模态信息将随任务保存。';}
   function buildRequest(){
     if(!state.dataset)throw new Error('请先导入课题一数据。');if(state.dirty)throw new Error('输入已修改，请先应用输入。');
-    const stepsText=$('stepsInput').value.trim(),seedText=$('seedInput').value.trim(),steps=Number(stepsText),seed=Number(seedText);
-    if(!stepsText||!Number.isInteger(steps)||steps<1||steps>100)throw new Error('模拟步数应为 1 到 100 的整数。');
+    const seedText=$('seedInput').value.trim(),seed=Number(seedText);
     if(!seedText||!Number.isInteger(seed)||seed<0||seed>4294967295)throw new Error('随机种子应为 0 到 4294967295 的整数。');
     if(!state.publishers.size)throw new Error('请至少选择一名初始发布用户。');
     const problem=opinionProblem();if(problem)throw new Error(problem);
-    const request={dataset_id:state.dataset.dataset_id,content_id:$('contentSelect').value,publisher_ids:state.dataset.users.filter(u=>state.publishers.has(u.user_id)).map(u=>u.user_id),steps,random_seed:seed,engine:AGENT_ENGINE,scenario_name:$('scenarioInput').value.trim()||'演示方案'};
+    const request={dataset_id:state.dataset.dataset_id,content_id:$('contentSelect').value,publisher_ids:state.dataset.users.filter(u=>state.publishers.has(u.user_id)).map(u=>u.user_id),run_until_extinct:true,steps:null,random_seed:seed,engine:AGENT_ENGINE,scenario_name:$('scenarioInput').value.trim()||'演示方案'};
     request.opinion_parameters=opinionParameters();request.time_parameters=timeParameters();request.agent_parameters=agentParameters();request.llm_parameters=llmParameters();return request;
   }
-  async function runSimulation(){
-    if(state.running||state.importing)return;clearError();let request;
-    try{request=buildRequest()}catch(error){showError(error);return}
-    clearResults();state.running=true;flow(2);$('runStatus').textContent='正在提交任务…';updateControls();
+  async function cancelSimulation(){
+    if(!state.running||!state.job||state.cancelRequested||state.cancelling)return;
+    state.cancelling=true;clearError();updateControls();
     try{
-      const submitted=await api('/api/v1/simulations',{method:'POST',body:JSON.stringify(request)});state.job=submitted;$('jobId').textContent=submitted.job_id;showJson('提交任务响应',{request,response:submitted});selectEndpoint('submit');
-      const token=++state.pollToken,deadline=Date.now()+30*60*1000;let finished=false,failures=0,attempt=0;
-      while(Date.now()<deadline&&token===state.pollToken){
+      const response=await api('/api/v1/simulations/'+encodeURIComponent(state.job.job_id)+'/cancel',{method:'POST',body:'{}'});
+      state.cancelRequested=!!response.cancel_requested||response.status==='cancelling'||response.status==='cancelled';
+      if(state.running&&state.cancelRequested)$('runStatus').textContent='停止请求已提交，当前模型调用结束后停止，并保存已完成记录。';
+    }catch(error){showError(new Error('停止请求未送达：'+errorMessage(error)+' 后台任务可能仍在运行，可再次尝试。'))}
+    finally{state.cancelling=false;updateControls()}
+  }
+  async function runSimulation(){
+    if(state.running||state.importing||state.historyLoading)return;clearError();let request;
+    try{request=buildRequest()}catch(error){showError(error);return}
+    clearResults();state.running=true;flow(2);$('runStatus').textContent='正在提交任务…';$('progressTrack').classList.add('indeterminate');updateControls();
+    try{
+      const submitted=await api('/api/v1/simulations',{method:'POST',body:JSON.stringify(request)});state.job=submitted;$('jobId').textContent=submitted.job_id;showJson('提交任务响应',{request,response:submitted});selectEndpoint('submit');updateControls();
+      const token=++state.pollToken;let finished=false,failures=0,attempt=0;
+      while(token===state.pollToken){
         if(attempt++>0)await new Promise(resolve=>setTimeout(resolve,800));let job;
-        try{job=await api('/api/v1/simulations/'+encodeURIComponent(submitted.job_id));failures=0}catch(error){if(++failures>=3)throw error;$('runStatus').textContent='暂时无法查询，正在重试…';continue}
-        state.job=job;const progress=job.progress||{},total=number(progress.total_steps)||request.steps,done=number(progress.completed_steps);$('progressBar').style.width=Math.min(100,100*done/total)+'%';
-        const llm=job.llm_progress;
-        $('runStatus').textContent=job.status==='queued'?'任务已排队…':job.status==='running'?(llm?'千问推理 · 已完成 '+format(llm.completed_calls)+' / '+format(llm.max_calls)+' 次预算'+(llm.active_user_id?' · 当前用户 '+llm.active_user_id:'')+(typeof llm.last_call_seconds==='number'?' · 上次 '+compact(llm.last_call_seconds)+' 秒':'')+' · 仿真 '+done+' / '+total+' 步':'正在仿真 · '+done+' / '+total+' 步'):'正在获取结果…';
+        try{job=await api('/api/v1/simulations/'+encodeURIComponent(submitted.job_id));failures=0}catch(error){if(error.httpStatus===404)throw error;failures++;$('runStatus').textContent='暂时无法查询，正在重试（'+failures+'次）。后台任务可能仍在运行；可使用停止按钮。';continue}
+        state.job=job;const progress=job.progress||{},total=progress.total_steps,done=number(progress.completed_steps),natural=job.request?.run_until_extinct===true||total===null;
+        $('progressTrack').classList.toggle('indeterminate',natural&&['queued','running','cancelling'].includes(job.status));
+        if(!natural&&typeof total==='number'&&total>0)$('progressBar').style.width=Math.min(100,100*done/total)+'%';
+        const llm=job.llm_progress,corrections=correctionProgress(llm),calls=llm?'已完成 '+format(llm.completed_calls)+' 次模型调用'+(typeof llm.max_calls==='number'&&llm.max_calls>0?' / '+format(llm.max_calls)+' 次预算':'，不设总上限')+(corrections?' · '+corrections:''):'',rounds=natural?'已完成 '+done+' 轮':'仿真 '+done+' / '+format(total)+' 步';
+        if(job.status==='cancelling'||state.cancelRequested){state.cancelRequested=true;$('runStatus').textContent='停止请求已提交，当前模型调用结束后停止 · '+rounds+(calls?' · '+calls:'')}
+        else $('runStatus').textContent=job.status==='queued'?'任务已排队…':job.status==='running'?(llm?'千问推理 · '+calls+(llm.active_user_id?' · 当前用户 '+llm.active_user_id:'')+(typeof llm.last_call_seconds==='number'?' · 上次 '+compact(llm.last_call_seconds)+' 秒':'')+' · '+rounds:'正在仿真 · '+rounds):'正在获取结果…';
+        updateControls();
         if(job.status==='failed'){const error=job.error;throw new Error('仿真失败：'+(typeof error==='string'?error:(error?.message||'请查看任务详情。')))}
-        if(job.status==='completed'){
+        if(job.status==='completed'||job.status==='cancelled'){
           const base='/api/v1/simulations/'+encodeURIComponent(job.job_id),[timeseries,graph,cohorts,opinions]=await Promise.all(['timeseries','graph','cohorts','opinions'].map(key=>api(base+'/'+key)));let agents=null,propagation=null,llmReport=null;
           if(AGENT_ENGINES.has(job.request?.engine)){[agents,propagation]=await Promise.all([api(base+'/agents'),api(base+'/propagation')]);}
           if(job.request?.engine===AGENT_ENGINE){llmReport=await api(base+'/llm');}
-          state.outputs={timeseries,graph,cohorts,opinions,agents,propagation,llm:llmReport};renderResults(job);showJson('任务状态与结果摘要',job);selectEndpoint('status');$('progressBar').style.width='100%';$('runStatus').textContent='仿真完成，结果已可通过接口读取';flow(3);finished=true;break;
+          state.outputs={timeseries,graph,cohorts,opinions,agents,propagation,llm:llmReport};renderResults(job);showJson('任务状态与结果摘要',job);selectEndpoint('status');$('progressTrack').classList.remove('indeterminate');$('progressTrack').hidden=job.status==='cancelled';$('progressBar').style.width='100%';
+          $('runStatus').textContent=(job.status==='cancelled'?'已手动停止，保留已完成记录（部分结果）。':job.request?.run_until_extinct?'仿真完成：传播已自然结束，结果可通过接口读取。':'仿真完成，结果已可通过接口读取')+(number(job.summary?.llm_skipped_decisions)>0?' · 已跳过 '+format(job.summary.llm_skipped_decisions)+' 次无效决策':'');historyUrl(job.job_id);flow(3);finished=true;break;
         }
       }
-      if(!finished&&token===state.pollToken)throw new Error('已等待30分钟，页面停止轮询。任务仍可按编号查询，请保留任务编号。');
-    }catch(error){$('runStatus').textContent='本次操作未完成';showError(error)}finally{state.running=false;updateControls()}
+      if(!finished&&token===state.pollToken)throw new Error('页面已停止查询；这不会自动取消后台任务，请保留任务编号。');
+    }catch(error){$('runStatus').textContent='本次操作未完成';showError(error)}finally{state.running=false;$('progressTrack').classList.remove('indeterminate');updateControls();refreshHistory()}
   }
-  function renderResults(job){const s=job.summary||{};const cohortItems=state.outputs.cohorts.items||[];$('resultEmpty').hidden=true;$('resultBody').hidden=false;$('kpiTotal').textContent=format(s.total_activated_users);$('kpiNew').textContent=format(s.newly_activated_users);$('kpiCohorts').textContent=cohortItems.filter(c=>number(c.activated_users)>0).length+' / '+cohortItems.length;$('kpiDepth').textContent=format(s.max_depth);const req=job.request||{},meta=job.metadata||{};$('resultMeta').textContent=[req.scenario_name||'演示方案','数据版本 '+(meta.data_version||state.dataset?.data_version||'—'),'随机种子 '+(req.random_seed??meta.random_seed??'—'),'共 '+format(s.requested_steps??req.steps)+' 个模拟步'].join(' · ');const items=state.outputs.timeseries.items||[];renderTimeResults(items,s,meta.time_parameters||req.time_parameters);drawChart(items);drawGraph(state.outputs.graph);renderCohorts(cohortItems);renderOpinions(state.outputs.opinions,s);renderAgentResults(s);renderLlmResults();}
+  function renderResults(job){const s=job.summary||{};const cohortItems=state.outputs.cohorts.items||[];$('resultEmpty').hidden=true;$('resultBody').hidden=false;$('kpiTotal').textContent=format(s.total_activated_users);$('kpiNew').textContent=format(s.newly_activated_users);$('kpiCohorts').textContent=cohortItems.filter(c=>number(c.activated_users)>0).length+' / '+cohortItems.length;const postDepths=(state.outputs.propagation?.posts||[]).map(post=>number(post.depth));$('kpiDepth').textContent=format(s.max_post_depth??(postDepths.length?Math.max(...postDepths):s.max_depth));const req=job.request||{},meta=job.metadata||{};$('resultMeta').textContent=[req.scenario_name||'演示方案','数据版本 '+(meta.data_version||state.dataset?.data_version||'—'),'随机种子 '+(req.random_seed??meta.random_seed??'—'),(req.run_until_extinct?'自然传播 · 实际完成 '+format(s.steps_completed)+' 轮':'共 '+format(s.requested_steps??req.steps)+' 个模拟步')+(job.status==='cancelled'||meta.partial_result?' · 已手动停止（部分结果）':'')].join(' · ');const items=state.outputs.timeseries.items||[];renderTimeResults(items,s,meta.time_parameters||req.time_parameters);drawChart(items);drawGraph(state.outputs.graph);renderCohorts(cohortItems);renderOpinions(state.outputs.opinions,s);renderAgentResults(s);renderLlmResults();}
   const NS='http://www.w3.org/2000/svg';
   const uiScale=()=>Math.max(1,parseFloat(getComputedStyle(document.documentElement).fontSize)/16);
   function svgEl(tag,attrs={},text){const node=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));if(text!==undefined)node.textContent=String(text);return node;}
@@ -402,10 +468,13 @@
     if(state.checkingModel)return;state.checkingModel=true;updateControls();
     try{const status=await api('/api/v1/local-model-status');$('llmServiceStatus').textContent=status.available?'本机模型已就绪：'+status.model+'。实际推理将在任务中执行。':(status.detail||'本机模型暂未就绪，请启动 Ollama 并确认已安装 qwen2.5:7b。');$('llmServiceStatus').dataset.available=String(!!status.available)}catch(error){$('llmServiceStatus').textContent='暂时无法检查本机模型：'+errorMessage(error);$('llmServiceStatus').dataset.available='unknown'}finally{state.checkingModel=false;updateControls()}
   }
-  function clearLlmResults(){$('llmResults').hidden=true;['llmModelName','llmCallCount','llmRunSeconds','llmOutputTokens'].forEach(id=>$(id).textContent='—');$('llmAuditNote').textContent='';$('llmResultNote').textContent='';}
+  function clearLlmResults(){$('llmResults').hidden=true;['llmModelName','llmCallCount','llmRunSeconds','llmOutputTokens','llmCorrectedCount','llmRetryCount','llmSkippedCount','llmInvalidCount'].forEach(id=>$(id).textContent='—');$('llmAuditNote').textContent='';$('llmResultNote').textContent='';$('llmCorrectionStats').hidden=true;$('llmCorrectionNote').hidden=true;$('llmCorrectionNote').textContent='';}
   function renderLlmResults(){
     const report=state.outputs?.llm;if(!report){clearLlmResults();return}
     const summary=report.summary||{};$('llmResults').hidden=false;$('llmModelName').textContent=report.model||'—';$('llmCallCount').textContent=format(summary.call_count);$('llmRunSeconds').textContent=typeof summary.total_duration_seconds==='number'?compact(summary.total_duration_seconds)+' 秒':'—';$('llmOutputTokens').textContent=typeof summary.completion_tokens==='number'?format(summary.completion_tokens):'—';
+    const correctionFields=[['llmCorrectedCount','corrected_decisions'],['llmRetryCount','retried_calls'],['llmSkippedCount','skipped_decisions'],['llmInvalidCount','invalid_calls']],hasCorrectionCounts=correctionFields.some(([,key])=>typeof summary[key]==='number');
+    $('llmCorrectionStats').hidden=!hasCorrectionCounts;$('llmCorrectionNote').hidden=!hasCorrectionCounts;correctionFields.forEach(([id,key])=>$(id).textContent=typeof summary[key]==='number'?format(summary[key]):'—');
+    $('llmCorrectionNote').textContent=hasCorrectionCounts?'自动纠正只补齐本人已知来源的证据关联；多次纠错仍无效时跳过本次决策，不发表帖子。跳过会影响模拟传播，原始输出、纠正和跳过记录均保留在接口及下载结果中。':'';
     $('llmResultNote').textContent=number(summary.call_count)>0?'千问解释本人已见文本并选择行为；规则反思和发表模板仍由程序执行。本记录不表示已验证的人类心理或实际传播效果。':'本次未触发需要模型处理的行为，实际调用为0；本记录仅表示所配置的本机模型。';$('llmAuditNote').textContent='提示词版本 '+(report.prompt_version||'—')+' · 模型摘要 '+(report.model_digest||'—')+'。可通过“千问真实调用”接口查看本次请求与响应。';
   }
   const actionNames={seed:'初始发布',endorse:'赞同式转发',criticize:'反驳式表达',comment:'评论',read:'阅读',ignore:'忽略'};
@@ -433,7 +502,12 @@
     if(!item.reflections?.length)agentRecord($('agentReflections'),'尚无满足触发条件的个人反思。');
     const plan=item.plan;$('agentPlan').textContent=plan?'待办：第 '+plan.scheduled_step+' 步尝试'+(actionNames[plan.action]||plan.action)+' · 来源 '+plan.source_post_id+' · '+plan.reason:'当前没有未执行的待办。';
     const decisions=(agents.decisions||[]).filter(row=>row.user_id===item.user_id).slice(-30);
-    decisions.forEach(decision=>agentRecord($('agentDecisions'),'第 '+decision.step+' 步 · '+(actionNames[decision.action]||decision.action)+(decision.scheduled_step!==null&&decision.scheduled_step!==undefined?' · 计划第 '+decision.scheduled_step+' 步发表':'')+' · '+(decision.executed?'已发表':decision.scheduled_step!==null&&decision.scheduled_step!==undefined?'待发表':'本轮未发帖'),(decision.decision_source==='ollama'?'千问决策':decision.decision_source==='environment'?'程序执行约束或待办':'本地规则决策')+(decision.model_call_id?' · 调用 '+decision.model_call_id:'')+' · '+decision.reason+(decision.source_post_id?' · 来源 '+decision.source_post_id:'')+(decision.observation_id?' · 接触 '+decision.observation_id:'')+' · 证据记忆 '+(decision.evidence_memory_ids||[]).join('、'),{decisionId:decision.decision_id,userId:item.user_id}));
+    decisions.forEach(decision=>{
+      const skipped=decision.skipped===true||decision.decision_source==='validation_skip',repaired=decision.validation_repaired===true||(decision.validation_repairs||[]).length>0,planned=decision.scheduled_step!==null&&decision.scheduled_step!==undefined;
+      const title='第 '+decision.step+' 步 · '+(skipped?'决策跳过':actionNames[decision.action]||decision.action)+(skipped?' · 本次未发表':(planned?' · 计划第 '+decision.scheduled_step+' 步发表':'')+' · '+(decision.executed?'已发表':planned?'待发表':'本轮未发帖'))+(repaired?' · 证据已纠正':'');
+      const source=skipped?'模型输出多次无效，环境跳过本次决策':decision.decision_source==='ollama'?'千问决策':decision.decision_source==='environment'?'程序执行约束或待办':'本地规则决策';
+      agentRecord($('agentDecisions'),title,source+(decision.model_call_id?' · 调用 '+decision.model_call_id:'')+' · '+decision.reason+(skipped&&decision.validation_error?.message?' · 校验说明 '+decision.validation_error.message:'')+(decision.source_post_id?' · 来源 '+decision.source_post_id:'')+(decision.observation_id?' · 接触 '+decision.observation_id:'')+' · 证据记忆 '+(decision.evidence_memory_ids||[]).join('、'),{decisionId:decision.decision_id,userId:item.user_id,skipped,repaired});
+    });
     if(!decisions.length)agentRecord($('agentDecisions'),'本次没有需要处理的行为决策。');
   }
   function drawPostGraph(propagation){
@@ -456,6 +530,7 @@
   async function copyText(value){try{await navigator.clipboard.writeText(value)}catch(e){const temp=document.createElement('textarea');temp.value=value;temp.style.position='fixed';temp.style.opacity='0';document.body.append(temp);temp.select();const copied=document.execCommand('copy');temp.remove();if(!copied)throw new Error('浏览器未允许复制，请手动选择文本。')}notify('已复制')}
   function downloadJSON(name,payload){const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   $('opinionExampleBtn').addEventListener('click',()=>{importDataset(()=>api('/api/v1/example-qwen-dataset')).catch(showError)});
+  $('viewHistoryBtn').addEventListener('click',()=>openHistory($('historyJobSelect').value));$('refreshHistoryBtn').addEventListener('click',refreshHistory);$('historyJobSelect').addEventListener('change',updateControls);
   $('fileInput').addEventListener('change',async e=>{
     const file=e.target.files[0];if(!file||state.importing||state.running)return;
     try{await importDataset(async()=>{if(file.size>4*1024*1024)throw new Error('文件超过 4 MB，请缩小数据规模后重试。');const raw=(await file.text()).replace(/^\uFEFF/,'');$('datasetEditor').value=raw;try{return JSON.parse(raw)}catch(err){throw new Error('文件不是有效 JSON，请检查格式。')}})}catch(err){showError(err)}finally{$('fileInput').value=''}
@@ -465,8 +540,9 @@
   $('publisherSearch').addEventListener('input',renderPublishers);
   $('publisherSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renderPublishers()}});
   $('clearPublishers').addEventListener('click',()=>{state.publishers.clear();invalidatePlan();renderPublishers();$('runStatus').textContent='请至少选择一名初始发布用户';updateControls()});
+  $('cancelBtn').addEventListener('click',cancelSimulation);
   $('simulationForm').addEventListener('submit',e=>{e.preventDefault();runSimulation()});$('contentSelect').addEventListener('change',()=>{updateContentHint();invalidatePlan()});
-  ['stepsInput','seedInput','scenarioInput',...opinionFields.map(([,id])=>id),...timeFields,...agentFields.map(([,id])=>id),'llmMaxCallsInput'].forEach(id=>$(id).addEventListener('input',invalidatePlan));
+  ['seedInput','scenarioInput',...opinionFields.map(([,id])=>id),...timeFields,...agentFields.map(([,id])=>id)].forEach(id=>$(id).addEventListener('input',invalidatePlan));
   $('agentSelect').addEventListener('change',renderAgentDetail);$('checkLocalModel').addEventListener('click',checkLocalModel);
   $('downloadInput').addEventListener('click',()=>{if(state.dataset)downloadJSON(state.dataset.dataset_id+'.json',state.dataset)});
   $('downloadResults').addEventListener('click',async()=>{if(!state.job)return;const id=state.job.job_id;clearError();try{const payload=await api('/api/v1/simulations/'+encodeURIComponent(id)+'/bundle');downloadJSON(id+'_results.json',payload)}catch(e){showError(e)}});
@@ -480,6 +556,7 @@
   flow(1);
   updateControls();
   checkLocalModel();
+  (async()=>{const requested=new URL(location.href).searchParams.get('job');await refreshHistory();if(requested!==null&&new URL(location.href).searchParams.get('job')===requested)await openHistory(requested)})();
 </script>
 </body>
 </html>

@@ -242,7 +242,7 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
@@ -286,15 +286,24 @@ def validate_simulation(payload, dataset):
                         _text(value, f"{field}.interests[{j}]", 100)
     elif "opinion_parameters" in payload:
         raise ValidationError("simulation.opinion_parameters", "态度参数仅适用于态度传播或用户 Agent 引擎")
+    natural = payload.get("run_until_extinct", False)
+    if type(natural) is not bool:
+        raise ValidationError("simulation.run_until_extinct", "应为布尔值")
+    if "run_until_extinct" in payload and engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
+        raise ValidationError("simulation.run_until_extinct", "自然结束模式仅适用于用户 Agent 引擎")
+    if natural and payload.get("steps") is not None:
+        raise ValidationError("simulation.steps", "自然结束模式不接受固定步数；请省略 steps 或设为 null")
     result = {
         "dataset_id": did,
         "content_id": cid,
         "publisher_ids": sorted(seen),
-        "steps": _integer(payload.get("steps", 12), "simulation.steps", 1, MAX_STEPS),
+        "steps": None if natural else _integer(payload.get("steps", 12), "simulation.steps", 1, MAX_STEPS),
         "random_seed": _integer(payload.get("random_seed", DEFAULT_SEED), "simulation.random_seed", 0, 2**32 - 1),
         "engine": engine,
         "scenario_name": _text(payload.get("scenario_name", "演示发布方案"), "simulation.scenario_name", 200),
     }
+    if "run_until_extinct" in payload:
+        result["run_until_extinct"] = natural
     if opinion_parameters is not None:
         result["opinion_parameters"] = opinion_parameters
     if "time_parameters" in payload or engine in (AGENT_ENGINE, OLLAMA_ENGINE):
@@ -326,7 +335,7 @@ def validate_simulation(payload, dataset):
             raise ValidationError("simulation.llm_parameters.model", "本版固定使用本机已安装的 qwen2.5:7b")
         result["llm_parameters"] = {
             "model": LLM_DEFAULTS["model"],
-            "max_calls": _integer(parameters.get("max_calls", 80), "simulation.llm_parameters.max_calls", 1, 500),
+            "max_calls": None if parameters.get("max_calls", 80) is None else _integer(parameters.get("max_calls", 80), "simulation.llm_parameters.max_calls", 1, 500),
             "timeout_seconds": _integer(parameters.get("timeout_seconds", 60), "simulation.llm_parameters.timeout_seconds", 5, 180),
             "temperature": _bounded_number(parameters.get("temperature", 0.2), "simulation.llm_parameters.temperature", 0, 1),
             "max_output_tokens": _integer(parameters.get("max_output_tokens", 384), "simulation.llm_parameters.max_output_tokens", 128, 1024),

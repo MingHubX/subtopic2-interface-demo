@@ -9,10 +9,10 @@ from contracts import AGENT_DEFAULTS, AGENT_ENGINE, validate_dataset, validate_s
 from generate_demo_data import DEFAULT_SEED, build_demo
 
 
-def build_agent_demo(seed=DEFAULT_SEED):
-    dataset, request, _ = build_demo(seed)
-    dataset['dataset_id'] = f'synthetic-yunnan-agents-v1-{seed}'
-    dataset['data_version'] = f'structured-agent-synthetic-v1-seed-{seed}'
+def build_agent_demo(seed=DEFAULT_SEED, *, population=240):
+    dataset, request, _ = build_demo(seed, population=population)
+    dataset['dataset_id'] = f'synthetic-yunnan-agents-v1-{seed}' if population == 240 else f'synthetic-yunnan-agents-v2-500-{seed}'
+    dataset['data_version'] = f'structured-agent-synthetic-v1-seed-{seed}' if population == 240 else f'structured-agent-synthetic-v2-500-seed-{seed}'
     dataset['provenance']['description'] += ' 本版本另将角色、活跃度和兴趣用于本地 Agent 行为规则；不调用大模型。'
     metadata = dataset.setdefault('metadata', {})
     metadata['network_generator_version'] = metadata['generator_version']

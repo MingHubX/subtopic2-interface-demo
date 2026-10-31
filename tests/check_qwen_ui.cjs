@@ -9,7 +9,7 @@ const path=require('node:path');
 const BASE=process.env.DEMO_TEST_URL||'http://127.0.0.1:8765';
 const OUT=path.resolve(__dirname,'../output/playwright/qwen-ui-mock');
 const checks=[];
-const llmDefaults={model:'qwen2.5:7b',max_calls:80,timeout_seconds:60,temperature:0.2,max_output_tokens:384};
+const llmDefaults={model:'qwen2.5:7b',max_calls:null,timeout_seconds:60,temperature:0.2,max_output_tokens:384};
 async function record(name,fn){await fn();checks.push({name,status:'pass'});console.log('PASS '+name)}
 async function ready(page){await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000})}
 async function done(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:15000})}
@@ -25,16 +25,16 @@ async function ruleFixture(context,dataset){
   const browser=await chromium.launch({channel:'chrome',headless:true});
   const context=await browser.newContext({viewport:{width:1440,height:1100},deviceScaleFactor:1});
   const sample=await (await context.request.get(BASE+'/api/v1/example-qwen-dataset')).json();
-  assert.ok(sample.users?.length>1&&sample.users.length<=30,'Qwen fixture must be an explicitly small dataset');
+  assert.ok(sample.users?.length>1&&sample.users.length===500,'Qwen default fixture must contain 500 users');
   const original=await ruleFixture(context,sample);
   const page=await context.newPage(),errors=[],requests=[];
   page.on('pageerror',error=>errors.push(error.message));
   let mode='success',release=false,polls=0,currentRequest,currentBundle;
   const jobId='qwen-ui-mock';
   function buildBundle(){
-    const value=structuredClone(original);value.job_id=jobId;value.request=currentRequest;
-    if(mode==='legacy'){value.request={...currentRequest,engine:'local_agent_demo'};delete value.request.llm_parameters;return value;}
-    value.metadata={...value.metadata,engine:'ollama_agent_demo',engine_version:'ollama-agent-demo-1.0',agent_policy:'ollama_qwen25',llm_used:true,llm_model:'qwen2.5:7b'};
+    const value=structuredClone(original);value.job_id=jobId;value.request=currentRequest;value.summary.requested_steps=null;value.metadata.run_until_extinct=true;
+    if(mode==='legacy'){value.request={...currentRequest,engine:'local_agent_demo'};delete value.request.llm_parameters;delete value.request.run_until_extinct;value.request.steps=6;return value;}
+    value.metadata={...value.metadata,engine:'ollama_agent_demo',engine_version:'ollama-agent-demo-1.1',agent_policy:'ollama_qwen25',llm_used:true,llm_model:'qwen2.5:7b'};
     value.agents.policy='ollama_qwen25';value.summary.llm_calls=2;
     for(const edge of value.graph.edges){edge.probability=null;edge.action_probability=null;edge.probability_kind='not_estimated'}
     value.agents.decisions.forEach((decision,index)=>{decision.decision_source=index%2===0?'ollama':'environment';decision.model_call_id=index%2===0?'call-ui-001':null});
@@ -44,6 +44,7 @@ async function ruleFixture(context,dataset){
     return value;
   }
   await page.route('**/api/v1/simulations',async route=>{
+    if(route.request().method()==='GET')return route.continue();
     currentRequest=route.request().postDataJSON();requests.push(currentRequest);polls=0;
     if(mode==='postError')return route.fulfill({status:422,json:{error:{code:'llm_model_missing',message:'本机缺少 qwen2.5:7b，请先安装模型。'}}});
     currentBundle=buildBundle();
@@ -52,10 +53,10 @@ async function ruleFixture(context,dataset){
   await page.route('**/api/v1/simulations/'+jobId+'**',async route=>{
     const resource=new URL(route.request().url()).pathname.split('/').slice(5).join('/');
     if(!resource){
-      if(mode==='failure')return route.fulfill({json:{job_id:jobId,status:'failed',request:currentRequest,progress:{completed_steps:0,total_steps:6},error:{code:'llm_connection_error',message:'无法连接本机 Ollama，请先启动 Ollama 后重试。'}}});
+      if(mode==='failure')return route.fulfill({json:{job_id:jobId,status:'failed',request:currentRequest,progress:{completed_steps:0,total_steps:null},error:{code:'llm_connection_error',message:'无法连接本机 Ollama，请先启动 Ollama 后重试。'}}});
       const completed=release||++polls>8;
-      const request=mode==='legacy'?{...currentRequest,engine:'local_agent_demo'}:currentRequest;
-      return route.fulfill({json:{job_id:jobId,status:completed?'completed':'running',request,metadata:currentBundle.metadata,summary:completed?currentBundle.summary:null,progress:{completed_steps:completed?6:0,total_steps:6},llm_progress:{completed_calls:1,max_calls:currentRequest.llm_parameters.max_calls,active_user_id:sample.users[1].user_id,model:'qwen2.5:7b',status:'generating',last_call_seconds:1.25}}});
+      const request=currentBundle.request;
+      return route.fulfill({json:{job_id:jobId,status:completed?'completed':'running',request,metadata:currentBundle.metadata,summary:completed?currentBundle.summary:null,progress:{completed_steps:completed?6:0,total_steps:null},llm_progress:{completed_calls:1,max_calls:currentRequest.llm_parameters.max_calls,active_user_id:sample.users[1].user_id,model:'qwen2.5:7b',status:'generating',last_call_seconds:1.25}}});
     }
     if(resource==='bundle')return route.fulfill({json:currentBundle});
     if(resource in currentBundle)return route.fulfill({json:{job_id:jobId,...currentBundle[resource],metadata:currentBundle.metadata}});
@@ -63,10 +64,10 @@ async function ruleFixture(context,dataset){
   });
   try{
     await page.goto(BASE);
-    await record('one Qwen entry exposes fixed local model and explicit small fixture',async()=>{
+    await record('one Qwen entry exposes 500 users and natural termination without visible caps',async()=>{
       assert.equal(await page.locator('#engineSelect,#exampleBtn').count(),0);assert.equal(await page.locator('.load-actions .button.primary').count(),1);
-      assert.ok((await page.locator('#llmSettings').textContent()).includes('Qwen2.5:7b'));assert.equal(await page.locator('#llmMaxCallsInput').inputValue(),'80');assert.ok(await page.locator('#llmMaxCallsInput').isDisabled());
-      assert.equal(await page.locator('#stepsInput').inputValue(),'6');assert.equal(await page.locator('#maxPostsInput').inputValue(),'2');
+      assert.ok((await page.locator('#llmSettings').textContent()).includes('Qwen2.5:7b'));assert.equal(await page.locator('#llmMaxCallsInput,#stepsInput').count(),0);assert.ok((await page.locator('#naturalStopInfo').textContent()).includes('不设传播步数或深度上限'));
+      assert.equal(await page.locator('#maxPostsInput').inputValue(),'2');
       await page.locator('#opinionExampleBtn').click();await ready(page);
       assert.equal(Number((await page.locator('#statUsers').textContent()).replaceAll(',','')),sample.users.length);
       assert.ok((await page.locator('#agentSettingsTitle').textContent()).includes('反思摘要与发表模板仍由程序执行'));
@@ -76,8 +77,8 @@ async function ruleFixture(context,dataset){
       await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('千问推理'));
       assert.equal(currentRequest.engine,'ollama_agent_demo');assert.deepEqual(currentRequest.llm_parameters,llmDefaults);assert.equal(currentRequest.agent_parameters.max_posts_per_agent,2);
       assert.ok(!('endpoint' in currentRequest.llm_parameters));assert.ok(!('api_key' in currentRequest.llm_parameters));
-      assert.ok((await page.locator('#runStatus').textContent()).includes(sample.users[1].user_id));assert.ok((await page.locator('#runStatus').textContent()).includes('1 / 80'));
-      assert.ok(await page.locator('#llmMaxCallsInput').isDisabled());assert.ok(await page.locator('#maxPostsInput').isDisabled());
+      assert.ok((await page.locator('#runStatus').textContent()).includes(sample.users[1].user_id));assert.ok((await page.locator('#runStatus').textContent()).includes('已完成 1 次模型调用'));assert.ok((await page.locator('#runStatus').textContent()).includes('不设总上限'));
+      assert.ok(await page.locator('#cancelBtn').isEnabled());assert.ok(await page.locator('#maxPostsInput').isDisabled());
       release=true;await done(page);
     });
     await record('Qwen audit summary distinguishes real runtime, action source and unestimated probabilities',async()=>{
@@ -91,12 +92,12 @@ async function ruleFixture(context,dataset){
       const displayed=JSON.parse(await page.locator('#jsonOutput').textContent());assert.deepEqual(displayed.calls,currentBundle.llm.calls);
       const pending=page.waitForEvent('download');await page.locator('#downloadResults').click();const download=await pending,value=JSON.parse(await fs.readFile(await download.path(),'utf8'));assert.deepEqual(value.llm,currentBundle.llm);assert.ok(value.graph.edges.every(edge=>edge.probability===null&&edge.action_probability===null));
     });
-    await record('call budget edits clear old Qwen records and invalid values block submission',async()=>{
-      const count=requests.length;for(const value of ['', '0','501','1.5']){await page.locator('#llmMaxCallsInput').fill(value);assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#apiSubmit').isDisabled());assert.ok(await page.locator('#llmReadiness').isVisible())}
-      assert.equal(requests.length,count);assert.ok(await page.locator('#llmResults').isHidden());assert.equal(await page.locator('#llmCallCount').textContent(),'—');assert.ok(await page.locator('#apiLlm').isDisabled());await page.locator('#llmMaxCallsInput').fill('81');await ready(page);
+    await record('plan edits clear old Qwen records while calls remain unbounded',async()=>{
+      await page.locator('#seedInput').fill('20261030');assert.ok(await page.locator('#llmResults').isHidden());assert.equal(await page.locator('#llmCallCount').textContent(),'—');assert.ok(await page.locator('#apiLlm').isDisabled());await ready(page);
+      assert.equal(currentRequest.llm_parameters.max_calls,null);assert.equal(currentRequest.steps,null);assert.equal(currentRequest.run_until_extinct,true);
     });
     await record('missing service and model failures remain failures without rule fallback',async()=>{
-      mode='failure';await page.locator('#runBtn').click();await page.waitForFunction(()=>document.querySelector('#alert').textContent.includes('无法连接本机 Ollama'));assert.equal(currentRequest.llm_parameters.max_calls,81);assert.ok(await page.locator('#resultBody').isHidden());assert.ok(await page.locator('#llmResults').isHidden());assert.ok(!(await page.locator('#runStatus').textContent()).includes('仿真完成'));
+      mode='failure';await page.locator('#runBtn').click();await page.waitForFunction(()=>document.querySelector('#alert').textContent.includes('无法连接本机 Ollama'));assert.equal(currentRequest.llm_parameters.max_calls,null);assert.ok(await page.locator('#resultBody').isHidden());assert.ok(await page.locator('#llmResults').isHidden());assert.ok(!(await page.locator('#runStatus').textContent()).includes('仿真完成'));
       mode='postError';await page.locator('#runBtn').click();await page.waitForFunction(()=>document.querySelector('#alert').textContent.includes('本机缺少 qwen2.5:7b'));assert.ok(await page.locator('#resultBody').isHidden());
     });
     await record('saved rule-agent responses hide model-only information and remain readable',async()=>{

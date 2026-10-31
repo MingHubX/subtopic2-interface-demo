@@ -37,7 +37,7 @@ class OllamaModelTests(unittest.TestCase):
     def test_model_calls_create_real_post_edges_with_no_invented_probabilities(self):
         data = fixture(edges=[(1, 2), (2, 3), (3, 1)])
         result, transport, progress = self.run_mock(data)
-        self.assertEqual(result["metadata"]["engine_version"], "ollama-agent-demo-1.0")
+        self.assertEqual(result["metadata"]["engine_version"], "ollama-agent-demo-1.2")
         self.assertEqual(result["metadata"]["agent_policy"], "ollama_qwen25")
         self.assertTrue(result["metadata"]["llm_used"])
         self.assertTrue(result["metadata"]["text_semantics_modeled"])
@@ -108,18 +108,22 @@ class OllamaModelTests(unittest.TestCase):
         self.assertEqual(result["llm"]["calls"], [])
         self.assertEqual(result["llm"]["model_digest"], "")
 
-    def test_invalid_model_output_propagates_as_error_with_failed_audit(self):
+    def test_invalid_model_output_skips_only_this_decision_with_failed_audit(self):
         data = fixture()
         progress = []
         invalid = response(source_memory_id="not-seen")
-        transport = FakeHTTP([invalid, invalid])
+        transport = FakeHTTP([invalid, invalid, invalid])
         with patch("agent_model.random.Random", return_value=ZeroRandom()), patch("ollama_policy.OllamaPolicy._request_json", side_effect=transport):
-            with self.assertRaises(OllamaPolicyError) as caught:
-                run_agent_simulation(data, body(data), decision_callback=progress.append)
-        self.assertEqual(caught.exception.code, "ollama_decision_invalid")
+            result = run_agent_simulation(data, body(data), decision_callback=progress.append)
         audits = [event["audit_record"] for event in progress if "audit_record" in event]
-        self.assertEqual(len(audits), 2)
-        self.assertTrue(all(row["decision"] is None and row["error"] for row in audits))
+        self.assertEqual(len(audits), 3)
+        self.assertTrue(all(row["error"]["code"] == "ollama_decision_invalid" for row in audits))
+        skipped = result["agents"]["decisions"][0]
+        self.assertTrue(skipped["skipped"])
+        self.assertEqual(skipped["decision_source"], "validation_skip")
+        self.assertFalse(skipped["executed"])
+        self.assertEqual(result["summary"]["llm_skipped_decisions"], 1)
+        self.assertEqual(result["summary"]["total_posts"], 1)
 
     def test_rule_engine_never_imports_or_calls_model_adapter_or_adds_new_output_fields(self):
         data = fixture()

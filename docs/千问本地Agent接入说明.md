@@ -1,6 +1,6 @@
 # 千问本地 Agent 接入与调用记录
 
-适用引擎：`ollama_agent_demo`，版本 `ollama-agent-demo-1.0`。本版页面只有一个千问用户 Agent 传播入口；`local_agent_demo`、`ic_deffuant_demo`、`ic_demo` 保留历史 API 和已保存结果兼容。
+适用引擎：`ollama_agent_demo`，版本 `ollama-agent-demo-1.2`。本版页面只有一个千问用户 Agent 传播入口；`local_agent_demo`、`ic_deffuant_demo`、`ic_demo` 保留历史 API 和已保存结果兼容。
 
 ## 本次接入的范围
 
@@ -32,7 +32,7 @@ ollama list
 
 来自已见帖子的文字是输入数据，不能改变系统动作规则。模型只返回简短行为依据摘要；本系统不要求或保存完整思维链。
 
-`GET /api/v1/local-model-status` 只读返回provider、model、endpoint、service_available、model_installed、available、model_digest与detail，始终HTTP200；它不触发推理。当前同一时刻只接受一个排队或运行中的千问任务，再次提交返回429 local_model_busy。
+`GET /api/v1/local-model-status` 只读返回provider、model、endpoint、service_available、model_installed、available、model_digest与detail，始终HTTP200；它不触发推理。当前同一时刻只接受一个排队、运行或正在取消的千问任务，再次提交返回429 local_model_busy。
 
 ## 任务参数和规模
 
@@ -41,36 +41,50 @@ ollama list
 | 字段 | 默认值 | 范围或规则 |
 | --- | --- | --- |
 | `model` | `qwen2.5:7b` | 固定模型名 |
-| `max_calls` | 80 | 1至500的整数；包含格式纠正重试 |
+| `max_calls` | API省略时80；当前样例传null | null为不设总调用预算，或1至500整数；包含格式纠正重试 |
 | `timeout_seconds` | 60 | 5至180的整数，单次请求超时秒数 |
 | `temperature` | 0.2 | 0至1有限数值 |
 | `max_output_tokens` | 384 | 128至1024的整数 |
 
-本次默认数据集编号为 `synthetic-yunnan-qwen24-v1-20261031`，文件 `sample_qwen_dataset.json` 为原240人云南旅游合成网络的明确版本化24用户、6圈层诱导子图，保留所选用户之间原有边及其概率；不是完整240用户运行，也不将合成人群当作真实调查样本。`generate_qwen_demo_data.py` 负责重建小样例。当前小样例为24用户、72条有向边、每圈4人；用户编号沿用来源数据。抽取优先发布者邻接和角色，不按推理结果挑选，也不是人口代表样本，旧240人输入不被覆盖。
+当前 `sample_qwen_dataset.json` 为500名虚构用户、5065条有向关系、6个不等规模圈层的新合成网络（数据集 `synthetic-yunnan-qwen500-v1-20261031`）；不是复制24人或截取旧240人图。`sample_qwen_simulation.json` 明确使用 `run_until_extinct: true`、`steps: null` 与 `llm_parameters.max_calls: null`：不按轮次、层数或总模型调用数截断，直到无新帖且无待办时自然结束。原24用户小样例保留在 `sample_qwen24_*` 文件，旧240人输入也不被覆盖。数据标识和结构见 [500用户自然传播说明](500用户自然传播说明.md)。
 
-默认 `sample_qwen_simulation.json` 运行6轮，每人最多2帖；其余 Agent 参数沿用每人40条记忆、检索5条、冷却2步和规则反思间隔3步。每步30分钟、信息半衰期180分钟，默认窗口为3个仿真小时。步长和半衰期尚未经真实日志校准；模型生成所花的现实秒数与仿真经过分钟分别记录。
+每人最多2帖；其余Agent参数仍为记忆40条、检索5条、冷却2步和规则反思间隔3步。每步30分钟、信息半衰期180分钟，实际仿真时长按自然结束轮次计算。步长和半衰期尚未经真实日志校准；模型生成所花现实秒数与仿真分钟分别记录。
 
-本地模型串行处理推理请求，运行时间随接触次数、上下文长度和设备变化。页面轮询等待允许较长任务，并显示已完成调用、预算、当前用户与最近调用耗时。模型缺失、连接失败、超时、输出截断、非法JSON、非法证据或调用预算耗尽都应明确显示任务失败，不能悄悄改用规则策略并冒称千问完成。
+本地模型串行处理请求，运行时间随接触次数、上下文长度和设备变化。页面持续轮询，显示已完成轮次、实际调用数、当前用户与最近耗时，不预设30分钟完成期限。可实际请求取消，等待当前调用结束后保留已完成记录；`cancelled`与自然`completed`应区分。连接、缺模型、单次超时和有限预算耗尽仍明确失败；截断、非法JSON和字段错误则进入下述纠错流程，不悄悄改用规则策略。自然模式与取消语义见 [运行说明](500用户自然传播说明.md)。
 
 千问将旧规则的α／β作为行为偏好上下文，不直接按它们抽样；仅两者同时为0时动态动作集合硬限制为阅读／忽略。ε／μ仍进入程序的数值态度公式。
 
 ## 怎样解读概率和结果
 
-完整帖子路径仍在 `propagation`，个人记忆、规则反思和决策在 `agents`。千问任务的 `agents.policy=ollama_qwen25`；决策记录用 `decision_source=ollama` 或 `environment` 区分实际模型选择与程序执行计划／上限处理，并以 `model_call_id` 关联真实调用。
+完整帖子路径仍在 `propagation`，个人记忆、规则反思和决策在 `agents`。千问任务的 `agents.policy=ollama_qwen25`；决策记录用 `decision_source=ollama`、`environment`、`validation_skip` 区分实际模型选择、程序执行计划／上限处理和输出多次无效后的跳过，并以 `model_call_id` 关联真实调用。
 
 **模型选择一个动作不构成转发概率估计。** 千问任务首次参与图的 `probability` 和 `action_probability` 为 `null`，并以 `probability_kind=not_estimated` 标记；页面和调用方应显示“未估计”，不能补为0、1或100%。基础模拟接触概率及其时间衰减仍有明确数值，随来源接触记录保存。历史规则／态度引擎保留原有数值概率口径。
 
 数值态度、话题年龄和多次发表约束见 [用户Agent模型说明](用户Agent模型说明.md) 与 [时间衰减说明](时间衰减论文与实现说明.md)。转发、反驳和评论不重置原始话题年龄；记忆检索的近期程度是另一机制。
 
+## 输出纠错与局部跳过
+
+本版引擎为 `ollama-agent-demo-1.2`，提示词版本为 `yunnan-qwen-agent-1.1`。JSON输出仍须满足动作枚举、本人已见来源、证据归属与非空／唯一性、所选来源包含于证据、理由长度等检查，之后还接受环境的时间与接触账本核验。
+
+纠错分三步：
+
+1. **只做可核验的证据补全。** 若动作、来源、理由和其他字段均有效，证据非空、唯一且全部来自允许集合，仅漏列模型自己选定的来源，则追加该本人已知来源。动作、来源和理由保持模型原值，不补造新闻事实或未知记忆。原始响应保持不变，`repairs` 保存修复前后证据和新增来源；公开决策标记 `validation_repaired=true`、`validation_repairs`。
+2. **具体反馈后重试。** 其他输出错误按字段给出原因、允许值及前次无效输出，单次决策最多3次实际模型请求。每次都保留请求／响应、`attempt`、`validation_issues`，并计入实际调用数和有限总预算。取消后不再开始新的纠错请求。
+3. **持续无效时跳过。** 3次均无效后，不采用错误动作，保留错误审计并继续其他用户。本次公开决策标记 `decision_source=validation_skip`、`skipped=true` 和 `validation_error`，`executed=false`。兼容字段 `action=read` 只是无发表的环境占位，不能解释成千问选择了阅读；不创建传播帖或待办，不切换成规则策略。
+
+模型缺失、服务不可达、连接中断、单次请求超时以及有限预算耗尽仍是任务失败，不能通过跳过来掩盖基础设施或配置问题。机械修复和跳过均会改变相应记录的解释，尤其跳过可能减少后续传播；做模型或参数比较时应报告这些计数，并保留原始调用审计。完成不表示每个Agent都给出过有效模型决策。
+
+`llm.summary` 和运行状态 `llm_progress` 增加 `corrected_decisions`、`retried_calls`、`skipped_decisions`、`invalid_calls`。它们分别表示证据补全后有效的决策数、第2／3次实际请求数、最终跳过的决策数、输出错误且未被接受的调用数；已机械修复的有效调用另计，不重复列入 `invalid_calls`。完整结果的 `summary` 和 `metadata` 使用对应的 `llm_` 前缀字段。历史结果可没有这些新增字段。
+
 ## 实际调用记录与复现边界
 
-完成任务后，`GET /api/v1/simulations/{job_id}/llm` 及完整 `bundle.llm` 提供：
+自然完成或手动取消并保存部分结果后，`GET /api/v1/simulations/{job_id}/llm` 及完整 `bundle.llm` 提供：
 
 - 本机提供方、模型名、模型摘要、提示词版本和归一化参数。
-- 每次实际模型请求、原始返回、所属用户／轮次、耗时、适配后的动作或错误。
-- 实际调用数、输入／输出token统计和调用总耗时。
+- 每次实际模型请求、原始返回、所属用户／轮次、耗时、适配后的动作或错误，以及尝试编号、字段错误、机械修复与最终跳过记录。
+- 实际调用数、输入／输出token统计和调用总耗时，以及自动纠正、重试、跳过和无效输出计数。
 
-每次尝试均计入预算，格式纠正重试也不例外。模型预检失败不应伪造一次 `/api/chat` 调用；配置为千问但没有需要推理的任务可保持调用数0、`llm_used=false`。元数据另含 `agent_policy=ollama_qwen25`、`llm_parameters`、`llm_model`、`llm_provider`、`llm_model_digest`、`llm_prompt_version` 和 `decision_mode=ollama`。
+每次尝试均记录并计入实际调用数，格式纠正重试也不例外；有预算请求据此计数，null预算不设置总上限。模型预检失败不应伪造一次 `/api/chat` 调用；配置为千问但没有需要推理的任务可保持调用数0、`llm_used=false`。元数据另含 `agent_policy=ollama_qwen25`、`llm_parameters`、`llm_model`、`llm_provider`、`llm_model_digest`、`llm_prompt_version` 和 `decision_mode=ollama`。
 
 运行中任务状态的 `llm_progress` 提供实际调用进展。原始调用记录保存在本机任务目录，完成结果与输入快照继续持久化；任务失败时保留已写入的调用审计，完整结果不会被假装为已完成。
 
@@ -82,6 +96,6 @@ ollama list
 
 本说明不将 mock 测试写成真实千问运行，也不将合成案例的路径、规模或态度变化写成云南真实舆论预测结论。
 
-2026年10月31日本机完成一次真实小任务验证：24用户、6轮，任务编号 `760ce0bd1a8e4b269205981e63f5c0b3`。实际调用 `qwen2.5:7b` 13次，13次均返回并通过核验；累计chat调用耗时约80.4秒，模型摘要以 `845dbda0ea48` 开头。该次结果为13名首次参与用户、14帖和1次重复发表；这些是单次测试记录，不能当作固定输出、设备速度承诺或预测精度。原始证据在本机 `output/qwen_validation/{job_id}/validation.json` 和 `bundle.json`，不随Git提交。
+以下是上一版24人小样例的历史验证，不是500用户全程运行。2026年10月31日本机完成一次真实小任务验证：24用户、6轮，任务编号 `760ce0bd1a8e4b269205981e63f5c0b3`。实际调用 `qwen2.5:7b` 13次，13次均返回并通过核验；累计chat调用耗时约80.4秒，模型摘要以 `845dbda0ea48` 开头。该次结果为13名首次参与用户、14帖和1次重复发表；这些是单次测试记录，不能当作固定输出、设备速度承诺或预测精度。原始证据在本机 `output/qwen_validation/{job_id}/validation.json` 和 `bundle.json`，不随Git提交。
 
 该真实结果的完整Bundle及LLM审计结构已通过接口schema校验。它验证本机模型请求、响应、策略适配及路径输出能贯通；未覆盖所有行为分支或证明生成决策符合真实人群。离线与页面受控测试承担错误、边界和显示逻辑检查，不能替代真实行为检验。

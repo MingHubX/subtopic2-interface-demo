@@ -58,13 +58,14 @@ def save_json(path: Path, payload: dict) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8765", help="演示服务地址")
-    parser.add_argument("--dataset", type=Path, default=ROOT / "data" / "sample_qwen_dataset.json", help="课题一标准数据 JSON，默认使用千问24用户样例")
+    parser.add_argument("--dataset", type=Path, default=ROOT / "data" / "sample_qwen_dataset.json", help="课题一标准数据 JSON，默认使用千问500用户样例")
     parser.add_argument("--request", type=Path, default=ROOT / "data" / "sample_qwen_simulation.json", help="课题三候选方案 JSON，默认使用本机千问方案")
     parser.add_argument("--output", type=Path, default=ROOT / "output" / "client_example", help="结果保存目录，每次运行新建 job_id 子目录")
-    parser.add_argument("--timeout", type=float, default=1800, help="等待任务完成的最长秒数，本地推理可能需要数分钟")
+    parser.add_argument("--timeout", type=float, default=0, help="等待秒数，0表示一直等待；有限等待超时不取消后台任务")
     args = parser.parse_args(argv)
-    if not math.isfinite(args.timeout) or args.timeout <= 0:
-        parser.error("--timeout 必须是大于 0 的有限秒数")
+    if not math.isfinite(args.timeout) or args.timeout < 0:
+        parser.error("--timeout 必须为0或正的有限秒数")
+    status_path = None
     try:
         dataset = read_object(args.dataset)
         scenario = read_object(args.request)
@@ -81,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"    任务编号：{job_id}")
 
         print("3/4 等待仿真完成……")
-        deadline = time.monotonic() + args.timeout
+        deadline = time.monotonic() + args.timeout if args.timeout else None
         displayed_calls = -1
         while True:
             status = api(args.base_url, status_path)
@@ -89,13 +90,14 @@ def main(argv: list[str] | None = None) -> int:
             progress = status.get('llm_progress')
             if progress and progress['completed_calls'] != displayed_calls:
                 displayed_calls = progress['completed_calls']
-                print(f"    本地千问：已完成 {displayed_calls} 次调用；上限 {progress['max_calls']}。", flush=True)
-            if state == "completed":
+                budget = '未设总上限' if progress['max_calls'] is None else f"上限 {progress['max_calls']}"
+                print(f"    本地千问：已完成 {displayed_calls} 次调用；{budget}。", flush=True)
+            if state in ("completed", "cancelled"):
                 break
             if state == "failed":
                 error = status.get("error") or {}
                 raise RuntimeError(f"仿真任务失败：{error}")
-            if time.monotonic() >= deadline:
+            if deadline is not None and time.monotonic() >= deadline:
                 raise RuntimeError(f"等待任务超时。任务仍可用编号 {job_id} 查询。")
             time.sleep(0.2)
 
@@ -112,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         for name, payload in results.items():
             save_json(output_dir / f"{name}.json", payload)
         summary = results["bundle"]["summary"]
+        if state == 'cancelled':
+            print('任务已手动停止；以下为保留的部分结果。')
         print(f"完成：模拟激活 {summary['total_activated_users']} / {summary['population_users']} 个节点。")
         print(f"结果目录：{output_dir}")
         if 'opinions' in results:
@@ -124,6 +128,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"本地模型：{results['llm']['model']}；实际调用 {results['llm']['summary']['call_count']} 次。")
         print("说明：这是机制仿真，激活数不等于真实曝光或播放量；大模型仅在千问引擎参与行为决策，模型解释未经真实数据校准。")
         return 0
+    except KeyboardInterrupt:
+        if status_path:
+            try:
+                receipt = api(args.base_url, status_path + '/cancel', {})
+                print(f"\n已请求停止任务，当前模型调用结束后保存记录：{receipt['job_id']}")
+            except RuntimeError as exc:
+                print(f"\n停止请求未成功：{exc}；仍可按任务编号查询。", file=sys.stderr)
+        return 130
     except (RuntimeError, KeyError, ValueError, OSError) as exc:
         print(f"运行失败：{exc}", file=sys.stderr)
         return 1
