@@ -73,6 +73,8 @@ async function noWrites(watched){assert.deepEqual(watched.errors,[]);assert.ok(w
    await node(page,seed.user_id).locator('circle').hover();await page.locator('#graphTooltip').waitFor({state:'visible'});await cardFits(page);
    assert.ok((await page.locator('#graphTooltip').innerText()).includes(seed.display_name));
    await page.screenshot({path:path.join(OUT,'fullscreen-hover-desktop.png')});
+   await page.mouse.wheel(0,60);await page.locator('#graphTooltip').waitFor({state:'hidden'});
+   await node(page,seed.user_id).locator('circle').hover();await page.locator('#graphTooltip').waitFor({state:'visible'});
    await page.locator('#graphPlot').evaluate(el=>{el.scrollTop+=50;el.dispatchEvent(new Event('scroll'))});await page.locator('#graphTooltip').waitFor({state:'hidden'});
    assert.deepEqual(await counts(page),expected);
   });

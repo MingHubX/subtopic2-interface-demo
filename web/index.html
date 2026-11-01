@@ -510,7 +510,7 @@
       const id=String(n.id),label=svgEl('text',{x:a.x,y:a.y+26,'text-anchor':'middle',fill:'#466954','font-size':13},id.length>11?id.slice(0,8)+'…':id);label.append(svgEl('title',{},full));g.append(label);
       const show=()=>{graphView.selectedId=n.id;$('graphDetail').textContent=full;target.querySelectorAll('.graph-node').forEach(item=>item.setAttribute('aria-current',String(item===g)))};
       g.addEventListener('pointerenter',event=>showGraphTooltip(n,g,event));g.addEventListener('pointermove',event=>positionGraphTooltip(event,g));g.addEventListener('pointerleave',hideGraphTooltip);g.addEventListener('blur',hideGraphTooltip);
-      g.addEventListener('click',event=>{show();showGraphTooltip(n,g,event)});g.addEventListener('focus',event=>{show();showGraphTooltip(n,g,event)});g.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();show();showGraphTooltip(n,g,event)}});svg.append(g);
+      g.addEventListener('click',event=>{show();showGraphTooltip(n,g,event)});g.addEventListener('focus',()=>{show();requestAnimationFrame(()=>{if(g.isConnected&&document.activeElement===g)showGraphTooltip(n,g)})});g.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();show();showGraphTooltip(n,g,event)}});svg.append(g);
     });
     cohorts.forEach(c=>{const span=document.createElement('span'),dot=document.createElement('i');dot.className='dot';dot.style.background=colors.get(c.cohort_id);span.append(dot,document.createTextNode(c.name));legend.append(span)});
     const seed=document.createElement('span'),dot=document.createElement('i');dot.className='dot seed';seed.append(dot,document.createTextNode('初始发布用户'));legend.append(seed);
@@ -631,6 +631,12 @@
   $('graphZoomOut').addEventListener('click',()=>{graphView.fit=false;graphView.zoom=Math.max(.025,graphView.zoom/1.25);applyGraphZoom(true)});
   $('graphFitBtn').addEventListener('click',()=>{graphView.fit=true;applyGraphZoom()});
   $('graphActualSizeBtn').addEventListener('click',()=>{graphView.fit=false;graphView.zoom=1;applyGraphZoom(true)});
+  // Hide on user scrolling, while allowing the browser's automatic scroll to
+  // reveal a hovered or keyboard-focused node without immediately hiding it.
+  $('graphPlot').addEventListener('wheel',hideGraphTooltip,{passive:true});
+  $('graphPlot').addEventListener('touchmove',hideGraphTooltip,{passive:true});
+  $('graphPlot').addEventListener('pointerdown',event=>{if(event.target===$('graphPlot'))hideGraphTooltip()});
+  $('graphPlot').addEventListener('keydown',event=>{if(event.target===$('graphPlot')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End',' '].includes(event.key))hideGraphTooltip()});
   $('graphPlot').addEventListener('scroll',event=>{if(!event.isTrusted)hideGraphTooltip()});
   document.addEventListener('fullscreenchange',()=>{if(graphView.expanded&&graphView.native&&!document.fullscreenElement)closeGraphFullscreen()});
   let resizeTimer;const observer=new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.outputs&&!$('resultBody').hidden){drawChart(state.outputs.timeseries.items||[]);drawFreshnessChart(state.outputs.timeseries.items||[]);drawGraph(state.outputs.graph);if(state.outputs.opinions)drawOpinionChart(state.outputs.opinions.timeseries||[]);if(state.outputs.propagation)drawPostGraph(state.outputs.propagation)}},120)});observer.observe($('chartPlot'));observer.observe($('freshnessPlot'));observer.observe($('graphPlot'));observer.observe($('opinionPlot'));observer.observe($('postGraphPlot'));
