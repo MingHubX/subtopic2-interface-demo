@@ -10,10 +10,10 @@ import unittest
 from unittest.mock import patch
 
 from agent_model import run_agent_simulation
-from ollama_policy import OllamaPolicy, OllamaPolicyError
+from api_policy import APIPolicy, APIPolicyError
 from test_agent_model import EagerPolicy, ZeroRandom, fixture, request
-from test_ollama_model import DynamicHTTP
-from test_ollama_policy import FakeHTTP, PARAMETERS, context, response
+from test_api_model import DynamicHTTP
+from test_api_policy import FakeHTTP, KEY, PARAMETERS, context, response
 
 
 def natural_request(data, *, qwen=False, **parameters):
@@ -25,8 +25,11 @@ def natural_request(data, *, qwen=False, **parameters):
 
 
 def controlled_run(data, body=None, **kwargs):
+    body = body or natural_request(data)
+    if body.get('engine') == 'ollama_agent_demo' and 'policy' not in kwargs:
+        kwargs['policy'] = APIPolicy(body['llm_parameters'], KEY, should_cancel=kwargs.get('should_cancel'))
     with patch('agent_model.random.Random', return_value=ZeroRandom()):
-        return run_agent_simulation(data, body or natural_request(data), **kwargs)
+        return run_agent_simulation(data, body, **kwargs)
 
 
 class NaturalModelTests(unittest.TestCase):
@@ -163,9 +166,9 @@ class NaturalModelTests(unittest.TestCase):
         self.assertEqual(len(result['propagation']['posts']), 2)
 
 
-class NaturalQwenTests(unittest.TestCase):
+class NaturalAPITests(unittest.TestCase):
     def test_null_budget_allows_more_than_old_500_mock_calls(self):
-        policy = OllamaPolicy({**PARAMETERS, 'max_calls': None})
+        policy = APIPolicy({**PARAMETERS, 'max_calls': None}, KEY)
         fake = FakeHTTP([response()] * 501)
         with patch.object(policy, '_request_json', side_effect=fake):
             for _ in range(501): policy.decide(context(), random.Random(7))
@@ -175,7 +178,7 @@ class NaturalQwenTests(unittest.TestCase):
 
     def test_pre_cancel_qwen_never_connects_or_claims_inference(self):
         data = fixture()
-        with patch('ollama_policy.OllamaPolicy._request_json') as network:
+        with patch('api_policy.APIPolicy._request_json') as network:
             result = controlled_run(data, natural_request(data, qwen=True), should_cancel=lambda: True)
         network.assert_not_called()
         self.assertEqual(result['summary']['steps_completed'], 0)
@@ -191,7 +194,7 @@ class NaturalQwenTests(unittest.TestCase):
             value = fake(path, body)
             if path == '/api/chat': stopped.set()
             return value
-        with patch('ollama_policy.OllamaPolicy._request_json', side_effect=transport):
+        with patch('api_policy.APIPolicy._request_json', side_effect=transport):
             result = controlled_run(data, natural_request(data, qwen=True), should_cancel=stopped.is_set)
         self.assertEqual(result['summary']['llm_calls'], 1)
         self.assertEqual(result['summary']['total_posts'], 2)
@@ -207,14 +210,14 @@ class NaturalQwenTests(unittest.TestCase):
         def transport(path, body=None):
             if path == '/api/chat':
                 stopped.set()
-                raise OllamaPolicyError('ollama_connection_lost', 'mock connection loss')
+                raise APIPolicyError('api_connection_lost', 'mock connection loss')
             return fake(path, body)
-        with patch('ollama_policy.OllamaPolicy._request_json', side_effect=transport):
+        with patch('api_policy.APIPolicy._request_json', side_effect=transport):
             result = controlled_run(data, natural_request(data, qwen=True), should_cancel=stopped.is_set)
         self.assertEqual(result['summary']['llm_calls'], 1)
         self.assertFalse(result['metadata']['llm_used'])
         self.assertEqual(result['summary']['finished_reason'], 'cancelled')
-        self.assertEqual(result['llm']['calls'][0]['error']['code'], 'ollama_connection_lost')
+        self.assertEqual(result['llm']['calls'][0]['error']['code'], 'api_connection_lost')
         self.assertEqual(len(result['opinions']['events']), 2)
         self.assertEqual(result['agents']['decisions'], [])
 
@@ -226,22 +229,23 @@ class NaturalQwenTests(unittest.TestCase):
             value = fake(path, body)
             if path == '/api/chat': stopped.set()
             return value
-        with patch('ollama_policy.OllamaPolicy._request_json', side_effect=transport):
+        with patch('api_policy.APIPolicy._request_json', side_effect=transport):
             result = controlled_run(data, natural_request(data, qwen=True), should_cancel=stopped.is_set)
         self.assertEqual(result['summary']['llm_calls'], 1)
         self.assertEqual(len([row for row in fake.requests if row[0] == '/api/chat']), 1)
         self.assertEqual(result['summary']['finished_reason'], 'cancelled')
-        self.assertEqual(result['llm']['calls'][0]['error']['code'], 'ollama_decision_invalid')
+        self.assertEqual(result['llm']['calls'][0]['error']['code'], 'api_decision_invalid')
 
     def test_cancel_while_waiting_for_inference_lock_is_not_a_chat_attempt(self):
         data = fixture()
         stopped = threading.Event()
         fake = FakeHTTP()
-        @contextmanager
-        def lock():
-            stopped.set()
-            yield
-        with patch('ollama_policy.OllamaPolicy._request_json', side_effect=fake), patch('ollama_policy._INFERENCE_LOCK', lock()):
+        class StopLock:
+            def __enter__(self):
+                stopped.set()
+            def __exit__(self, *_):
+                return False
+        with patch('api_policy.APIPolicy._request_json', side_effect=fake), patch('api_policy._INFERENCE_LOCK', StopLock()):
             result = controlled_run(data, natural_request(data, qwen=True), should_cancel=stopped.is_set)
         self.assertFalse(any(path == '/api/chat' for path, _ in fake.requests))
         self.assertEqual(result['summary']['llm_calls'], 0)

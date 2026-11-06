@@ -10,6 +10,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import sys
 import tempfile
@@ -20,9 +21,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
-from urllib.request import urlopen
 
-from contracts import AGENT_ENGINE, OLLAMA_ENGINE, OPINION_ENGINE, LLM_DEFAULTS, ValidationError, validate_dataset, validate_simulation
+from contracts import AGENT_ENGINE, OLLAMA_ENGINE, OPINION_ENGINE, ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
 from capabilities import service_capabilities
 
@@ -64,24 +64,6 @@ def write_json(path, value):
 def read_json(path):
     with path.open(encoding='utf-8') as stream:
         return json.load(stream)
-
-
-def local_model_status():
-    result = {'provider': 'ollama', 'model': LLM_DEFAULTS['model'],
-              'endpoint': 'http://127.0.0.1:11434', 'service_available': False,
-              'model_installed': False, 'available': False, 'model_digest': None,
-              'detail': '无法连接本机 Ollama，请启动 Ollama 后重试。'}
-    try:
-        with urlopen('http://127.0.0.1:11434/api/tags', timeout=3) as response:
-            payload = json.load(response)
-        result['service_available'] = True
-        model = next((item for item in payload.get('models', []) if item.get('name') == LLM_DEFAULTS['model']), None)
-        result.update(model_installed=model is not None, available=model is not None,
-                      model_digest=model.get('digest') if model else None,
-                      detail='本机千问模型已安装；此检查不运行推理。' if model else 'Ollama 已连接，尚未找到 qwen2.5:7b。')
-    except (OSError, ValueError, TypeError, AttributeError):
-        pass
-    return result
 
 
 class APIError(Exception):
@@ -145,11 +127,18 @@ class Store:
                 raise APIError(404, 'dataset_not_found', '找不到该数据集，请先导入课题一数据。')
             return validate_dataset(read_json(path))
 
-    def submit(self, payload):
+    def submit(self, payload, *, api_key=None):
         if not isinstance(payload, dict):
             raise APIError(422, 'invalid_request', '请求必须是 JSON 对象。')
         dataset = self.dataset(payload.get('dataset_id'))
         request = validate_simulation(payload, dataset)
+        provider = None
+        if request['engine'] == OLLAMA_ENGINE:
+            provider = request['llm_parameters']['provider']
+            if not isinstance(api_key, str) or not api_key or len(api_key) > 512 or any(ord(char) < 33 or ord(char) > 126 for char in api_key):
+                raise APIError(422, 'api_key_required', '请在页面输入本次任务的外部模型 API 密钥。')
+        elif api_key is not None:
+            raise APIError(422, 'api_key_not_allowed', '仅外部 API Agent 任务使用 API 密钥。')
         job_id = uuid.uuid4().hex
         with self.lock:
             if self.stopping:
@@ -161,7 +150,7 @@ class Store:
                 job['status'] in ('queued', 'running', 'cancelling') and job.get('request', {}).get('engine') == OLLAMA_ENGINE
                 for job in self.jobs.values()
             ):
-                raise APIError(429, 'local_model_busy', '已有本地千问任务进行中，请等待完成后再提交。')
+                raise APIError(429, 'model_api_busy', '已有外部模型 API 任务进行中，请等待完成后再提交。')
             folder = self.runtime / 'jobs' / job_id
             folder.mkdir(parents=True)
             metadata = {
@@ -180,12 +169,16 @@ class Store:
                                 profile_effect_modeled=True, llm_used=False,
                                 memory_retrieval_mode='recency_importance_structured_relevance',
                                 reflection_mode='evidence_based_rule_summary')
+                if request.get('recommendation_parameters', {}).get('mode') == 'xiaohongshu_like_v1':
+                    metadata.update(recommendation_mode='xiaohongshu_like_v1',
+                                    recommendation_parameters=dict(request['recommendation_parameters']),
+                                    platform_recommendation_modeled=True, modality_effect_modeled=False)
             if request['engine'] == OLLAMA_ENGINE:
-                from ollama_policy import PROMPT_VERSION
-                metadata.update(agent_policy='ollama_qwen25', llm_used=False,
+                from api_policy import PROMPT_VERSION
+                metadata.update(agent_policy='compatible_api', llm_used=False,
                                 llm_parameters=dict(request['llm_parameters']),
-                                llm_model=LLM_DEFAULTS['model'], llm_provider='ollama',
-                                llm_prompt_version=PROMPT_VERSION, decision_mode='ollama',
+                                llm_model=request['llm_parameters']['model'], llm_provider=provider,
+                                llm_prompt_version=PROMPT_VERSION, decision_mode='api',
                                 llm_corrected_decisions=0, llm_retried_calls=0,
                                 llm_skipped_decisions=0, llm_invalid_calls=0)
             state = {
@@ -196,7 +189,7 @@ class Store:
             }
             if request['engine'] == OLLAMA_ENGINE:
                 state['llm_progress'] = {'completed_calls': 0, 'max_calls': request['llm_parameters']['max_calls'],
-                                         'active_user_id': None, 'model': LLM_DEFAULTS['model'],
+                                         'active_user_id': None, 'model': request['llm_parameters']['model'],
                                          'status': 'generating', 'last_call_seconds': None,
                                          'corrected_decisions': 0, 'retried_calls': 0,
                                          'skipped_decisions': 0, 'invalid_calls': 0}
@@ -205,7 +198,7 @@ class Store:
             write_json(folder / 'state.json', state)
             self.jobs[job_id] = state
             self.cancel_events[job_id] = threading.Event()
-            self.executor.submit(self._run, job_id, dataset, request)
+            self.executor.submit(self._run, job_id, dataset, request, api_key)
         return {'job_id': job_id, 'status': 'queued', 'status_url': '/api/v1/simulations/' + job_id}
 
     def cancel(self, job_id):
@@ -222,6 +215,20 @@ class Store:
                 self._update(job_id, status='cancelling', cancel_requested=True, cancel_requested_at=now())
             return {'job_id': job_id, 'status': 'cancelling', 'cancel_requested': True}
 
+    def delete(self, job_id):
+        """Remove one finished task and its saved inputs, outputs, and model audit."""
+        with self.lock:
+            if not isinstance(job_id, str) or not JOB_PATTERN.fullmatch(job_id) or job_id not in self.jobs:
+                raise APIError(404, 'job_not_found', '找不到该任务。')
+            if self.jobs[job_id]['status'] not in ('completed', 'cancelled', 'failed'):
+                raise APIError(409, 'job_not_finished', '任务仍在运行，请先停止或等待完成后再删除。')
+            folder = self.runtime / 'jobs' / job_id
+            if folder.exists():
+                shutil.rmtree(folder)
+            del self.jobs[job_id]
+            self.cancel_events.pop(job_id, None)
+        return {'job_id': job_id, 'deleted': True}
+
     def begin_shutdown(self):
         """Keep status reads available while current calls drain cooperatively."""
         with self.lock:
@@ -235,7 +242,7 @@ class Store:
             self.jobs[job_id].update(changes)
             write_json(self.runtime / 'jobs' / job_id / 'state.json', self.jobs[job_id])
 
-    def _run(self, job_id, dataset, request):
+    def _run(self, job_id, dataset, request, api_key=None):
         try:
             stop_event = self.cancel_events.get(job_id)
             should_cancel = lambda: stop_event is not None and stop_event.is_set()
@@ -245,7 +252,7 @@ class Store:
                 self._update(job_id, progress={'completed_steps': step, 'total_steps': total})
 
             if request['engine'] == OLLAMA_ENGINE:
-                from ollama_policy import OllamaPolicyError
+                from api_policy import APIPolicy, APIPolicyError
                 audit_count = 0
                 def decision_progress(event):
                     nonlocal audit_count
@@ -266,9 +273,12 @@ class Store:
                         metadata['llm_used'] = bool(metadata.get('llm_used') or generated)
                     self._update(job_id, llm_progress=event, metadata=metadata)
                 try:
-                    result = run_simulation(dataset, request, progress, decision_callback=decision_progress, should_cancel=should_cancel)
-                except OllamaPolicyError as exc:
-                    logging.warning('Local model task failed %s: %s', job_id, exc.code)
+                    policy = APIPolicy(request['llm_parameters'], api_key,
+                                       progress_callback=decision_progress, should_cancel=should_cancel)
+                    result = run_simulation(dataset, request, progress, decision_callback=decision_progress,
+                                            should_cancel=should_cancel, policy=policy)
+                except APIPolicyError as exc:
+                    logging.warning('Model API task failed %s: %s', job_id, exc.code)
                     self._update(job_id, status='failed', finished_at=now(),
                                  error={'code': exc.code, 'message': exc.message})
                     return
@@ -313,8 +323,8 @@ class Store:
     def job_dataset(self, job_id):
         if not isinstance(job_id, str):
             raise APIError(404, 'job_not_found', '找不到该任务。')
-        self.state(job_id)
         with self.lock:
+            self.state(job_id)
             path = self.runtime / 'jobs' / job_id / 'dataset.json'
             if not path.is_file():
                 raise APIError(404, 'job_dataset_not_found', '该任务的输入快照不存在，无法恢复原始输入。')
@@ -336,16 +346,16 @@ class Store:
         return state
 
     def result(self, job_id):
-        state = self.state(job_id)
-        if state['status'] not in ('completed', 'cancelled'):
-            raise APIError(409, 'result_not_ready', '任务尚未完成，当前没有可读取的完整结果。',
-                           job_id=job_id, status=state['status'], task_error=state['error'])
         with self.lock:
+            state = self.state(job_id)
+            if state['status'] not in ('completed', 'cancelled'):
+                raise APIError(409, 'result_not_ready', '任务尚未完成，当前没有可读取的完整结果。',
+                               job_id=job_id, status=state['status'], task_error=state['error'])
             return read_json(self.runtime / 'jobs' / job_id / 'result.json')
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'Task2Demo/1.7'
+    server_version = 'Task2Demo/2.0'
 
     def log_message(self, fmt, *args):
         logging.info('%s %s', self.address_string(), fmt % args)
@@ -416,8 +426,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, read_json(ROOT / 'data' / 'sample_agent_dataset.json'))
         if method == 'GET' and path == '/api/v1/example-qwen-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_qwen_dataset.json'))
-        if method == 'GET' and path == '/api/v1/local-model-status':
-            return self._json(200, local_model_status())
         if method == 'GET' and path == '/api/v1/capabilities':
             return self._json(200, service_capabilities())
         if method == 'GET' and path == '/api/v1/openapi.json':
@@ -429,13 +437,19 @@ class Handler(BaseHTTPRequestHandler):
         if method == 'POST' and path == '/api/v1/datasets':
             return self._json(201, store.import_dataset(self._body()))
         if method == 'POST' and path == '/api/v1/simulations':
-            return self._json(202, store.submit(self._body()))
+            credentials = self.headers.get_all('X-Model-Api-Key', [])
+            if len(credentials) > 1:
+                raise APIError(400, 'duplicate_api_key', 'API 密钥请求头不能重复。')
+            return self._json(202, store.submit(self._body(), api_key=credentials[0] if credentials else None))
         match = re.fullmatch(r'/api/v1/simulations/([^/]+)/cancel', path)
         if method == 'POST' and match:
             body = self._body()
             if not isinstance(body, dict) or body:
                 raise ValidationError('cancel', '停止请求应为一个空 JSON 对象')
             return self._json(202, store.cancel(match.group(1)))
+        match = re.fullmatch(r'/api/v1/simulations/([^/]+)', path)
+        if method == 'DELETE' and match:
+            return self._json(200, store.delete(match.group(1)))
         match = re.fullmatch(r'/api/v1/datasets/([^/]+)', path)
         if method == 'GET' and match:
             return self._json(200, store.dataset(match.group(1)))
@@ -489,10 +503,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self._safe('POST')
 
+    def do_DELETE(self):
+        self._safe('DELETE')
+
     def do_OPTIONS(self):
         self.send_response(204)
-        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Model-Api-Key')
         origin = self.headers.get('Origin', '')
         parsed = urlsplit(origin)
         if parsed.hostname in ('127.0.0.1', 'localhost', '::1') and parsed.scheme in ('http', 'https'):

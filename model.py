@@ -16,13 +16,13 @@ AGENT_ENGINE_VERSION = "local-agent-demo-1.1"
 OLLAMA_ENGINE_VERSION = "ollama-agent-demo-1.2"
 
 
-def run_simulation(dataset, request, progress_callback=None, *, decision_callback=None, should_cancel=None):
+def run_simulation(dataset, request, progress_callback=None, *, decision_callback=None, should_cancel=None, policy=None):
     dataset = validate_dataset(dataset)
     request = validate_simulation(request, dataset)
     if request["engine"] in (AGENT_ENGINE, OLLAMA_ENGINE):
         from agent_model import run_agent_simulation
         if request["engine"] == OLLAMA_ENGINE:
-            return run_agent_simulation(dataset, request, progress_callback, decision_callback=decision_callback, should_cancel=should_cancel)
+            return run_agent_simulation(dataset, request, progress_callback, policy=policy, decision_callback=decision_callback, should_cancel=should_cancel)
         if should_cancel is not None:
             return run_agent_simulation(dataset, request, progress_callback, should_cancel=should_cancel)
         return run_agent_simulation(dataset, request, progress_callback)

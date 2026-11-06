@@ -8,11 +8,11 @@ import unittest
 from unittest.mock import patch
 
 from agent_model import run_agent_simulation
-from ollama_policy import OllamaPolicyError
+from api_policy import APIPolicy, APIPolicyError
 from server import Store
 from test_agent_model import ZeroRandom, fixture
-from test_ollama_model import body
-from test_ollama_policy import FakeHTTP, response
+from test_api_model import body
+from test_api_policy import FakeHTTP, KEY, PARAMETERS, response
 
 
 class CorrectingHTTP(FakeHTTP):
@@ -26,15 +26,16 @@ class CorrectingHTTP(FakeHTTP):
             return super().__call__(path, request_body)
         self.requests.append((path, copy.deepcopy(request_body)))
         # The initial user message always contains only this agent's context.
-        source = json.loads(request_body['messages'][1]['content'])['context']
-        memories = request_body['format']['properties']['source_memory_id']['enum']
+        payload = json.loads(request_body['messages'][1]['content'])
+        source = payload['context']
+        memories = payload['response_schema']['properties']['source_memory_id']['enum']
         if self.mode == 'skip' and source['user_id'] == 'u2':
             self.bad_calls += 1
             return response(source_memory_id='unseen-memory', evidence_memory_ids=['unseen-memory'])
         if self.mode == 'repair' and len(memories) >= 2:
             return response(source_memory_id=memories[0], evidence_memory_ids=[memories[1]])
         if self.mode == 'offline':
-            raise OllamaPolicyError('ollama_timeout', 'explicit model double timeout')
+            raise APIPolicyError('api_timeout', 'explicit model double timeout')
         return response(source_memory_id=memories[0], evidence_memory_ids=[memories[0]])
 
 
@@ -60,8 +61,8 @@ class CorrectionIntegrationTests(unittest.TestCase):
         data = fixture(values=[0, 0, 0], edges=[(1, 2), (1, 3)])
         transport = CorrectingHTTP('skip')
         with patch('agent_model.random.Random', return_value=ZeroRandom()), patch(
-                'ollama_policy.OllamaPolicy._request_json', side_effect=transport):
-            result = run_agent_simulation(data, natural_request(data))
+                'api_policy.APIPolicy._request_json', side_effect=transport):
+            result = run_agent_simulation(data, natural_request(data), policy=APIPolicy(PARAMETERS, KEY))
         self.assertEqual(transport.bad_calls, 3)
         decisions = {row['user_id']: row for row in result['agents']['decisions']}
         self.assertTrue(decisions['u2']['skipped'])
@@ -82,8 +83,8 @@ class CorrectionIntegrationTests(unittest.TestCase):
         data = fixture(values=[0, 0, 0, 0], edges=[(1, 2), (1, 3), (2, 4), (3, 4)])
         transport = CorrectingHTTP('repair')
         with patch('agent_model.random.Random', return_value=ZeroRandom()), patch(
-                'ollama_policy.OllamaPolicy._request_json', side_effect=transport):
-            result = run_agent_simulation(data, natural_request(data))
+                'api_policy.APIPolicy._request_json', side_effect=transport):
+            result = run_agent_simulation(data, natural_request(data), policy=APIPolicy(PARAMETERS, KEY))
         repaired = next(row for row in result['agents']['decisions'] if row.get('validation_repaired'))
         self.assertEqual(repaired['user_id'], 'u4')
         self.assertTrue(repaired['executed'])
@@ -107,8 +108,8 @@ class CorrectionIntegrationTests(unittest.TestCase):
             try:
                 store.import_dataset(data)
                 with patch('agent_model.random.Random', return_value=ZeroRandom()), patch(
-                        'ollama_policy.OllamaPolicy._request_json', side_effect=transport):
-                    job_id = store.submit(natural_request(data))['job_id']
+                        'api_policy.APIPolicy._request_json', side_effect=transport):
+                    job_id = store.submit(natural_request(data), api_key=KEY)['job_id']
                     state = wait_for_task(store, job_id)
                 self.assertEqual(state['status'], 'completed', state)
                 self.assertIsNone(state['error'])
@@ -118,7 +119,7 @@ class CorrectionIntegrationTests(unittest.TestCase):
                 self.assertEqual(result['summary']['llm_skipped_decisions'], 1)
                 saved = json.loads((Path(directory) / 'jobs' / job_id / 'llm_calls/000003.json').read_text())
                 self.assertTrue(saved['skipped'])
-                self.assertEqual(saved['error']['code'], 'ollama_decision_invalid')
+                self.assertEqual(saved['error']['code'], 'api_decision_invalid')
             finally:
                 store.executor.shutdown(wait=True)
             restarted = Store(Path(directory))
@@ -136,11 +137,11 @@ class CorrectionIntegrationTests(unittest.TestCase):
             try:
                 store.import_dataset(data)
                 with patch('agent_model.random.Random', return_value=ZeroRandom()), patch(
-                        'ollama_policy.OllamaPolicy._request_json', side_effect=transport):
-                    job_id = store.submit(natural_request(data))['job_id']
+                        'api_policy.APIPolicy._request_json', side_effect=transport):
+                    job_id = store.submit(natural_request(data), api_key=KEY)['job_id']
                     state = wait_for_task(store, job_id)
                 self.assertEqual(state['status'], 'failed')
-                self.assertEqual(state['error']['code'], 'ollama_timeout')
+                self.assertEqual(state['error']['code'], 'api_timeout')
                 self.assertEqual(state['metadata']['llm_skipped_decisions'], 0)
             finally:
                 store.executor.shutdown(wait=True)

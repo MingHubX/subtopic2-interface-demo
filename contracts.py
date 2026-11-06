@@ -2,14 +2,16 @@
 
 import math
 import re
+from decimal import Decimal, ROUND_CEILING
 
 SCHEMA_VERSION = "1.0"
 ENGINE = "ic_demo"
 OPINION_ENGINE = "ic_deffuant_demo"
 AGENT_ENGINE = "local_agent_demo"
 OLLAMA_ENGINE = "ollama_agent_demo"
+API_PROVIDERS = ("openai", "deepseek", "qwen")
 LLM_DEFAULTS = {
-    "model": "qwen2.5:7b", "max_calls": 80, "timeout_seconds": 60,
+    "max_calls": 80, "timeout_seconds": 60,
     "temperature": 0.2, "max_output_tokens": 384,
 }
 AGENT_DEFAULTS = {
@@ -26,9 +28,18 @@ OPINION_DEFAULTS = {
     "criticize_probability": 0.2,
 }
 TIME_DEFAULTS = {"step_minutes": 30.0, "half_life_minutes": 180.0}
+RECOMMENDATION_MODE = "xiaohongshu_like_v1"
+RECOMMENDATION_DEFAULTS = {
+    "feed_size": 2,
+    "max_impressions_per_step": 12,
+    "daily_sessions_at_full_activity": 2.0,
+    "exploration_rate": 0.15,
+    "open_probability": 0.25,
+}
 MAX_USERS = 500
 MAX_RELATIONS = 10000
 MAX_STEPS = 100
+MAX_DURATION_MINUTES = 43200
 DEFAULT_SEED = 20261029
 ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,80}\Z", re.ASCII)
 
@@ -242,7 +253,7 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct", "recommendation_parameters"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
@@ -261,7 +272,7 @@ def validate_simulation(payload, dataset):
         seen.add(uid)
     engine = payload.get("engine", ENGINE)
     if engine not in (ENGINE, OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
-        raise ValidationError("simulation.engine", "当前支持 ic_demo、ic_deffuant_demo、local_agent_demo 和本地千问 ollama_agent_demo")
+        raise ValidationError("simulation.engine", "当前支持 ic_demo、ic_deffuant_demo、local_agent_demo 和外部 API Agent（历史引擎名 ollama_agent_demo）")
     opinion_parameters = None
     if engine in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
         for i, user in enumerate(dataset["users"]):
@@ -293,11 +304,39 @@ def validate_simulation(payload, dataset):
         raise ValidationError("simulation.run_until_extinct", "自然结束模式仅适用于用户 Agent 引擎")
     if natural and payload.get("steps") is not None:
         raise ValidationError("simulation.steps", "自然结束模式不接受固定步数；请省略 steps 或设为 null")
+    timing_parameters = None
+    duration = None
+    if "time_parameters" in payload or engine in (AGENT_ENGINE, OLLAMA_ENGINE):
+        if engine not in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
+            raise ValidationError("simulation.time_parameters", "时间衰减参数仅适用于态度传播及用户 Agent 引擎")
+        parameters = _object(payload.get("time_parameters", {}), "simulation.time_parameters",
+                             optional=(*TIME_DEFAULTS, "duration_minutes"))
+        timing_parameters = {
+            name: _bounded_number(parameters.get(name, default), f"simulation.time_parameters.{name}", 1, 1440 if name == "step_minutes" else 43200)
+            for name, default in TIME_DEFAULTS.items()
+        }
+        if "duration_minutes" in parameters:
+            if engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
+                raise ValidationError("simulation.time_parameters.duration_minutes", "模拟总时长仅适用于用户 Agent 引擎")
+            duration = _bounded_number(parameters["duration_minutes"], "simulation.time_parameters.duration_minutes",
+                                       1, MAX_DURATION_MINUTES)
+            if natural:
+                raise ValidationError("simulation.run_until_extinct", "按模拟总时长结束时不能同时启用自然结束模式")
+            timing_parameters["duration_minutes"] = duration
+    if duration is not None:
+        # Decimal avoids a spurious extra round for e.g. 4.2 / 1.4.
+        steps = int((Decimal(str(duration)) / Decimal(str(timing_parameters["step_minutes"]))).to_integral_value(rounding=ROUND_CEILING))
+        if payload.get("steps") is not None:
+            supplied_steps = _integer(payload["steps"], "simulation.steps", 1, MAX_DURATION_MINUTES)
+            if supplied_steps != steps:
+                raise ValidationError("simulation.steps", "应省略 steps，或与模拟总时长推导的轮数一致")
+    else:
+        steps = None if natural else _integer(payload.get("steps", 12), "simulation.steps", 1, MAX_STEPS)
     result = {
         "dataset_id": did,
         "content_id": cid,
         "publisher_ids": sorted(seen),
-        "steps": None if natural else _integer(payload.get("steps", 12), "simulation.steps", 1, MAX_STEPS),
+        "steps": steps,
         "random_seed": _integer(payload.get("random_seed", DEFAULT_SEED), "simulation.random_seed", 0, 2**32 - 1),
         "engine": engine,
         "scenario_name": _text(payload.get("scenario_name", "演示发布方案"), "simulation.scenario_name", 200),
@@ -306,14 +345,8 @@ def validate_simulation(payload, dataset):
         result["run_until_extinct"] = natural
     if opinion_parameters is not None:
         result["opinion_parameters"] = opinion_parameters
-    if "time_parameters" in payload or engine in (AGENT_ENGINE, OLLAMA_ENGINE):
-        if engine not in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
-            raise ValidationError("simulation.time_parameters", "时间衰减参数仅适用于态度传播及用户 Agent 引擎")
-        parameters = _object(payload.get("time_parameters", {}), "simulation.time_parameters", optional=tuple(TIME_DEFAULTS))
-        result["time_parameters"] = {
-            name: _bounded_number(parameters.get(name, default), f"simulation.time_parameters.{name}", 1, 1440 if name == "step_minutes" else 43200)
-            for name, default in TIME_DEFAULTS.items()
-        }
+    if timing_parameters is not None:
+        result["time_parameters"] = timing_parameters
     if "agent_parameters" in payload or engine in (AGENT_ENGINE, OLLAMA_ENGINE):
         if engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
             raise ValidationError("simulation.agent_parameters", "用户 Agent 参数仅适用于 local_agent_demo 和 ollama_agent_demo")
@@ -327,14 +360,50 @@ def validate_simulation(payload, dataset):
         }
         if result["agent_parameters"]["retrieval_count"] > result["agent_parameters"]["memory_limit"]:
             raise ValidationError("simulation.agent_parameters.retrieval_count", "检索条数不能大于每人记忆容量")
+    if "recommendation_parameters" in payload:
+        if engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
+            raise ValidationError("simulation.recommendation_parameters", "小红书式推荐仅适用于用户 Agent 引擎")
+        p = _object(payload["recommendation_parameters"], "simulation.recommendation_parameters",
+                    optional=("mode", *RECOMMENDATION_DEFAULTS))
+        mode = p.get("mode", "off")
+        if mode not in ("off", RECOMMENDATION_MODE):
+            raise ValidationError("simulation.recommendation_parameters.mode", "须为 off 或 xiaohongshu_like_v1")
+        if mode == RECOMMENDATION_MODE and duration is None:
+            raise ValidationError("simulation.time_parameters.duration_minutes", "小红书式推荐首版须设置模拟总时长")
+        result["recommendation_parameters"] = {
+            "mode": mode,
+            "feed_size": _integer(p.get("feed_size", RECOMMENDATION_DEFAULTS["feed_size"]),
+                                  "simulation.recommendation_parameters.feed_size", 1, 5),
+            "max_impressions_per_step": _integer(p.get("max_impressions_per_step", RECOMMENDATION_DEFAULTS["max_impressions_per_step"]),
+                                                 "simulation.recommendation_parameters.max_impressions_per_step", 1, 50),
+            "daily_sessions_at_full_activity": _bounded_number(
+                p.get("daily_sessions_at_full_activity", RECOMMENDATION_DEFAULTS["daily_sessions_at_full_activity"]),
+                "simulation.recommendation_parameters.daily_sessions_at_full_activity", 0, 24),
+            "exploration_rate": _probability(p.get("exploration_rate", RECOMMENDATION_DEFAULTS["exploration_rate"]),
+                                             "simulation.recommendation_parameters.exploration_rate"),
+            "open_probability": _probability(p.get("open_probability", RECOMMENDATION_DEFAULTS["open_probability"]),
+                                              "simulation.recommendation_parameters.open_probability"),
+        }
     if "llm_parameters" in payload or engine == OLLAMA_ENGINE:
         if engine != OLLAMA_ENGINE:
-            raise ValidationError("simulation.llm_parameters", "本地模型参数仅适用于 ollama_agent_demo")
-        parameters = _object(payload.get("llm_parameters", {}), "simulation.llm_parameters", optional=tuple(LLM_DEFAULTS))
-        if parameters.get("model", LLM_DEFAULTS["model"]) != LLM_DEFAULTS["model"]:
-            raise ValidationError("simulation.llm_parameters.model", "本版固定使用本机已安装的 qwen2.5:7b")
+            raise ValidationError("simulation.llm_parameters", "模型 API 参数仅适用于 ollama_agent_demo（历史引擎名，现仅支持外部 API）")
+        parameters = _object(payload.get("llm_parameters", {}), "simulation.llm_parameters",
+                             optional=(*LLM_DEFAULTS, "provider", "model"))
+        provider = parameters.get("provider")
+        if provider == "ollama":
+            raise ValidationError("simulation.llm_parameters.provider",
+                                  "本机 Ollama 调用已移除；请使用 openai、deepseek 或 qwen 外部 API")
+        if provider not in API_PROVIDERS:
+            raise ValidationError("simulation.llm_parameters.provider",
+                                  "provider 必填，且须为 openai、deepseek 或 qwen")
+        model = parameters.get("model")
+        if not isinstance(model, str) or not model.strip() or len(model) > 100 or \
+                not re.fullmatch(r"[A-Za-z0-9._:/-]+", model, re.ASCII):
+            raise ValidationError("simulation.llm_parameters.model",
+                                  "model 必填，应为 1 至 100 位的字母、数字或 . _ : / -")
         result["llm_parameters"] = {
-            "model": LLM_DEFAULTS["model"],
+            "provider": provider,
+            "model": model,
             "max_calls": None if parameters.get("max_calls", 80) is None else _integer(parameters.get("max_calls", 80), "simulation.llm_parameters.max_calls", 1, 500),
             "timeout_seconds": _integer(parameters.get("timeout_seconds", 60), "simulation.llm_parameters.timeout_seconds", 5, 180),
             "temperature": _bounded_number(parameters.get("temperature", 0.2), "simulation.llm_parameters.temperature", 0, 1),

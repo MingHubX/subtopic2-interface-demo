@@ -12,7 +12,7 @@
 
 ## 提交前检查
 
-在项目根目录运行下面九组离线检查，无需启动服务，也不调用本地或云端大模型：
+在项目根目录运行下面各组离线检查，无需启动服务，也不调用本地或云端大模型：
 
 ```sh
 python3 -m unittest discover -s tests -p test_model.py -v
@@ -22,7 +22,8 @@ python3 -m unittest discover -s tests -p 'test_opinion*.py' -v
 python3 -m unittest discover -s tests -p test_demo_data.py -v
 python3 -m unittest discover -s tests -p 'test_time*.py' -v
 python3 -m unittest discover -s tests -p 'test_agent*.py' -v
-python3 -m unittest discover -s tests -p 'test_ollama*.py' -v
+python3 -m unittest discover -s tests -p 'test_api*.py' -v
+python3 -m unittest discover -s tests -p 'test_contract_docs.py' -v
 python3 -m unittest discover -s tests -p 'test_natural*.py' -v
 ```
 
@@ -30,13 +31,21 @@ Windows 环境按实际 Python 安装方式将 `python3` 换为 `python` 或 `py
 
 修改网页或接口后，再按 README 启动本机服务，用合成样例检查对应功能。HTTP 验收会导入测试数据并生成任务，应明确指定测试服务地址；生命周期验收会重启服务，只在专用测试副本中执行。
 
-网页另有十二组可选浏览器检查，需要 Node.js 18+、Playwright 和已安装的 Google Chrome；这些是开发检查依赖，Python服务只依赖标准库，千问引擎另需本机Ollama和已安装的qwen2.5:7b。在仓库根目录安装检查依赖：
+网页另有多组可选浏览器检查，需要 Node.js 18+、Playwright 和已安装的 Google Chrome；这些是开发检查依赖，Python服务只依赖标准库，API Agent 任务另需所选外部模型服务与 API 密钥。在仓库根目录安装检查依赖：
 
 ```sh
 npm install --no-save --package-lock=false playwright
 ```
 
-先在独立终端启动专用测试服务，使用单独的运行目录，避免把测试任务写入日常服务：
+运行中任务恢复检查 `check_active_job_ui.cjs` 使用纯 fixture：所有 API 响应和停止请求均由测试拦截，不向真实后端提交或停止任务，也不调用模型。它只从现有服务读取网页，可直接使用原来的 8765 服务，无需重启或另开端口：
+
+```sh
+DEMO_TEST_URL=http://127.0.0.1:8765 node tests/check_active_job_ui.cjs
+```
+
+该检查覆盖关闭后重开、任务地址与首页恢复、排队和停止中状态、短暂查询失败，以及完成后的结果读取。截图和报告保存在已忽略的 `output/playwright/active-job-ui/`。
+
+下面会写入后端的检查须在专用测试服务运行。先在独立终端启动服务，使用单独的运行目录，避免把测试任务写入日常服务：
 
 ```sh
 python3 server.py --port 8877 --runtime runtime/ui-check
@@ -61,12 +70,13 @@ DEMO_TEST_URL=http://127.0.0.1:8877 node tests/check_history_ui.cjs
 ```sh
 DEMO_TEST_URL=http://127.0.0.1:8765 DEMO_HISTORY_JOB=e3f70ce30fca4876b48565fb4d210706 node tests/check_graph_fullscreen_ui.cjs
 DEMO_TEST_URL=http://127.0.0.1:8765 DEMO_HISTORY_JOB=e3f70ce30fca4876b48565fb4d210706 node tests/check_post_graph_fullscreen_ui.cjs
+DEMO_TEST_URL=http://127.0.0.1:8765 DEMO_HISTORY_JOB=e3f70ce30fca4876b48565fb4d210706 node tests/check_channel_filter_ui.cjs
 DEMO_TEST_URL=http://127.0.0.1:8765 DEMO_HISTORY_JOB=e3f70ce30fca4876b48565fb4d210706 node tests/check_graph_gestures_ui.cjs
 ```
 
 手势检查使用浏览器真实 Ctrl＋滚轮输入，并合成 Safari 的手势事件检查累积缩放及清理逻辑；合成事件检查不代表已人工操作实体触控板或在 Safari 中完成实机验收。
 
-Windows PowerShell 先设置 `$env:DEMO_TEST_URL='http://127.0.0.1:8877'`，再分别执行上面的 `node` 命令。检查会导入合成数据、创建仿真任务，并将截图和报告写到已忽略的 `output/playwright/`。缩放检查使用 CSS zoom，不代表已测试浏览器原生缩放。检查后在服务终端按 Ctrl+C 停止。
+Windows PowerShell 先设置 `$env:DEMO_TEST_URL='http://127.0.0.1:8877'`，再分别执行上面的 `node` 命令。使用专用测试服务的检查会导入合成数据、创建仿真任务，并将截图和报告写到已忽略的 `output/playwright/`；上面的纯 fixture 恢复检查和只读图形检查不写入后端。缩放检查使用 CSS zoom，不代表已测试浏览器原生缩放。检查后在服务终端按 Ctrl+C 停止。
 
 ## 哪些文件可以提交
 
@@ -85,6 +95,6 @@ Windows PowerShell 先设置 `$env:DEMO_TEST_URL='http://127.0.0.1:8877'`，再�
 
 第一次上传、邀请成员和日常操作见 [GitHub 协作入门](docs/GitHub协作入门.md)。
 
-浏览器回归的前五组用测试专用路由将请求转为既有规则引擎；千问页面组使用明确的模型响应fixture，不做真实推理。真实本地千问验收需单独运行 `python3 tests/run_qwen_smoke.py --base-url http://127.0.0.1:8765`，会使用本机模型，结果保存在已忽略的 `output/qwen_validation/`。
+浏览器回归的前五组用测试专用路由将请求转为既有规则引擎；API 页面组使用明确的模型响应fixture，不做真实推理。真实外部 API 验收需单独运行 `python3 tests/run_api_smoke.py --base-url http://127.0.0.1:8765`，会使用真实模型服务与密钥，结果保存在已忽略的 `output/api_validation/`。
 
 自然传播组用明确模型替身验证500用户、499层、自然结束及协作取消；不要在自动检查中默认发起500人的无总预算真实推理。服务停止信号会协作取消Agent任务，并保留状态查询直到当前调用结束。

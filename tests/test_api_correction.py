@@ -7,8 +7,8 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from ollama_policy import MODEL, OllamaPolicy, OllamaPolicyError
-from test_ollama_policy import FakeHTTP, PARAMETERS, context, response
+from api_policy import APIPolicy, APIPolicyError
+from test_api_policy import FakeHTTP, KEY, PARAMETERS, context, response
 
 
 def two_source_context():
@@ -28,10 +28,10 @@ def failed_run_response():
                     reason="作为意见领袖，我认同并支持这些正面观点。")
 
 
-class OllamaCorrectionTests(unittest.TestCase):
+class APICorrectionTests(unittest.TestCase):
     def run_mock(self, replies, source=None, parameters=None):
         progress = []
-        policy = OllamaPolicy(parameters or PARAMETERS, progress_callback=progress.append)
+        policy = APIPolicy(parameters or PARAMETERS, KEY, progress_callback=progress.append)
         transport = FakeHTTP(replies)
         with patch.object(policy, "_request_json", side_effect=transport):
             decision = policy.decide(source or context(), random.Random(1))
@@ -46,7 +46,7 @@ class OllamaCorrectionTests(unittest.TestCase):
         self.assertEqual(decision["reason"], json.loads(raw["message"]["content"])["reason"])
         self.assertEqual(decision["evidence_memory_ids"], ["m-o0000041", "m-o0000072"])
         self.assertTrue(decision["validation_repaired"])
-        self.assertEqual(decision["decision_source"], "ollama")
+        self.assertEqual(decision["decision_source"], "api")
         self.assertIsNone(decision["_publication_probability"])
         call = report["calls"][0]
         self.assertEqual(raw, original)
@@ -95,7 +95,7 @@ class OllamaCorrectionTests(unittest.TestCase):
                 self.assertEqual(decision["source_post_id"], "p000007")
                 self.assertEqual(decision["evidence_memory_ids"], ["m-o0000041"])
                 self.assertTrue(all(not row["repairs"] for row in report["calls"]))
-                schema = report["calls"][0]["request"]["format"]
+                schema = json.loads(report["calls"][0]["request"]["messages"][1]["content"])["response_schema"]
                 self.assertNotIn("m-o0000072", schema["properties"]["source_memory_id"]["enum"])
                 payload = json.loads(report["calls"][0]["request"]["messages"][1]["content"])
                 self.assertEqual([item["memory_id"] for item in payload["context"]["received_sources"]], ["m-o0000041"])
@@ -147,7 +147,7 @@ class OllamaCorrectionTests(unittest.TestCase):
     def test_third_invalid_attempt_is_marked_skipped_and_next_agent_can_continue(self):
         bad = response(source_memory_id="m-never-seen")
         progress = []
-        policy = OllamaPolicy(PARAMETERS, progress_callback=progress.append)
+        policy = APIPolicy(PARAMETERS, KEY, progress_callback=progress.append)
         transport = FakeHTTP([bad] * 3 + [response("ignore")])
         with patch.object(policy, "_request_json", side_effect=transport):
             skipped = policy.decide(context(), random.Random(1))
@@ -157,7 +157,7 @@ class OllamaCorrectionTests(unittest.TestCase):
         self.assertEqual(skipped["model_call_id"], "q000003")
         self.assertEqual(skipped["evidence_memory_ids"], ["m-o1"])
         self.assertIsNone(skipped["scheduled_step"])
-        self.assertEqual(skipped["validation_error"]["code"], "ollama_decision_invalid")
+        self.assertEqual(skipped["validation_error"]["code"], "api_decision_invalid")
         self.assertTrue(skipped["validation_error"]["issues"])
         self.assertEqual(next_decision["action"], "ignore")
         report = policy.report()
@@ -181,19 +181,19 @@ class OllamaCorrectionTests(unittest.TestCase):
         self.assertEqual(report["summary"]["skipped_decisions"], 0)
 
     def test_budget_counts_retry_attempts_without_calling_or_skipping_after_limit(self):
-        policy = OllamaPolicy({**PARAMETERS, "max_calls": 2})
+        policy = APIPolicy({**PARAMETERS, "max_calls": 2}, KEY)
         bad = response(source_memory_id="m-never-seen")
         transport = FakeHTTP([bad] * 3)
-        with patch.object(policy, "_request_json", side_effect=transport), self.assertRaises(OllamaPolicyError) as caught:
+        with patch.object(policy, "_request_json", side_effect=transport), self.assertRaises(APIPolicyError) as caught:
             policy.decide(context(), random.Random(1))
-        self.assertEqual(caught.exception.code, "ollama_call_budget_exceeded")
+        self.assertEqual(caught.exception.code, "api_call_budget_exceeded")
         self.assertEqual(policy.report()["summary"]["call_count"], 2)
         self.assertEqual(policy.report()["summary"]["skipped_decisions"], 0)
 
     def test_cancellation_after_any_invalid_attempt_prevents_retry_and_skip(self):
         for stop_at in (1, 2, 3):
             stopped = threading.Event()
-            policy = OllamaPolicy(PARAMETERS, should_cancel=stopped.is_set)
+            policy = APIPolicy(PARAMETERS, KEY, should_cancel=stopped.is_set)
             transport = FakeHTTP([response(source_memory_id="m-never-seen")] * 3)
             chats = []
             def network(path, body=None):
@@ -203,15 +203,15 @@ class OllamaCorrectionTests(unittest.TestCase):
                     if len(chats) == stop_at:
                         stopped.set()
                 return value
-            with self.subTest(stop_at=stop_at), patch.object(policy, "_request_json", side_effect=network), self.assertRaises(OllamaPolicyError) as caught:
+            with self.subTest(stop_at=stop_at), patch.object(policy, "_request_json", side_effect=network), self.assertRaises(APIPolicyError) as caught:
                 policy.decide(context(), random.Random(1))
-            self.assertEqual(caught.exception.code, "ollama_cancelled")
+            self.assertEqual(caught.exception.code, "api_cancelled")
             self.assertEqual(len(chats), stop_at)
             self.assertEqual(policy.report()["summary"]["skipped_decisions"], 0)
 
     def test_cancel_while_waiting_for_retry_lock_does_not_add_a_call(self):
         stopped = threading.Event()
-        policy = OllamaPolicy(PARAMETERS, should_cancel=stopped.is_set)
+        policy = APIPolicy(PARAMETERS, KEY, should_cancel=stopped.is_set)
         entries = []
         class Lock:
             def __enter__(self):
@@ -221,17 +221,17 @@ class OllamaCorrectionTests(unittest.TestCase):
             def __exit__(self, *args):
                 return False
         transport = FakeHTTP([response(source_memory_id="m-never-seen"), response()])
-        with patch("ollama_policy._INFERENCE_LOCK", Lock()), patch.object(policy, "_request_json", side_effect=transport), self.assertRaises(OllamaPolicyError) as caught:
+        with patch("api_policy._INFERENCE_LOCK", Lock()), patch.object(policy, "_request_json", side_effect=transport), self.assertRaises(APIPolicyError) as caught:
             policy.decide(context(), random.Random(1))
-        self.assertEqual(caught.exception.code, "ollama_cancelled")
+        self.assertEqual(caught.exception.code, "api_cancelled")
         self.assertEqual(policy.report()["summary"]["call_count"], 1)
         self.assertEqual(policy.report()["summary"]["retried_calls"], 0)
 
     def test_infrastructure_failure_remains_an_error_not_a_skip(self):
-        for code in ("ollama_timeout", "ollama_connection_lost", "ollama_unavailable", "ollama_model_missing"):
-            policy = OllamaPolicy(PARAMETERS)
-            transport = FakeHTTP([OllamaPolicyError(code, "模拟基础服务故障")])
-            with self.subTest(code=code), patch.object(policy, "_request_json", side_effect=transport), self.assertRaises(OllamaPolicyError) as caught:
+        for code in ("api_timeout", "api_connection_lost", "api_unavailable", "api_http_error"):
+            policy = APIPolicy(PARAMETERS, KEY)
+            transport = FakeHTTP([APIPolicyError(code, "模拟基础服务故障")])
+            with self.subTest(code=code), patch.object(policy, "_request_json", side_effect=transport), self.assertRaises(APIPolicyError) as caught:
                 policy.decide(context(), random.Random(1))
             self.assertEqual(caught.exception.code, code)
             self.assertEqual(policy.report()["summary"]["call_count"], 1)

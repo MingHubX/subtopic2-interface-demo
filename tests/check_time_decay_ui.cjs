@@ -7,7 +7,7 @@ const BASE=process.env.DEMO_TEST_URL||'http://127.0.0.1:8765';
 const OUT=path.resolve(__dirname,'../output/playwright/time-decay');
 const checks=[];
 async function record(name,fn){await fn();checks.push({name,status:'pass'});console.log('PASS '+name);}
-async function ready(page){await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
+async function ready(page){await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
 async function done(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:20000});}
 async function run(page){const pending=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/simulations'&&r.request().method()==='POST');await page.locator('#runBtn').click();const response=await pending;assert.equal(response.status(),202);await done(page);return response.request().postDataJSON();}
 async function bundle(page,context){const id=await page.locator('#jobId').textContent();const response=await context.request.get(BASE+'/api/v1/simulations/'+id+'/bundle');assert.equal(response.status(),200);return response.json();}
@@ -28,7 +28,7 @@ async function bundle(page,context){const id=await page.locator('#jobId').textCo
         if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
         if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
           const body=JSON.parse(options.body);
-          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;body.steps=Number(document.querySelector('#stepsInput')?.value||12);options={...options,body:JSON.stringify(body)}}
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;if(body.time_parameters)delete body.time_parameters.duration_minutes;body.steps=Number(document.querySelector('#stepsInput')?.value||12);const headers=new Headers(options.headers||{});headers.delete('X-Model-Api-Key');options={...options,headers,body:JSON.stringify(body)}}
         }
         return original(url,options);
       };

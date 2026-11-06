@@ -8,7 +8,7 @@ const OUT=path.resolve(__dirname,'../output/playwright/agents');
 const checks=[];
 const defaults={memory_limit:40,retrieval_count:5,max_posts_per_agent:3,cooldown_steps:2,reflection_interval:3};
 async function record(name,fn){await fn();checks.push({name,status:'pass'});console.log('PASS '+name);}
-async function ready(page){await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
+async function ready(page){await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
 async function done(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:30000});}
 async function run(page){const pending=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/v1/simulations'&&response.request().method()==='POST');await page.locator('#runBtn').click();const response=await pending;assert.equal(response.status(),202);await done(page);return response.request().postDataJSON();}
 async function bundle(page,context){const id=await page.locator('#jobId').textContent();const response=await context.request.get(BASE+'/api/v1/simulations/'+id+'/bundle');assert.equal(response.status(),200);return response.json();}
@@ -30,7 +30,7 @@ async function choose(page,user){await page.locator('#agentSelect').selectOption
         if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
         if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
           const body=JSON.parse(options.body);
-          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;body.steps=Number(document.querySelector('#stepsInput')?.value||12);options={...options,body:JSON.stringify(body)}}
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;if(body.time_parameters)delete body.time_parameters.duration_minutes;body.steps=Number(document.querySelector('#stepsInput')?.value||12);const headers=new Headers(options.headers||{});headers.delete('X-Model-Api-Key');options={...options,headers,body:JSON.stringify(body)}}
         }
         return original(url,options);
       };
@@ -40,8 +40,8 @@ await page.goto(BASE);
     await record('one local Agent example exposes bounded local settings',async()=>{
       assert.equal(await page.locator('#engineSelect,#exampleBtn').count(),0);
       assert.equal(await page.locator('.load-actions .button.primary').count(),1);
-      assert.equal(await page.locator('#opinionExampleBtn').textContent(),'加载千问 Agent 示例');
-      assert.ok((await page.locator('#agentSettingsTitle').textContent()).includes('Qwen2.5:7b'));
+      assert.equal(await page.locator('#opinionExampleBtn').textContent(),'加载 Agent 示例');
+      assert.ok((await page.locator('#agentSettingsTitle').textContent()).includes('外部模型 API'));
       assert.ok(await page.locator('#maxPostsInput').isDisabled());
       await page.locator('#opinionExampleBtn').click();await ready(page);
       assert.ok((await page.locator('#datasetSource').textContent()).includes('synthetic-yunnan-agents-'));

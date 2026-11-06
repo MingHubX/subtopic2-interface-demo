@@ -1,5 +1,5 @@
 {
-  "dataset_id": "synthetic-yunnan-qwen24-v1-20261031",
+  "dataset_id": "synthetic-yunnan-qwen24-v2-20261031",
   "content_id": "content-001",
   "publisher_ids": [
     "u001"
@@ -7,7 +7,7 @@
   "steps": 6,
   "random_seed": 20261029,
   "engine": "ollama_agent_demo",
-  "scenario_name": "云南旅游千问24用户合成演示",
+  "scenario_name": "云南旅游外部API24用户合成演示",
   "opinion_parameters": {
     "confidence_threshold": 0.5,
     "convergence_rate": 0.25,
@@ -26,7 +26,8 @@
     "reflection_interval": 3
   },
   "llm_parameters": {
-    "model": "qwen2.5:7b",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
     "max_calls": 80,
     "timeout_seconds": 60,
     "temperature": 0.2,

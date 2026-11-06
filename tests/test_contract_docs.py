@@ -1,0 +1,55 @@
+"""The published contract must describe the external-API-only model path."""
+
+import json
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ContractDocumentTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = json.loads((ROOT / 'docs/openapi.json').read_text(encoding='utf-8'))
+        cls.schemas = cls.spec['components']['schemas']
+
+    def test_local_model_status_is_not_published(self):
+        self.assertNotIn('/api/v1/local-model-status', self.spec['paths'])
+        self.assertNotIn('LocalModelStatus', self.schemas)
+
+    def test_llm_parameters_require_external_provider_and_model(self):
+        request = self.schemas['SimulationRequest']['properties']['llm_parameters']
+        self.assertEqual(request['required'], ['provider', 'model'])
+        self.assertEqual(request['properties']['provider']['enum'], ['openai', 'deepseek', 'qwen'])
+        self.assertNotIn('ollama', request['properties']['provider']['enum'])
+        self.assertEqual(request['additionalProperties'], False)
+
+    def test_submit_requires_api_key_header(self):
+        parameters = self.spec['paths']['/api/v1/simulations']['post']['parameters']
+        header = next(item for item in parameters if item.get('in') == 'header')
+        self.assertEqual(header['name'], 'X-Model-Api-Key')
+        self.assertTrue(header['required'])
+
+    def test_output_metadata_describes_external_api(self):
+        metadata = self.schemas['Metadata']['properties']
+        self.assertEqual(metadata['decision_mode']['const'], 'api')
+        self.assertEqual(metadata['llm_provider']['enum'], ['openai', 'deepseek', 'qwen'])
+        self.assertEqual(metadata['llm_model']['type'], 'string')
+        self.assertIn('compatible_api', metadata['agent_policy']['enum'])
+        report = self.schemas['LlmReport']['properties']
+        self.assertEqual(report['provider']['enum'], ['openai', 'deepseek', 'qwen'])
+        self.assertEqual(report['prompt_version']['const'], 'yunnan-api-agent-2.0')
+
+    def test_version_matches_external_api_contract(self):
+        self.assertEqual(self.spec['info']['version'], '2.0.0')
+        self.assertEqual(self.spec['openapi'], '3.1.0')
+
+    def test_input_schema_still_uses_schema_version_one(self):
+        schema = json.loads((ROOT / 'docs/input.schema.json').read_text(encoding='utf-8'))
+        self.assertEqual(schema['properties']['schema_version']['const'], '1.0')
+        self.assertIn('contents', schema['required'])
+        self.assertIn('relations', schema['required'])
+
+
+if __name__ == '__main__':
+    unittest.main()

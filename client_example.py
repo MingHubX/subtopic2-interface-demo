@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 import urllib.error
@@ -16,12 +17,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
-def api(base_url: str, path: str, payload: dict | None = None) -> dict:
+def api(base_url: str, path: str, payload: dict | None = None, *, api_key: str | None = None) -> dict:
     data = None
     headers = {"Accept": "application/json"}
     if payload is not None:
         data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
         headers["Content-Type"] = "application/json; charset=utf-8"
+    if api_key:
+        headers["X-Model-Api-Key"] = api_key
     request = urllib.request.Request(base_url.rstrip("/") + path, data=data, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -58,8 +61,9 @@ def save_json(path: Path, payload: dict) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8765", help="演示服务地址")
-    parser.add_argument("--dataset", type=Path, default=ROOT / "data" / "sample_qwen_dataset.json", help="课题一标准数据 JSON，默认使用千问500用户样例")
-    parser.add_argument("--request", type=Path, default=ROOT / "data" / "sample_qwen_simulation.json", help="课题三候选方案 JSON，默认使用本机千问方案")
+    parser.add_argument("--dataset", type=Path, default=ROOT / "data" / "sample_qwen_dataset.json", help="课题一标准数据 JSON，默认使用500用户合成样例")
+    parser.add_argument("--request", type=Path, default=ROOT / "data" / "sample_qwen_simulation.json", help="课题三候选方案 JSON，默认使用外部 API Agent 方案")
+    parser.add_argument("--api-key", default=os.environ.get("DEMO_MODEL_API_KEY", ""), help="外部模型 API 密钥；也可设置环境变量 DEMO_MODEL_API_KEY。本机 Ollama 调用已移除。")
     parser.add_argument("--output", type=Path, default=ROOT / "output" / "client_example", help="结果保存目录，每次运行新建 job_id 子目录")
     parser.add_argument("--timeout", type=float, default=0, help="等待秒数，0表示一直等待；有限等待超时不取消后台任务")
     args = parser.parse_args(argv)
@@ -74,8 +78,10 @@ def main(argv: list[str] | None = None) -> int:
         scenario["dataset_id"] = imported["dataset_id"]
         print(f"    数据集：{imported['dataset_id']}；来源类型：{imported['data_kind']}")
 
+        if not args.api_key:
+            raise RuntimeError("缺少外部模型 API 密钥：请传 --api-key 或设置 DEMO_MODEL_API_KEY。本机 Ollama 调用已移除。")
         print("2/4 提交课题三候选发布方案……")
-        submitted = api(args.base_url, "/api/v1/simulations", scenario)
+        submitted = api(args.base_url, "/api/v1/simulations", scenario, api_key=args.api_key)
         job_id = submitted["job_id"]
         safe_id = urllib.parse.quote(job_id, safe="")
         status_path = "/api/v1/simulations/" + safe_id
@@ -91,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
             if progress and progress['completed_calls'] != displayed_calls:
                 displayed_calls = progress['completed_calls']
                 budget = '未设总上限' if progress['max_calls'] is None else f"上限 {progress['max_calls']}"
-                print(f"    本地千问：已完成 {displayed_calls} 次调用；{budget}。", flush=True)
+                print(f"    外部模型 API：已完成 {displayed_calls} 次调用；{budget}。", flush=True)
             if state in ("completed", "cancelled"):
                 break
             if state == "failed":
@@ -125,8 +131,8 @@ def main(argv: list[str] | None = None) -> int:
         if 'agents' in results:
             print(f"用户 Agent：{len(results['agents']['items'])} 人；策略 {results['agents']['policy']}；帖子 {summary['total_posts']} 条；重复发表 {summary['repeated_publications']} 次。")
         if 'llm' in results:
-            print(f"本地模型：{results['llm']['model']}；实际调用 {results['llm']['summary']['call_count']} 次。")
-        print("说明：这是机制仿真，激活数不等于真实曝光或播放量；大模型仅在千问引擎参与行为决策，模型解释未经真实数据校准。")
+            print(f"模型 API：{results['llm']['provider']} / {results['llm']['model']}；实际调用 {results['llm']['summary']['call_count']} 次。")
+        print("说明：这是机制仿真，激活数不等于真实曝光或播放量；外部模型仅在 API Agent 中参与行为决策，模型解释未经真实数据校准。")
         return 0
     except KeyboardInterrupt:
         if status_path:

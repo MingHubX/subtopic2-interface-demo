@@ -8,7 +8,7 @@ const OUT=path.resolve(__dirname,'../output/playwright/opinion');
 const checks=[];
 async function record(name,fn){await fn();checks.push({name,status:'pass'});console.log('PASS '+name);}
 async function done(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:20000});}
-async function ready(page){await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
+async function ready(page){await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
 async function run(page,engine='local_agent_demo'){const pending=page.waitForResponse(r=>r.url().endsWith('/api/v1/simulations')&&r.request().method()==='POST');await page.locator('#runBtn').click();const response=await pending;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.equal(request.engine,engine);assert.ok(request.opinion_parameters);assert.equal(Object.keys(request.opinion_parameters).length,4);await done(page);return request;}
 async function upload(page,data,name){await page.locator('#fileInput').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await page.waitForFunction(id=>document.querySelector('#datasetSource').textContent.includes(id),data.dataset_id,{timeout:15000});}
 (async()=>{
@@ -28,7 +28,7 @@ async function upload(page,data,name){await page.locator('#fileInput').setInputF
         if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
         if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
           const body=JSON.parse(options.body);
-          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;body.steps=Number(document.querySelector('#stepsInput')?.value||12);options={...options,body:JSON.stringify(body)}}
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;if(body.time_parameters)delete body.time_parameters.duration_minutes;body.steps=Number(document.querySelector('#stepsInput')?.value||12);const headers=new Headers(options.headers||{});headers.delete('X-Model-Api-Key');options={...options,headers,body:JSON.stringify(body)}}
         }
         return original(url,options);
       };
@@ -38,7 +38,7 @@ await page.goto(BASE);
     await record('page exposes one attitude model and one primary example action',async()=>{
       assert.equal(await page.locator('#exampleBtn').count(),0);assert.equal(await page.locator('#engineSelect').count(),0);
       assert.equal(await page.locator('.load-actions .button.primary').count(),1);
-      assert.equal(await page.locator('#opinionExampleBtn').textContent(),'加载千问 Agent 示例');
+      assert.equal(await page.locator('#opinionExampleBtn').textContent(),'加载 Agent 示例');
       assert.ok(await page.locator('#opinionSettings').isVisible());assert.ok(await page.locator('#runBtn').isDisabled());
       assert.equal(await page.locator('a[href="/api/v1/example-dataset"]').count(),0);
     });

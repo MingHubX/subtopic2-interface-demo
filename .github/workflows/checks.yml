@@ -21,6 +21,8 @@ jobs:
           python-version: '3.12'
       - name: Check model and input contracts
         run: python -m unittest discover -s tests -p test_model.py -v
+      - name: Check published OpenAPI and input schema
+        run: python -m unittest discover -s tests -p test_contract_docs.py -v
       - name: Check result storage
         run: python -m unittest discover -s tests -p 'test_storage*.py' -v
       - name: Check capabilities and input-output semantics
@@ -31,9 +33,15 @@ jobs:
         run: python -m unittest discover -s tests -p test_demo_data.py -v
       - name: Check simulated time and information decay
         run: python -m unittest discover -s tests -p 'test_time*.py' -v
+      - name: Check timed termination and fractional time boundaries
+        run: python -m unittest discover -s tests -p 'test_duration*.py' -v
       - name: Check local agent decisions, paths and persistence
         run: python -m unittest discover -s tests -p 'test_agent*.py' -v
-      - name: Check Qwen adapter with offline model fixtures
-        run: python -m unittest discover -s tests -p 'test_ollama*.py' -v
+      - name: Check recommendation and preserved sharing channels
+        run: python -m unittest discover -s tests -p 'test_xhs*.py' -v
+      - name: Check delivery evidence and empty-round extinction
+        run: python -m unittest discover -s tests -p test_delivery_channels.py -v
+      - name: Check external API adapter with offline model fixtures
+        run: python -m unittest discover -s tests -p 'test_api*.py' -v
       - name: Check natural propagation and cooperative cancellation
         run: python -m unittest discover -s tests -p 'test_natural*.py' -v

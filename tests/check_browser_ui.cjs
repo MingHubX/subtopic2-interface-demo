@@ -13,7 +13,7 @@ async function overflow(page,label){
  assert.ok(d.document<=d.viewport+1,`${label}: page overflow ${JSON.stringify(d)}`);return d;
 }
 async function waitDone(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:20000});}
-async function importFile(page,name,data){await page.locator('#fileInput').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await page.locator('#runBtn').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
+async function importFile(page,name,data){await page.locator('#fileInput').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await page.locator('#runBtn').waitFor({state:'visible'});await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
 (async()=>{
  await fs.mkdir(OUT,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -36,7 +36,7 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
         if(url.includes('/api/v1/example-qwen-dataset'))url=url.replace('/api/v1/example-qwen-dataset','/api/v1/example-agent-dataset');
         if(options.method==='POST'&&new URL(url,location.href).pathname==='/api/v1/simulations'&&typeof options.body==='string'){
           const body=JSON.parse(options.body);
-          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;body.steps=Number(document.querySelector('#stepsInput')?.value||12);options={...options,body:JSON.stringify(body)}}
+          if(body.engine==='ollama_agent_demo'){body.engine='local_agent_demo';delete body.llm_parameters;delete body.run_until_extinct;if(body.time_parameters)delete body.time_parameters.duration_minutes;body.steps=Number(document.querySelector('#stepsInput')?.value||12);const headers=new Headers(options.headers||{});headers.delete('X-Model-Api-Key');options={...options,headers,body:JSON.stringify(body)}}
         }
         return original(url,options);
       };
@@ -46,7 +46,7 @@ await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
   await record('initial state disables simulation',async()=>{assert.ok(await page.locator('#runBtn').isDisabled());return {}});
   await record('empty-state responsive layout',async()=>{const sizes=[];for(const width of [320,360,390,760,768,1024,1440,1920]){await page.setViewportSize({width,height:1000});sizes.push(await overflow(page,'empty '+width));}return {sizes}});
   await page.setViewportSize({width:1440,height:1000});
-  await page.locator('#opinionExampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
+  await page.locator('#opinionExampleBtn').click();await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
   await record('structured synthetic sample exposes its actual counts and assumptions',async()=>{
    assert.equal(Number((await page.locator('#statUsers').textContent()).replaceAll(',','')),sample.users.length);
    assert.equal(Number((await page.locator('#statRelations').textContent()).replaceAll(',','')),sample.relations.length);
@@ -114,7 +114,7 @@ await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
    assert.ok(changed.endsWith(' ')&&changed.slice(0,-1)===previous,'one keyboard edit must change the input');
    assert.ok(await page.locator('#runBtn').isDisabled());
    await page.locator('#datasetEditor').fill('{ broken json');await page.locator('#applyInput').click();await page.locator('#alert').waitFor({state:'visible'});assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#datasetInfo').isHidden());
-   await page.locator('#opinionExampleBtn').click();await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);return {};
+   await page.locator('#opinionExampleBtn').click();await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);return {};
   });
   // These two tests exercise worst-case graph geometry, independently of time-decayed contact.
   // Strip time only from these layout fixtures so all p=1 links are deterministically present.

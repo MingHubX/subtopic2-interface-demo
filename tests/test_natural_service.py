@@ -45,16 +45,16 @@ class BlockingModelDouble:
         proposal = {'action': 'endorse', 'source_post_id': memory['post_id'],
                     'observation_id': memory['observation_id'], 'evidence_memory_ids': [memory['memory_id']],
                     'scheduled_step': None, 'reason': 'explicit offline model double',
-                    '_publication_probability': None, 'decision_source': 'ollama', 'model_call_id': 'mock-1'}
+                    '_publication_probability': None, 'decision_source': 'api', 'model_call_id': 'mock-1'}
         self.calls.append({'call_id': 'mock-1', 'user_id': context['user_id'], 'step': context['step'],
-                           'request': {'model': 'qwen2.5:7b'},
-                           'response': {'model': 'qwen2.5:7b', 'message': {'content': '{}'}, 'done': True},
+                           'request': {'model': self.parameters['model']},
+                           'response': {'model': self.parameters['model'], 'message': {'content': '{}'}, 'done': True},
                            'elapsed_seconds': .01, 'decision': dict(proposal), 'error': None})
         return proposal
 
     def report(self):
-        return {'provider': 'ollama', 'model': 'qwen2.5:7b', 'model_digest': 'offline-model-double',
-                'prompt_version': 'yunnan-qwen-agent-1.0', 'endpoint': 'http://127.0.0.1:11434',
+        return {'provider': self.parameters['provider'], 'model': self.parameters['model'], 'model_digest': '',
+                'prompt_version': 'yunnan-api-agent-2.0', 'endpoint': 'test-policy',
                 'parameters': self.parameters, 'calls': self.calls,
                 'summary': {'call_count': len(self.calls), 'prompt_tokens': 0, 'completion_tokens': 0,
                             'total_duration_seconds': .01 * len(self.calls)}}
@@ -100,7 +100,9 @@ class NaturalContractTests(unittest.TestCase):
                                 for cohort in data['cohorts']), [33, 58, 75, 92, 108, 134])
         self.assertLess(len(json.dumps(data, ensure_ascii=False).encode()), 4 * 1024 * 1024)
         self.assertEqual(request['engine'], OLLAMA_ENGINE)
-        self.assertIsNone(request['steps'])
+        self.assertEqual(request['steps'], 144)
+        self.assertFalse(request['run_until_extinct'])
+        self.assertEqual(request['time_parameters']['duration_minutes'], 4320)
         root = Path(__file__).resolve().parents[1]
         self.assertEqual(json.loads((root / 'data/sample_qwen_dataset.json').read_text()), data)
         self.assertEqual(json.loads((root / 'data/sample_qwen_simulation.json').read_text()), request)
@@ -110,7 +112,7 @@ class NaturalStoreTests(unittest.TestCase):
     def test_running_cancel_preserves_round_updates_partial_paths_and_restart(self):
         data, request = fixture()
         provider = BlockingModelDouble(request['llm_parameters'])
-        def simulate(dataset, normalized, progress, *, decision_callback=None, should_cancel=None):
+        def simulate(dataset, normalized, progress, *, decision_callback=None, should_cancel=None, policy=None):
             return run_agent_simulation(dataset, normalized, progress, policy=provider, should_cancel=should_cancel)
         with tempfile.TemporaryDirectory() as folder:
             runtime = Path(folder)
@@ -118,12 +120,12 @@ class NaturalStoreTests(unittest.TestCase):
             try:
                 store.import_dataset(data)
                 with patch('server.run_simulation', side_effect=simulate):
-                    job_id = store.submit(request)['job_id']
+                    job_id = store.submit(request, api_key='sk-natural-test')['job_id']
                     self.assertTrue(provider.entered.wait(2))
                     self.assertEqual(store.cancel(job_id)['status'], 'cancelling')
                     self.assertEqual(store.cancel(job_id)['status'], 'cancelling')
-                    with self.assertRaises(APIError) as caught: store.submit(request)
-                    self.assertEqual(caught.exception.code, 'local_model_busy')
+                    with self.assertRaises(APIError) as caught: store.submit(request, api_key='sk-natural-test')
+                    self.assertEqual(caught.exception.code, 'model_api_busy')
                     provider.release.set()
                     state = terminal(store, job_id)
                 self.assertEqual(state['status'], 'cancelled', state)
@@ -147,7 +149,7 @@ class NaturalStoreTests(unittest.TestCase):
         data, request = fixture()
         entered, release = threading.Event(), threading.Event()
         provider = BlockingModelDouble(request['llm_parameters'])
-        def simulate(dataset, normalized, progress, *, decision_callback=None, should_cancel=None):
+        def simulate(dataset, normalized, progress, *, decision_callback=None, should_cancel=None, policy=None):
             entered.set(); release.wait(5)
             return run_agent_simulation(dataset, normalized, progress, policy=provider, should_cancel=should_cancel)
         with tempfile.TemporaryDirectory() as folder:
@@ -155,9 +157,9 @@ class NaturalStoreTests(unittest.TestCase):
             try:
                 store.import_dataset(data)
                 with patch('server.run_simulation', side_effect=simulate):
-                    job_id = store.submit(request)['job_id']
+                    job_id = store.submit(request, api_key='sk-natural-test')['job_id']
                     self.assertTrue(entered.wait(2)); store.begin_shutdown()
-                    with self.assertRaises(APIError) as caught: store.submit(request)
+                    with self.assertRaises(APIError) as caught: store.submit(request, api_key='sk-natural-test')
                     self.assertEqual(caught.exception.code, 'service_stopping')
                     release.set(); state = terminal(store, job_id)
                 self.assertEqual(state['status'], 'cancelled', state)

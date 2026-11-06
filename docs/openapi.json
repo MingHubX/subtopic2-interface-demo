@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "1.7.0",
-    "description": "课题一标准JSON输入，课题三候选方案与结果接口。当前页面以500名合成用户、本机qwen2.5:7b和自然结束模式运行，不设步数或深度上限；无新帖且无待办时结束，也可手动取消并保留部分结果。有界信任、时间衰减、规则反思和发帖模板仍由程序执行。历史固定窗口请求兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
+    "version": "2.0.0",
+    "description": "课题一标准JSON输入，课题三候选方案与结果接口。当前页面以500名合成用户、外部模型 API（OpenAI/DeepSeek/通义）和可设置的模拟总时长运行，默认3天；本机 Ollama 调用已移除，POST /simulations 必须提供 X-Model-Api-Key；半衰期可独立设置，无新帖或待办也不提前结束。两个Agent引擎支持duration_minutes，派生轮数并精确截止；可手动取消保留部分结果。页面另按 1 分钟至 72 小时的固定时间节点回放用户首次参与传播图（更长任务按天延伸）。历史固定步数和自然模式请求兼容。有界信任、时间衰减、规则反思和发帖模板仍由程序执行。可选小红书式推荐是公开研究启发的实验近似，模拟展示、打开和后续发表分开记录；候选排序分为内部计算，权重未经校准，不是平台私有算法。旧请求默认保持关系传播。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
   },
   "servers": [
     {
@@ -115,96 +115,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Capabilities"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "JSON语法错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "资源不存在",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "数据集编号冲突或结果尚未完成",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "请求超过4MB",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "请求类型应为application/json",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "字段或引用校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "演示队列已满",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/local-model-status": {
-      "get": {
-        "tags": [
-          "服务信息"
-        ],
-        "summary": "只读检查本机Ollama与千问模型是否就绪，不触发推理",
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LocalModelStatus"
                 }
               }
             }
@@ -940,7 +850,7 @@
         "tags": [
           "课题一输入"
         ],
-        "summary": "取得500用户本机千问云南旅游合成样例",
+        "summary": "取得500用户外部 API Agent 云南旅游合成样例",
         "responses": {
           "200": {
             "description": "成功",
@@ -1228,7 +1138,20 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Model-Api-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "所选外部模型 API 的密钥；只在本任务内存中使用，不写入请求快照、审计或结果。"
+          }
+        ]
       }
     },
     "/api/v1/simulations/{job_id}": {
@@ -1244,6 +1167,105 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "删除指定的已完成、已停止或失败的模拟记录及保存结果；运行中的任务返回409",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteReceipt"
                 }
               }
             }
@@ -2054,7 +2076,7 @@
         "tags": [
           "课题三输出"
         ],
-        "summary": "读取完整帖子传播路径与模拟接触证据",
+        "summary": "读取完整帖子传播路径、模拟接触与可选推荐展示账本",
         "responses": {
           "200": {
             "description": "成功",
@@ -2155,7 +2177,7 @@
         "tags": [
           "课题三输出"
         ],
-        "summary": "读取本机千问实际调用、返回、参数与模型版本审计记录",
+        "summary": "读取外部模型 API 实际调用、返回、参数与模型版本审计记录",
         "responses": {
           "200": {
             "description": "成功",
@@ -2412,7 +2434,7 @@
               },
               "metadata": {
                 "type": "object",
-                "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
               }
             },
             "additionalProperties": false
@@ -2437,7 +2459,7 @@
               },
               "metadata": {
                 "type": "object",
-                "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
               }
             },
             "additionalProperties": false
@@ -2468,7 +2490,7 @@
               },
               "metadata": {
                 "type": "object",
-                "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
               }
             },
             "additionalProperties": false
@@ -2516,7 +2538,7 @@
                 },
                 "metadata": {
                   "type": "object",
-                  "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                  "description": "可选 recommendation_topics 和 visual_tags 字符串数组，供小红书式实验推荐做人工主题匹配；不包含图像像素识别。"
                 }
               },
               "additionalProperties": false,
@@ -2567,7 +2589,7 @@
                 },
                 "metadata": {
                   "type": "object",
-                  "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                  "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
                 }
               },
               "additionalProperties": false
@@ -2621,7 +2643,7 @@
                 },
                 "metadata": {
                   "type": "object",
-                  "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                  "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
                 }
               },
               "additionalProperties": false
@@ -2658,7 +2680,7 @@
                 },
                 "metadata": {
                   "type": "object",
-                  "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+                  "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
                 }
               },
               "additionalProperties": false
@@ -2672,12 +2694,12 @@
           },
           "metadata": {
             "type": "object",
-            "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+            "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
           }
         },
         "additionalProperties": false,
         "title": "课题一输入课题二的数据结构 v1.0",
-        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。"
+        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签；不识别图像像素。"
       },
       "SimulationRequest": {
         "type": "object",
@@ -2717,14 +2739,13 @@
               "null"
             ],
             "minimum": 1,
-            "maximum": 100,
-            "default": 12,
-            "description": "固定窗口为1..100；run_until_extinct=true时省略或传null，不能再传正数步数。"
+            "maximum": 43200,
+            "description": "旧固定窗口为1..100（省略默认12）；自然模式省略或传null。提供duration_minutes时可省略或传null，由服务派生；若显式提供整数，服务另检查必须等于ceil(duration_minutes/step_minutes)，允许超过100。"
           },
           "run_until_extinct": {
             "type": "boolean",
             "default": false,
-            "description": "仅两个Agent引擎支持。true表示不设步数／传播深度上限，直到无新帖且无待办或用户取消。"
+            "description": "仅两个Agent引擎支持的旧自然结束模式。true表示直到无新帖且无待办或用户取消，不能与duration_minutes并用；当前页面使用模拟总时长结束。"
           },
           "random_seed": {
             "type": "integer",
@@ -2794,6 +2815,12 @@
                 "maximum": 43200,
                 "default": 180,
                 "description": "原始信息自首发计龄的指数新鲜度半衰期；转发不重置。"
+              },
+              "duration_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 43200,
+                "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖或待办也继续到时长终点，最后不足整轮时按此时间精确截止。"
               }
             },
             "additionalProperties": false
@@ -2937,15 +2964,79 @@
               }
             ]
           },
-          "llm_parameters": {
+          "recommendation_parameters": {
             "type": "object",
             "required": [],
             "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "xiaohongshu_like_v1"
+                ],
+                "default": "off",
+                "description": "可选小红书公开研究启发的实验推荐，叠加于原关系分享；未提供推荐参数时保持历史关系传播。不是平台私有排序算法。"
+              },
+              "feed_size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5,
+                "default": 2,
+                "description": "每名上线用户在一次仿真轮次最多展示的帖子数。"
+              },
+              "max_impressions_per_step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "default": 12,
+                "description": "整轮模拟展示上限，限制本机 Agent 推理开销。"
+              },
+              "daily_sessions_at_full_activity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "default": 2,
+                "description": "活跃度为1时每日平均上线次数的合成设定；不是小红书用户实测频率。"
+              },
+              "exploration_rate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.15,
+                "description": "从非最高分候选中探索展示的合成概率。"
+              },
+              "open_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.25,
+                "description": "模拟展示后打开的基础概率；再乘原始话题半衰期新鲜度。不是平台实测CTR。"
+              }
+            },
+            "additionalProperties": false
+          },
+          "llm_parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "model"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "deepseek",
+                  "qwen"
+                ],
+                "description": "外部模型 API 服务商；本机 Ollama 调用已移除，不接受 ollama。"
+              },
               "model": {
                 "type": "string",
-                "const": "qwen2.5:7b",
-                "default": "qwen2.5:7b",
-                "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9._:/-]+$",
+                "description": "所选服务商的模型名，例如 deepseek-flash、gpt-4o-mini、qwen-plus。"
               },
               "max_calls": {
                 "type": [
@@ -2962,7 +3053,7 @@
                 "minimum": 5,
                 "maximum": 180,
                 "default": 60,
-                "description": "单次本机模型请求的超时秒数。"
+                "description": "单次外部模型 API 请求的超时秒数。"
               },
               "temperature": {
                 "type": "number",
@@ -3038,7 +3129,7 @@
               ]
             },
             "then": {
-              "description": "按任务引擎选择本地规则或本机千问策略；Agent参数缺少项补默认。"
+              "description": "按任务引擎选择本地规则或外部 API 策略；Agent参数缺少项补默认。"
             },
             "else": {
               "not": {
@@ -3051,6 +3142,11 @@
                   {
                     "required": [
                       "run_until_extinct"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "recommendation_parameters"
                     ]
                   }
                 ]
@@ -3069,7 +3165,7 @@
               ]
             },
             "then": {
-              "description": "固定本机Ollama qwen2.5:7b决策；只允许列明的LLM参数，缺少项补默认，不接受任意URL或密钥。"
+              "description": "ollama_agent_demo 是历史引擎名；当前仅调用 provider 指定的外部 API，不调用本机 Ollama。必须提供 provider、model 和 X-Model-Api-Key；其他参数缺少项补默认。"
             },
             "else": {
               "not": {
@@ -3103,17 +3199,123 @@
                 },
                 "steps": {
                   "type": "null"
+                },
+                "time_parameters": {
+                  "not": {
+                    "required": [
+                      "duration_minutes"
+                    ]
+                  }
                 }
               }
             },
             "else": {
-              "properties": {
-                "steps": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 100
+              "if": {
+                "properties": {
+                  "time_parameters": {
+                    "required": [
+                      "duration_minutes"
+                    ]
+                  }
+                },
+                "required": [
+                  "time_parameters"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "steps": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 43200
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
                 }
               }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "time_parameters": {
+                  "required": [
+                    "duration_minutes"
+                  ]
+                }
+              },
+              "required": [
+                "time_parameters"
+              ]
+            },
+            "then": {
+              "required": [
+                "engine"
+              ],
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "local_agent_demo",
+                    "ollama_agent_demo"
+                  ]
+                },
+                "run_until_extinct": {
+                  "const": false
+                }
+              },
+              "description": "steps省略或为null时由服务派生；显式整数必须等于ceil(duration_minutes/step_minutes)，该跨字段算术约束由应用校验。"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "recommendation_parameters": {
+                  "properties": {
+                    "mode": {
+                      "const": "xiaohongshu_like_v1"
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ]
+                }
+              },
+              "required": [
+                "recommendation_parameters"
+              ]
+            },
+            "then": {
+              "required": [
+                "engine",
+                "time_parameters"
+              ],
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "local_agent_demo",
+                    "ollama_agent_demo"
+                  ]
+                },
+                "time_parameters": {
+                  "required": [
+                    "duration_minutes"
+                  ]
+                },
+                "run_until_extinct": {
+                  "const": false
+                }
+              },
+              "description": "小红书式推荐首版要求按模拟总时长结束；推荐展示、打开及后续行为分别记录。"
             }
           }
         ]
@@ -3256,6 +3458,12 @@
                 "maximum": 43200,
                 "default": 180,
                 "description": "原始信息自首发计龄的指数新鲜度半衰期；转发不重置。"
+              },
+              "duration_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 43200,
+                "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖或待办也继续到时长终点，最后不足整轮时按此时间精确截止。"
               }
             },
             "additionalProperties": false
@@ -3408,11 +3616,89 @@
               }
             ]
           },
+          "recommendation_parameters": {
+            "type": "object",
+            "required": [
+              "mode",
+              "feed_size",
+              "max_impressions_per_step",
+              "daily_sessions_at_full_activity",
+              "exploration_rate",
+              "open_probability"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "xiaohongshu_like_v1"
+                ],
+                "default": "off",
+                "description": "可选小红书公开研究启发的实验推荐，叠加于原关系分享；未提供推荐参数时保持历史关系传播。不是平台私有排序算法。"
+              },
+              "feed_size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5,
+                "default": 2,
+                "description": "每名上线用户在一次仿真轮次最多展示的帖子数。"
+              },
+              "max_impressions_per_step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "default": 12,
+                "description": "整轮模拟展示上限，限制本机 Agent 推理开销。"
+              },
+              "daily_sessions_at_full_activity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "default": 2,
+                "description": "活跃度为1时每日平均上线次数的合成设定；不是小红书用户实测频率。"
+              },
+              "exploration_rate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.15,
+                "description": "从非最高分候选中探索展示的合成概率。"
+              },
+              "open_probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.25,
+                "description": "模拟展示后打开的基础概率；再乘原始话题半衰期新鲜度。不是平台实测CTR。"
+              }
+            },
+            "additionalProperties": false
+          },
+          "recommendation_mode": {
+            "const": "xiaohongshu_like_v1"
+          },
+          "delivery_mode": {
+            "const": "share_plus_recommendation"
+          },
+          "delivery_channel_definitions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "platform_recommendation_modeled": {
+            "type": "boolean"
+          },
+          "modality_effect_modeled": {
+            "type": "boolean",
+            "description": "首版只使用文字与人工标签，不识别图像像素或视频帧；推荐模式为false。"
+          },
           "agent_policy": {
             "enum": [
               "local_rules",
-              "ollama_qwen25"
-            ]
+              "compatible_api"
+            ],
+            "description": "compatible_api 表示外部模型 API；local_rules 表示规则 Agent。"
           },
           "agent_effect_modeled": {
             "type": "boolean"
@@ -3425,11 +3711,12 @@
           },
           "llm_used": {
             "type": "boolean",
-            "description": "本任务是否实际发生模型调用；配置千问但零次调用时仍为false。"
+            "description": "本任务是否实际发生外部模型 API 调用；配置模型但零次调用时仍为false。"
           },
           "llm_parameters": {
             "type": "object",
             "required": [
+              "provider",
               "model",
               "max_calls",
               "timeout_seconds",
@@ -3437,11 +3724,21 @@
               "max_output_tokens"
             ],
             "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "deepseek",
+                  "qwen"
+                ],
+                "description": "外部模型 API 服务商；本机 Ollama 调用已移除，不接受 ollama。"
+              },
               "model": {
                 "type": "string",
-                "const": "qwen2.5:7b",
-                "default": "qwen2.5:7b",
-                "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9._:/-]+$",
+                "description": "所选服务商的模型名，例如 deepseek-flash、gpt-4o-mini、qwen-plus。"
               },
               "max_calls": {
                 "type": [
@@ -3458,7 +3755,7 @@
                 "minimum": 5,
                 "maximum": 180,
                 "default": 60,
-                "description": "单次本机模型请求的超时秒数。"
+                "description": "单次外部模型 API 请求的超时秒数。"
               },
               "temperature": {
                 "type": "number",
@@ -3496,10 +3793,16 @@
             "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
           },
           "llm_model": {
-            "const": "qwen2.5:7b"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
           },
           "llm_provider": {
-            "const": "ollama"
+            "enum": [
+              "openai",
+              "deepseek",
+              "qwen"
+            ]
           },
           "llm_model_digest": {
             "type": "string",
@@ -3512,7 +3815,7 @@
             "maxLength": 80
           },
           "decision_mode": {
-            "const": "ollama"
+            "const": "api"
           },
           "run_until_extinct": {
             "type": "boolean"
@@ -3662,6 +3965,52 @@
             "type": "integer",
             "minimum": 0
           },
+          "simulated_impressions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+          },
+          "simulated_opens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+          },
+          "recommended_impressions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+          },
+          "relation_impressions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+          },
+          "recommendation_opens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+          },
+          "nonrelation_recommendation_opens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+          },
+          "share_contacts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recommendation_reached_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "share_reached_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "both_sources_users": {
+            "type": "integer",
+            "minimum": 0
+          },
           "llm_corrected_decisions": {
             "type": "integer",
             "minimum": 0,
@@ -3695,6 +4044,12 @@
           "simulated_duration_minutes": {
             "type": "number",
             "minimum": 0
+          },
+          "requested_duration_minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 43200,
+            "description": "仅按模拟总时长结束的Agent任务提供；取消任务的实际时长可能小于此值。"
           },
           "peak_time_minutes": {
             "type": [
@@ -3932,7 +4287,7 @@
             },
             {
               "engine": "local_agent_demo",
-              "engine_version": "local-agent-demo-1.1",
+              "engine_version": "local-agent-demo-1.2",
               "required_inputs": [
                 "users[].opinion",
                 "contents[selected].stance",
@@ -3952,12 +4307,14 @@
                 "profile_based_decisions": true,
                 "llm_decisions": false,
                 "natural_extinction": true,
-                "cooperative_cancellation": true
+                "cooperative_cancellation": true,
+                "time_horizon": true,
+                "optional_xiaohongshu_like_recommendation": true
               }
             },
             {
               "engine": "ollama_agent_demo",
-              "engine_version": "ollama-agent-demo-1.2",
+              "engine_version": "ollama-agent-demo-2.1-api-time",
               "required_inputs": [
                 "users[].opinion",
                 "contents[selected].stance",
@@ -3976,12 +4333,16 @@
                 "repeated_publication": true,
                 "profile_based_decisions": true,
                 "llm_decisions": true,
+                "external_api": true,
+                "local_model": false,
                 "llm_generated_posts": false,
                 "llm_generated_reflections": false,
                 "natural_extinction": true,
                 "validated_output_correction": true,
                 "invalid_decision_skip": true,
-                "cooperative_cancellation": true
+                "cooperative_cancellation": true,
+                "time_horizon": true,
+                "optional_xiaohongshu_like_recommendation": true
               }
             }
           ],
@@ -3993,6 +4354,7 @@
             "max_relations": 10000,
             "max_steps": 100,
             "max_request_bytes": 4194304,
+            "max_steps_applies_to": "legacy_fixed_step_requests",
             "time_unit": "step",
             "population_scope": "imported_users",
             "membership_rule": "one_primary_cohort_per_user",
@@ -4017,6 +4379,25 @@
               "origin": "initial_publication",
               "repost_resets_age": false
             },
+            "timed_propagation": {
+              "engines": [
+                "local_agent_demo",
+                "ollama_agent_demo"
+              ],
+              "duration_minutes_range": [
+                1,
+                43200
+              ],
+              "web_default_duration_minutes": 4320,
+              "stop_when": "requested_duration_reached",
+              "requested_steps": "ceil(duration_minutes / step_minutes)",
+              "final_step_clipped_to_duration": true,
+              "idle_rounds_continue": true,
+              "legacy_engine_versions": {
+                "local_agent_demo": "local-agent-demo-1.1",
+                "ollama_agent_demo": "ollama-agent-demo-1.2"
+              }
+            },
             "local_agents": {
               "policy": "local_rules",
               "default_parameters": {
@@ -4031,19 +4412,30 @@
               "future_llm_policy_implemented": true,
               "llm_policy_engine": "ollama_agent_demo"
             },
-            "local_llm": {
-              "provider": "ollama",
-              "model": "qwen2.5:7b",
-              "endpoint": "http://127.0.0.1:11434",
+            "model_api": {
+              "providers": [
+                "openai",
+                "deepseek",
+                "qwen"
+              ],
+              "provider_endpoints": {
+                "openai": "https://api.openai.com/v1/chat/completions",
+                "deepseek": "https://api.deepseek.com/chat/completions",
+                "qwen": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+              },
+              "api_key_header": "X-Model-Api-Key",
+              "api_key_required": true,
               "max_concurrent_jobs": 1,
               "default_parameters": {
-                "model": "qwen2.5:7b",
                 "max_calls": 80,
                 "timeout_seconds": 60,
                 "temperature": 0.2,
                 "max_output_tokens": 384
               },
+              "prompt_version": "yunnan-api-agent-2.0",
+              "provider_endpoints_fixed": true,
               "automatic_model_download": false,
+              "local_ollama_removed": true,
               "output_correction": {
                 "max_attempts_per_decision": 3,
                 "mechanical_repair": "append_known_selected_source_to_evidence_only",
@@ -4052,11 +4444,38 @@
                 "raw_responses_preserved": true
               }
             },
+            "xiaohongshu_like_recommendation": {
+              "mode": "xiaohongshu_like_v1",
+              "default_on_api": false,
+              "engines": [
+                "local_agent_demo",
+                "ollama_agent_demo"
+              ],
+              "requires_duration_minutes": true,
+              "default_parameters": {
+                "feed_size": 2,
+                "max_impressions_per_step": 12,
+                "daily_sessions_at_full_activity": 2.0,
+                "exploration_rate": 0.15,
+                "open_probability": 0.25
+              },
+              "engine_versions": {
+                "local_agent_demo": "local-agent-demo-1.4-xhs-additive",
+                "ollama_agent_demo": "ollama-agent-demo-2.2-api-xhs-additive"
+              },
+              "evidence_level": "public_research_inspired_uncalibrated_approximation",
+              "display_and_open_separately_recorded": true,
+              "delivery_mode": "share_plus_recommendation",
+              "existing_relation_sharing_preserved": true,
+              "image_pixels_understood": false
+            },
             "natural_propagation": {
               "engines": [
                 "local_agent_demo",
                 "ollama_agent_demo"
               ],
+              "compatibility_mode": true,
+              "default_on_web": false,
               "max_steps": null,
               "max_depth": null,
               "stop_when": "no_new_posts_and_no_pending_plans",
@@ -4074,7 +4493,9 @@
               "relations.activation_probability",
               "publisher_ids",
               "steps",
-              "random_seed"
+              "time_parameters.duration_minutes",
+              "random_seed",
+              "recommendation_parameters"
             ],
             "grouping": [
               "users.cohort_id",
@@ -4104,13 +4525,13 @@
           },
           "outputs": {
             "summary": "导入用户中的模拟节点激活规模，包含初始发布节点。",
-            "timeseries": "固定窗口从第0到请求轮次；自然传播从第0到实际结束轮次，配置分钟仍是仿真假设。",
+            "timeseries": "时长模式从第0到设定时间终点，无新传播仍记录零新增；最后不足整步时精确截止。旧固定窗口与自然模式仍兼容，配置分钟是仿真假设。",
             "graph": "全部导入节点及本次模拟的成功激活父边，不是现实因果链。",
             "cohorts": "按唯一主圈层统计；分母为导入人数，空圈层比例为null。",
             "opinions": "态度及两种Agent引擎提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。",
-            "agents": "两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与千问决策由元数据区分。",
-            "propagation": "两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；用户可多次发表。",
-            "llm": "仅千问引擎提供实际模型请求、原始响应、字段错误、修复／重试／跳过记录、版本、耗时与token统计；不是模型内部思维链。",
+            "agents": "两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与外部 API 决策由元数据区分。",
+            "propagation": "两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；推荐模式另提供模拟展示账本 impressions，打开后才形成 observation。",
+            "llm": "仅外部 API Agent（历史引擎名 ollama_agent_demo）提供实际模型请求、原始响应、字段错误、修复／重试／跳过记录、版本、耗时与token统计；不是模型内部思维链。",
             "unavailable_metrics": [
               "real_exposure_users",
               "views"
@@ -4122,11 +4543,13 @@
             "content_effect": false,
             "opinion_dynamics_available": true,
             "time_decay_available": true,
+            "time_horizon_available": true,
             "local_agents_available": true,
-            "local_llm_available": true,
+            "local_model_available": false,
+            "model_api_available": true,
             "modality_effect": false,
             "heterogeneous_agent_behavior": false,
-            "platform_recommendation": false,
+            "platform_recommendation": true,
             "cross_platform": false,
             "fact_consistency_check": false,
             "key_node_identification": false,
@@ -4137,19 +4560,20 @@
           "limitations": [
             "仅完成输入、简化传播计算与结果接口的工程闭环，不代表课题二全部要求已满足。",
             "节点激活不等于真实曝光、阅读、播放、转发或态度认同；来源标签不会改变结果类型。",
-            "未集成NDlib或OASIS；仅千问引擎调用本地大模型，其余引擎保持规则实现；参数和结果尚未经过真实数据校准与独立回测。",
+            "未集成NDlib或OASIS；仅 ollama_agent_demo（历史引擎名）调用外部模型 API，其余引擎保持规则实现；本机 Ollama 调用已移除；参数和结果尚未经过真实数据校准与独立回测。",
             "顶层 engine 和 modeled_features 描述默认基础 IC；各引擎的额外能力见 available_engines。",
             "态度引擎借鉴Deffuant的有界信任思想，采用单向同步更新；不是原始双方对称模型，不理解正文或生成反驳文本。",
             "时间步长与信息半衰期是仿真假设；指数新鲜度只降低接触机会，尚未用真实时间戳校准。",
             "local_agent_demo借鉴Generative Agents的记忆、检索、反思和规划架构；本版是规则实现，没有复现原论文的大模型智能体。",
             "Agent记忆检索使用接收者与来源作者的兴趣标签重合；反思仍为基于已有证据的规则摘要，地区与职业描述不用于推断态度。",
             "用户首次参与森林只用于人数概览，完整多次发表路径以propagation中的帖子及接触账本为准。",
-            "ollama_agent_demo只向本机qwen2.5:7b提供本人可见上下文选择行为；数值态度、来源核验、模板发表与规则反思仍由程序执行。",
-            "千问的文本判断尚未经真实数据验证；模型选择不是转发概率估计，行为概率和合成的总概率记为null。",
-            "千问连接、模型缺失、超时和调用预算错误仍明确失败；输出错误先按具体原因纠错，最多3次仍无效则明确跳过本次决策并保留审计，不自动退回规则。随机种子不保证重新推理完全一致。",
+            "ollama_agent_demo（历史引擎名）只向所选外部 API 模型提供本人可见上下文来选择行为；数值态度、来源核验、模板发表与规则反思仍由程序执行。",
+            "外部模型的文本判断尚未经真实数据验证；模型选择不是转发概率估计，行为概率和合成的总概率记为null。",
+            "外部 API 连接、密钥、模型、超时和调用预算错误仍明确失败；输出错误先按具体原因纠错，最多3次仍无效则明确跳过本次决策并保留审计，不自动退回规则。随机种子不保证重新推理完全一致。",
             "机械修复只补入本人已知且由模型选定的来源证据，不改动作、来源或理由；跳过会改变模拟传播，应结合llm_skipped_decisions与调用审计解释结果。",
-            "自然传播不设总轮数或层数上限；默认500人任务不设模型调用总预算，个人发表次数及冷却仍为行为约束。",
-            "自然传播直到无新帖且无待办；用户主动停止时当前调用可结束，保留已完成传播与完整当轮态度更新并标记部分结果。"
+            "当前页面默认模拟3天；总时长和半衰期分别设置，无新帖或待办也继续到时间终点，不为填满时段创造传播或额外模型调用。",
+            "旧自然模式仍兼容并在无新帖且无待办时结束；旧固定步数仍限100步。用户主动停止保留已完成传播与完整当轮态度更新并标记部分结果。",
+            "可选小红书式推荐只借鉴公开的图文内容匹配、多样性与冷启动思路；分数权重及打开概率均是合成假设，不代表小红书的私有算法或真实流量。"
           ]
         }
       },
@@ -4445,6 +4869,70 @@
             "maximum": 43200,
             "default": 180,
             "description": "原始信息自首发计龄的指数新鲜度半衰期；转发不重置。"
+          },
+          "duration_minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 43200,
+            "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖或待办也继续到时长终点，最后不足整轮时按此时间精确截止。"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecommendationParameters": {
+        "type": "object",
+        "required": [
+          "mode",
+          "feed_size",
+          "max_impressions_per_step",
+          "daily_sessions_at_full_activity",
+          "exploration_rate",
+          "open_probability"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "xiaohongshu_like_v1"
+            ],
+            "default": "off",
+            "description": "可选小红书公开研究启发的实验推荐，叠加于原关系分享；未提供推荐参数时保持历史关系传播。不是平台私有排序算法。"
+          },
+          "feed_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "default": 2,
+            "description": "每名上线用户在一次仿真轮次最多展示的帖子数。"
+          },
+          "max_impressions_per_step": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 12,
+            "description": "整轮模拟展示上限，限制本机 Agent 推理开销。"
+          },
+          "daily_sessions_at_full_activity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24,
+            "default": 2,
+            "description": "活跃度为1时每日平均上线次数的合成设定；不是小红书用户实测频率。"
+          },
+          "exploration_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.15,
+            "description": "从非最高分候选中探索展示的合成概率。"
+          },
+          "open_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.25,
+            "description": "模拟展示后打开的基础概率；再乘原始话题半衰期新鲜度。不是平台实测CTR。"
           }
         },
         "additionalProperties": false
@@ -4834,6 +5322,19 @@
                   "minItems": 0,
                   "maxItems": 2500,
                   "uniqueItems": true
+                },
+                "shown_posts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "minItems": 0,
+                  "maxItems": 2500,
+                  "uniqueItems": true,
+                  "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                 },
                 "memories": {
                   "type": "array",
@@ -5489,6 +5990,22 @@
                     "criticize",
                     "comment"
                   ]
+                },
+                "delivery_channel": {
+                  "enum": [
+                    "share",
+                    "relation",
+                    "recommendation"
+                  ]
+                },
+                "impression_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
                 }
               },
               "additionalProperties": false
@@ -5565,12 +6082,164 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "delivery_channel": {
+                  "enum": [
+                    "share",
+                    "relation",
+                    "recommendation"
+                  ]
+                },
+                "impression_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "ranking_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "启发式排序分，不是行为或传播概率。"
                 }
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 50000
+            "minItems": 0
+          },
+          "impressions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "impression_id",
+                "target_user_id",
+                "post_id",
+                "source_user_id",
+                "channel",
+                "step",
+                "elapsed_minutes",
+                "ranking_score",
+                "score_components",
+                "selection_mode",
+                "base_contact_probability",
+                "contact_probability",
+                "opened"
+              ],
+              "properties": {
+                "impression_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "target_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "post_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "source_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "channel": {
+                  "enum": [
+                    "relation",
+                    "recommendation"
+                  ]
+                },
+                "is_existing_relation": {
+                  "type": "boolean",
+                  "description": "是否存在作者到接收者的输入有向关系；不改变此次通过推荐信息流获得消息的事实。"
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "ranking_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "公开机制启发的合成排序分，不是实际平台权重或点击概率。"
+                },
+                "score_components": {
+                  "type": "object",
+                  "required": [
+                    "interest_match",
+                    "relation_strength",
+                    "recency",
+                    "prior_engagement",
+                    "author_diversity"
+                  ],
+                  "properties": {
+                    "interest_match": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "relation_strength": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "recency": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "prior_engagement": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "author_diversity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "selection_mode": {
+                  "enum": [
+                    "ranked",
+                    "explore"
+                  ]
+                },
+                "base_contact_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "contact_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "opened": {
+                  "type": "boolean",
+                  "description": "模拟打开后才生成 observation 和个人记忆；展示本身不等于打开。"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0
           }
         },
         "additionalProperties": false
@@ -5578,6 +6247,7 @@
       "LlmParameters": {
         "type": "object",
         "required": [
+          "provider",
           "model",
           "max_calls",
           "timeout_seconds",
@@ -5585,11 +6255,21 @@
           "max_output_tokens"
         ],
         "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "deepseek",
+              "qwen"
+            ],
+            "description": "外部模型 API 服务商；本机 Ollama 调用已移除，不接受 ollama。"
+          },
           "model": {
             "type": "string",
-            "const": "qwen2.5:7b",
-            "default": "qwen2.5:7b",
-            "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9._:/-]+$",
+            "description": "所选服务商的模型名，例如 deepseek-flash、gpt-4o-mini、qwen-plus。"
           },
           "max_calls": {
             "type": [
@@ -5606,7 +6286,7 @@
             "minimum": 5,
             "maximum": 180,
             "default": 60,
-            "description": "单次本机模型请求的超时秒数。"
+            "description": "单次外部模型 API 请求的超时秒数。"
           },
           "temperature": {
             "type": "number",
@@ -5637,10 +6317,16 @@
         ],
         "properties": {
           "provider": {
-            "const": "ollama"
+            "enum": [
+              "openai",
+              "deepseek",
+              "qwen"
+            ]
           },
           "model": {
-            "const": "qwen2.5:7b"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
           },
           "model_digest": {
             "type": "string",
@@ -5648,17 +6334,17 @@
             "maxLength": 200
           },
           "prompt_version": {
-            "enum": [
-              "yunnan-qwen-agent-1.0",
-              "yunnan-qwen-agent-1.1"
-            ]
+            "const": "yunnan-api-agent-2.0"
           },
           "endpoint": {
-            "const": "http://127.0.0.1:11434"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
           },
           "parameters": {
             "type": "object",
             "required": [
+              "provider",
               "model",
               "max_calls",
               "timeout_seconds",
@@ -5666,11 +6352,21 @@
               "max_output_tokens"
             ],
             "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "deepseek",
+                  "qwen"
+                ],
+                "description": "外部模型 API 服务商；本机 Ollama 调用已移除，不接受 ollama。"
+              },
               "model": {
                 "type": "string",
-                "const": "qwen2.5:7b",
-                "default": "qwen2.5:7b",
-                "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9._:/-]+$",
+                "description": "所选服务商的模型名，例如 deepseek-flash、gpt-4o-mini、qwen-plus。"
               },
               "max_calls": {
                 "type": [
@@ -5687,7 +6383,7 @@
                 "minimum": 5,
                 "maximum": 180,
                 "default": 60,
-                "description": "单次本机模型请求的超时秒数。"
+                "description": "单次外部模型 API 请求的超时秒数。"
               },
               "temperature": {
                 "type": "number",
@@ -5738,7 +6434,7 @@
                 "request": {
                   "type": "object",
                   "additionalProperties": true,
-                  "description": "实际发往本机/api/chat的请求；含本用户的受限上下文与输出schema。"
+                  "description": "实际发往所选外部模型 API 的请求；含本用户的受限上下文与输出schema。"
                 },
                 "response": {
                   "type": [
@@ -5746,7 +6442,7 @@
                     "null"
                   ],
                   "additionalProperties": true,
-                  "description": "实际Ollama响应；无响应的失败请求为null。"
+                  "description": "实际外部模型 API 响应；无响应的失败请求为null。"
                 },
                 "elapsed_seconds": {
                   "type": "number",
@@ -6019,7 +6715,9 @@
             "maxLength": 80
           },
           "model": {
-            "const": "qwen2.5:7b"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
           },
           "status": {
             "enum": [
@@ -6036,52 +6734,6 @@
               "null"
             ],
             "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
-      "LocalModelStatus": {
-        "type": "object",
-        "required": [
-          "provider",
-          "model",
-          "endpoint",
-          "service_available",
-          "model_installed",
-          "available",
-          "model_digest",
-          "detail"
-        ],
-        "properties": {
-          "provider": {
-            "const": "ollama"
-          },
-          "model": {
-            "const": "qwen2.5:7b"
-          },
-          "endpoint": {
-            "const": "http://127.0.0.1:11434"
-          },
-          "service_available": {
-            "type": "boolean"
-          },
-          "model_installed": {
-            "type": "boolean"
-          },
-          "available": {
-            "type": "boolean"
-          },
-          "model_digest": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 200
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 4000
           }
         },
         "additionalProperties": false
@@ -6115,6 +6767,23 @@
           },
           "cancel_requested": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteReceipt": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "deleted"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "deleted": {
+            "const": true
           }
         },
         "additionalProperties": false
@@ -6319,6 +6988,22 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 2500
+                },
+                "new_impressions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cumulative_impressions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "new_opens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "new_share_contacts": {
+                  "type": "integer",
+                  "minimum": 0
                 }
               },
               "additionalProperties": false
@@ -6520,8 +7205,11 @@
                   "maximum": 1
                 },
                 "probability_kind": {
-                  "const": "not_estimated",
-                  "description": "千问选择动作不构成行为概率估计，probability/action_probability为null。"
+                  "enum": [
+                    "not_estimated",
+                    "conditional_on_display_not_marginal"
+                  ],
+                  "description": "not_estimated表示千问行为概率未估计；conditional_on_display_not_marginal表示推荐模式只记录展示后条件概率，不估计整体传播概率。"
                 },
                 "base_contact_probability": {
                   "type": "number",
@@ -6544,6 +7232,23 @@
                 "contact_elapsed_minutes": {
                   "type": "number",
                   "minimum": 0
+                },
+                "delivery_channel": {
+                  "enum": [
+                    "share",
+                    "relation",
+                    "recommendation"
+                  ],
+                  "description": "share为关系分享，recommendation为信息流推荐；relation仅兼容旧版关系内信息流推荐。"
+                },
+                "impression_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
                 }
               },
               "additionalProperties": false,
@@ -6571,8 +7276,47 @@
                         "type": "null"
                       }
                     }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "probability_kind": {
+                        "const": "conditional_on_display_not_marginal"
+                      }
+                    },
+                    "required": [
+                      "probability_kind"
+                    ]
                   },
-                  "else": {
+                  "then": {
+                    "required": [
+                      "action_probability"
+                    ],
+                    "properties": {
+                      "probability": {
+                        "type": "null"
+                      },
+                      "action_probability": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "not": {
+                      "required": [
+                        "probability_kind"
+                      ]
+                    }
+                  },
+                  "then": {
                     "properties": {
                       "probability": {
                         "type": "number",
@@ -7167,6 +7911,19 @@
                   "minItems": 0,
                   "maxItems": 2500,
                   "uniqueItems": true
+                },
+                "shown_posts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "minItems": 0,
+                  "maxItems": 2500,
+                  "uniqueItems": true,
+                  "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                 },
                 "memories": {
                   "type": "array",
@@ -7830,6 +8587,22 @@
                     "criticize",
                     "comment"
                   ]
+                },
+                "delivery_channel": {
+                  "enum": [
+                    "share",
+                    "relation",
+                    "recommendation"
+                  ]
+                },
+                "impression_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
                 }
               },
               "additionalProperties": false
@@ -7906,12 +8679,164 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "delivery_channel": {
+                  "enum": [
+                    "share",
+                    "relation",
+                    "recommendation"
+                  ]
+                },
+                "impression_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "ranking_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "启发式排序分，不是行为或传播概率。"
                 }
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 50000
+            "minItems": 0
+          },
+          "impressions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "impression_id",
+                "target_user_id",
+                "post_id",
+                "source_user_id",
+                "channel",
+                "step",
+                "elapsed_minutes",
+                "ranking_score",
+                "score_components",
+                "selection_mode",
+                "base_contact_probability",
+                "contact_probability",
+                "opened"
+              ],
+              "properties": {
+                "impression_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "target_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "post_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "source_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "channel": {
+                  "enum": [
+                    "relation",
+                    "recommendation"
+                  ]
+                },
+                "is_existing_relation": {
+                  "type": "boolean",
+                  "description": "是否存在作者到接收者的输入有向关系；不改变此次通过推荐信息流获得消息的事实。"
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "ranking_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "公开机制启发的合成排序分，不是实际平台权重或点击概率。"
+                },
+                "score_components": {
+                  "type": "object",
+                  "required": [
+                    "interest_match",
+                    "relation_strength",
+                    "recency",
+                    "prior_engagement",
+                    "author_diversity"
+                  ],
+                  "properties": {
+                    "interest_match": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "relation_strength": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "recency": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "prior_engagement": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "author_diversity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "selection_mode": {
+                  "enum": [
+                    "ranked",
+                    "explore"
+                  ]
+                },
+                "base_contact_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "contact_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "opened": {
+                  "type": "boolean",
+                  "description": "模拟打开后才生成 observation 和个人记忆；展示本身不等于打开。"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0
           },
           "job_id": {
             "type": "string"
@@ -7938,10 +8863,16 @@
         ],
         "properties": {
           "provider": {
-            "const": "ollama"
+            "enum": [
+              "openai",
+              "deepseek",
+              "qwen"
+            ]
           },
           "model": {
-            "const": "qwen2.5:7b"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
           },
           "model_digest": {
             "type": "string",
@@ -7949,17 +8880,17 @@
             "maxLength": 200
           },
           "prompt_version": {
-            "enum": [
-              "yunnan-qwen-agent-1.0",
-              "yunnan-qwen-agent-1.1"
-            ]
+            "const": "yunnan-api-agent-2.0"
           },
           "endpoint": {
-            "const": "http://127.0.0.1:11434"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
           },
           "parameters": {
             "type": "object",
             "required": [
+              "provider",
               "model",
               "max_calls",
               "timeout_seconds",
@@ -7967,11 +8898,21 @@
               "max_output_tokens"
             ],
             "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "deepseek",
+                  "qwen"
+                ],
+                "description": "外部模型 API 服务商；本机 Ollama 调用已移除，不接受 ollama。"
+              },
               "model": {
                 "type": "string",
-                "const": "qwen2.5:7b",
-                "default": "qwen2.5:7b",
-                "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9._:/-]+$",
+                "description": "所选服务商的模型名，例如 deepseek-flash、gpt-4o-mini、qwen-plus。"
               },
               "max_calls": {
                 "type": [
@@ -7988,7 +8929,7 @@
                 "minimum": 5,
                 "maximum": 180,
                 "default": 60,
-                "description": "单次本机模型请求的超时秒数。"
+                "description": "单次外部模型 API 请求的超时秒数。"
               },
               "temperature": {
                 "type": "number",
@@ -8039,7 +8980,7 @@
                 "request": {
                   "type": "object",
                   "additionalProperties": true,
-                  "description": "实际发往本机/api/chat的请求；含本用户的受限上下文与输出schema。"
+                  "description": "实际发往所选外部模型 API 的请求；含本用户的受限上下文与输出schema。"
                 },
                 "response": {
                   "type": [
@@ -8047,7 +8988,7 @@
                     "null"
                   ],
                   "additionalProperties": true,
-                  "description": "实际Ollama响应；无响应的失败请求为null。"
+                  "description": "实际外部模型 API 响应；无响应的失败请求为null。"
                 },
                 "elapsed_seconds": {
                   "type": "number",
@@ -8358,6 +9299,22 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 2500
+                    },
+                    "new_impressions": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cumulative_impressions": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "new_opens": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "new_share_contacts": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "additionalProperties": false
@@ -8551,8 +9508,11 @@
                       "maximum": 1
                     },
                     "probability_kind": {
-                      "const": "not_estimated",
-                      "description": "千问选择动作不构成行为概率估计，probability/action_probability为null。"
+                      "enum": [
+                        "not_estimated",
+                        "conditional_on_display_not_marginal"
+                      ],
+                      "description": "not_estimated表示千问行为概率未估计；conditional_on_display_not_marginal表示推荐模式只记录展示后条件概率，不估计整体传播概率。"
                     },
                     "base_contact_probability": {
                       "type": "number",
@@ -8575,6 +9535,23 @@
                     "contact_elapsed_minutes": {
                       "type": "number",
                       "minimum": 0
+                    },
+                    "delivery_channel": {
+                      "enum": [
+                        "share",
+                        "relation",
+                        "recommendation"
+                      ],
+                      "description": "share为关系分享，recommendation为信息流推荐；relation仅兼容旧版关系内信息流推荐。"
+                    },
+                    "impression_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
                     }
                   },
                   "additionalProperties": false,
@@ -8602,8 +9579,47 @@
                             "type": "null"
                           }
                         }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "probability_kind": {
+                            "const": "conditional_on_display_not_marginal"
+                          }
+                        },
+                        "required": [
+                          "probability_kind"
+                        ]
                       },
-                      "else": {
+                      "then": {
+                        "required": [
+                          "action_probability"
+                        ],
+                        "properties": {
+                          "probability": {
+                            "type": "null"
+                          },
+                          "action_probability": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 1
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "not": {
+                          "required": [
+                            "probability_kind"
+                          ]
+                        }
+                      },
+                      "then": {
                         "properties": {
                           "probability": {
                             "type": "number",
@@ -9174,6 +10190,19 @@
                       "minItems": 0,
                       "maxItems": 2500,
                       "uniqueItems": true
+                    },
+                    "shown_posts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "minItems": 0,
+                      "maxItems": 2500,
+                      "uniqueItems": true,
+                      "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                     },
                     "memories": {
                       "type": "array",
@@ -9829,6 +10858,22 @@
                         "criticize",
                         "comment"
                       ]
+                    },
+                    "delivery_channel": {
+                      "enum": [
+                        "share",
+                        "relation",
+                        "recommendation"
+                      ]
+                    },
+                    "impression_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
                     }
                   },
                   "additionalProperties": false
@@ -9905,12 +10950,164 @@
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "delivery_channel": {
+                      "enum": [
+                        "share",
+                        "relation",
+                        "recommendation"
+                      ]
+                    },
+                    "impression_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "ranking_score": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "启发式排序分，不是行为或传播概率。"
                     }
                   },
                   "additionalProperties": false
                 },
-                "minItems": 0,
-                "maxItems": 50000
+                "minItems": 0
+              },
+              "impressions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "impression_id",
+                    "target_user_id",
+                    "post_id",
+                    "source_user_id",
+                    "channel",
+                    "step",
+                    "elapsed_minutes",
+                    "ranking_score",
+                    "score_components",
+                    "selection_mode",
+                    "base_contact_probability",
+                    "contact_probability",
+                    "opened"
+                  ],
+                  "properties": {
+                    "impression_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "target_user_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "post_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "source_user_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "channel": {
+                      "enum": [
+                        "relation",
+                        "recommendation"
+                      ]
+                    },
+                    "is_existing_relation": {
+                      "type": "boolean",
+                      "description": "是否存在作者到接收者的输入有向关系；不改变此次通过推荐信息流获得消息的事实。"
+                    },
+                    "step": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "elapsed_minutes": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "ranking_score": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "公开机制启发的合成排序分，不是实际平台权重或点击概率。"
+                    },
+                    "score_components": {
+                      "type": "object",
+                      "required": [
+                        "interest_match",
+                        "relation_strength",
+                        "recency",
+                        "prior_engagement",
+                        "author_diversity"
+                      ],
+                      "properties": {
+                        "interest_match": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "relation_strength": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "recency": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "prior_engagement": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "author_diversity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "selection_mode": {
+                      "enum": [
+                        "ranked",
+                        "explore"
+                      ]
+                    },
+                    "base_contact_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "contact_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "opened": {
+                      "type": "boolean",
+                      "description": "模拟打开后才生成 observation 和个人记忆；展示本身不等于打开。"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0
               }
             },
             "additionalProperties": false
@@ -9929,10 +11126,16 @@
             ],
             "properties": {
               "provider": {
-                "const": "ollama"
+                "enum": [
+                  "openai",
+                  "deepseek",
+                  "qwen"
+                ]
               },
               "model": {
-                "const": "qwen2.5:7b"
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
               },
               "model_digest": {
                 "type": "string",
@@ -9940,17 +11143,17 @@
                 "maxLength": 200
               },
               "prompt_version": {
-                "enum": [
-                  "yunnan-qwen-agent-1.0",
-                  "yunnan-qwen-agent-1.1"
-                ]
+                "const": "yunnan-api-agent-2.0"
               },
               "endpoint": {
-                "const": "http://127.0.0.1:11434"
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
               },
               "parameters": {
                 "type": "object",
                 "required": [
+                  "provider",
                   "model",
                   "max_calls",
                   "timeout_seconds",
@@ -9958,11 +11161,21 @@
                   "max_output_tokens"
                 ],
                 "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "openai",
+                      "deepseek",
+                      "qwen"
+                    ],
+                    "description": "外部模型 API 服务商；本机 Ollama 调用已移除，不接受 ollama。"
+                  },
                   "model": {
                     "type": "string",
-                    "const": "qwen2.5:7b",
-                    "default": "qwen2.5:7b",
-                    "description": "固定使用本机已安装的千问模型；不接收云模型或任意地址。"
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9._:/-]+$",
+                    "description": "所选服务商的模型名，例如 deepseek-flash、gpt-4o-mini、qwen-plus。"
                   },
                   "max_calls": {
                     "type": [
@@ -9979,7 +11192,7 @@
                     "minimum": 5,
                     "maximum": 180,
                     "default": 60,
-                    "description": "单次本机模型请求的超时秒数。"
+                    "description": "单次外部模型 API 请求的超时秒数。"
                   },
                   "temperature": {
                     "type": "number",
@@ -10030,7 +11243,7 @@
                     "request": {
                       "type": "object",
                       "additionalProperties": true,
-                      "description": "实际发往本机/api/chat的请求；含本用户的受限上下文与输出schema。"
+                      "description": "实际发往所选外部模型 API 的请求；含本用户的受限上下文与输出schema。"
                     },
                     "response": {
                       "type": [
@@ -10038,7 +11251,7 @@
                         "null"
                       ],
                       "additionalProperties": true,
-                      "description": "实际Ollama响应；无响应的失败请求为null。"
+                      "description": "实际外部模型 API 响应；无响应的失败请求为null。"
                     },
                     "elapsed_seconds": {
                       "type": "number",
@@ -10425,7 +11638,9 @@
                 "maxLength": 80
               },
               "model": {
-                "const": "qwen2.5:7b"
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
               },
               "status": {
                 "enum": [

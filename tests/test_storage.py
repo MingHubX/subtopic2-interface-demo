@@ -108,6 +108,113 @@ class StorageTests(unittest.TestCase):
         for job_id in (first_id, other_id):
             self.assertTrue((self.runtime / 'jobs' / job_id / 'dataset.json').exists())
 
+    def test_delete_finished_job_removes_only_its_saved_record(self):
+        first_id = self.store.submit(self.request)['job_id']
+        second_id = self.store.submit(self.request)['job_id']
+        self.assertEqual(self.wait_job(first_id)['status'], 'completed')
+        self.assertEqual(self.wait_job(second_id)['status'], 'completed')
+        second_result = self.store.result(second_id)
+        server.write_json(self.runtime / 'jobs' / first_id / 'llm_calls' / '000001.json', {'test': True})
+
+        self.assertEqual(self.store.delete(first_id), {'job_id': first_id, 'deleted': True})
+        self.assertFalse((self.runtime / 'jobs' / first_id).exists())
+        self.assertTrue(self.store.dataset_path(self.dataset['dataset_id']).exists())
+        self.assertEqual(self.store.history()['total'], 1)
+        self.assertEqual(self.store.history()['items'][0]['job_id'], second_id)
+        self.assertEqual(self.store.result(second_id), second_result)
+        with self.assertRaises(server.APIError) as caught:
+            self.store.state(first_id)
+        self.assertEqual(caught.exception.status, 404)
+        with self.assertRaises(server.APIError) as caught:
+            self.store.delete(first_id)
+        self.assertEqual(caught.exception.status, 404)
+
+        self.store.executor.shutdown(wait=True)
+        self.store = server.Store(self.runtime)
+        self.assertEqual(self.store.history()['total'], 1)
+        self.assertEqual(self.store.result(second_id), second_result)
+
+    def test_delete_rejects_active_job_and_invalid_id(self):
+        entered, release = threading.Event(), threading.Event()
+        run = server.run_simulation
+
+        def delayed(*args, **kwargs):
+            entered.set()
+            if not release.wait(5):
+                raise RuntimeError('test timeout')
+            return run(*args, **kwargs)
+
+        with patch('server.run_simulation', side_effect=delayed):
+            job_id = self.store.submit(self.request)['job_id']
+            self.assertTrue(entered.wait(5))
+            try:
+                with self.assertRaises(server.APIError) as caught:
+                    self.store.delete(job_id)
+                self.assertEqual((caught.exception.status, caught.exception.code), (409, 'job_not_finished'))
+                self.assertTrue((self.runtime / 'jobs' / job_id / 'state.json').exists())
+                self.assertEqual(self.store.history()['total'], 1)
+            finally:
+                release.set()
+        self.assertEqual(self.wait_job(job_id)['status'], 'completed')
+        for invalid in ('../datasets', 'f' * 32, None):
+            with self.subTest(invalid=invalid), self.assertRaises(server.APIError) as caught:
+                self.store.delete(invalid)
+            self.assertEqual(caught.exception.status, 404)
+
+    def test_delete_waits_for_in_progress_result_and_snapshot_reads(self):
+        for reader_name in ('result', 'job_dataset'):
+            with self.subTest(reader=reader_name):
+                job_id = self.store.submit(self.request)['job_id']
+                self.assertEqual(self.wait_job(job_id)['status'], 'completed')
+                expected = getattr(self.store, reader_name)(job_id)
+                state_read, release_read = threading.Event(), threading.Event()
+                delete_started, delete_done = threading.Event(), threading.Event()
+                outcomes = {}
+                original_state = self.store.state
+
+                def paused_state(selected_id):
+                    state = original_state(selected_id)
+                    state_read.set()
+                    if not release_read.wait(5):
+                        raise RuntimeError('test timeout')
+                    return state
+
+                def read_task():
+                    try:
+                        outcomes['read'] = getattr(self.store, reader_name)(job_id)
+                    except Exception as exc:
+                        outcomes['read_error'] = exc
+
+                def delete_task():
+                    delete_started.set()
+                    try:
+                        outcomes['delete'] = self.store.delete(job_id)
+                    except Exception as exc:
+                        outcomes['delete_error'] = exc
+                    finally:
+                        delete_done.set()
+
+                with patch.object(self.store, 'state', side_effect=paused_state):
+                    reading = threading.Thread(target=read_task)
+                    deleting = threading.Thread(target=delete_task)
+                    reading.start()
+                    try:
+                        self.assertTrue(state_read.wait(5))
+                        deleting.start()
+                        self.assertTrue(delete_started.wait(5))
+                        self.assertFalse(delete_done.wait(.05), 'deletion overtook a saved-record read')
+                    finally:
+                        release_read.set()
+                        reading.join(5)
+                        if deleting.ident is not None:
+                            deleting.join(5)
+                self.assertFalse(reading.is_alive())
+                self.assertFalse(deleting.is_alive())
+                self.assertNotIn('read_error', outcomes)
+                self.assertNotIn('delete_error', outcomes)
+                self.assertEqual(outcomes['read'], expected)
+                self.assertEqual(outcomes['delete'], {'job_id': job_id, 'deleted': True})
+
 
 if __name__ == '__main__':
     unittest.main()

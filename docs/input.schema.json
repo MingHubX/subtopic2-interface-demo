@@ -55,7 +55,7 @@
         },
         "metadata": {
           "type": "object",
-          "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+          "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
         }
       },
       "additionalProperties": false
@@ -80,7 +80,7 @@
         },
         "metadata": {
           "type": "object",
-          "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+          "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
         }
       },
       "additionalProperties": false
@@ -111,7 +111,7 @@
         },
         "metadata": {
           "type": "object",
-          "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+          "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
         }
       },
       "additionalProperties": false
@@ -159,7 +159,7 @@
           },
           "metadata": {
             "type": "object",
-            "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+            "description": "可选 recommendation_topics 和 visual_tags 字符串数组，供小红书式实验推荐做人工主题匹配；不包含图像像素识别。"
           }
         },
         "additionalProperties": false,
@@ -210,7 +210,7 @@
           },
           "metadata": {
             "type": "object",
-            "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+            "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
           }
         },
         "additionalProperties": false
@@ -264,7 +264,7 @@
           },
           "metadata": {
             "type": "object",
-            "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+            "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
           }
         },
         "additionalProperties": false
@@ -301,7 +301,7 @@
           },
           "metadata": {
             "type": "object",
-            "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+            "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
           }
         },
         "additionalProperties": false
@@ -315,11 +315,11 @@
     },
     "metadata": {
       "type": "object",
-      "description": "保留元数据；最多50字段、嵌套最多5层；不改变当前模型概率。"
+      "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
     }
   },
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "课题一输入课题二的数据结构 v1.0",
-  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。"
+  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签；不识别图像像素。"
 }

@@ -14,12 +14,14 @@ from agent_model import run_agent_simulation
 from contracts import validate_dataset,validate_simulation
 from model import run_simulation
 from test_agent_model import fixture,request,ZeroRandom
-from test_ollama_correction_integration import CorrectingHTTP,natural_request
+from test_api_correction_integration import CorrectingHTTP,natural_request
+from api_policy import APIPolicy
 data=fixture(values=[0,0,0,0],edges=[(1,2),(1,3),(2,4),(3,4)])
 qreq=natural_request(data)
-with patch('agent_model.random.Random',return_value=ZeroRandom()),patch('ollama_policy.OllamaPolicy._request_json',side_effect=CorrectingHTTP('repair')):
- result=run_agent_simulation(data,qreq)
-cancelled=run_agent_simulation(data,qreq,should_cancel=lambda:True)
+policy=APIPolicy(qreq['llm_parameters'],'sk-history-fixture')
+with patch('agent_model.random.Random',return_value=ZeroRandom()),patch('api_policy.APIPolicy._request_json',side_effect=CorrectingHTTP('repair')):
+ result=run_agent_simulation(data,qreq,policy=policy)
+cancelled=run_agent_simulation(data,qreq,policy=APIPolicy(qreq['llm_parameters'],'sk-history-fixture',should_cancel=lambda:True))
 bundles={}
 for label,engine in [('ic','ic_demo'),('opinion','ic_deffuant_demo'),('rule','local_agent_demo')]:
  req=request(data)
@@ -46,7 +48,6 @@ const bundleMap=new Map(Object.values(fixture.bundles).map(bundle=>[bundle.job_i
  await page.route('**/api/v1/**',async route=>{
   const req=route.request(),url=new URL(req.url());requests.push({method:req.method(),path:url.pathname});
   if(req.method()!=='GET')return route.fulfill({status:500,json:{error:{message:'History must never submit a task'}}});
-  if(url.pathname==='/api/v1/local-model-status')return route.fulfill({json:{available:false,detail:'明确测试夹具；查看历史不需要模型服务'}});
   if(url.pathname==='/api/v1/simulations')return route.fulfill({json:{total:states.size,items:[states.get(cancelled.job_id),states.get(complete.job_id),...Array.from(states.values()).filter(item=>![cancelled.job_id,complete.job_id].includes(item.job_id))].map(item=>({...item,scenario_name:'历史界面测试',engine:item.request.engine,dataset_id:item.request.dataset_id}))}});
   const match=url.pathname.match(/^\/api\/v1\/simulations\/([a-f0-9]{32})(?:\/(dataset|bundle))?$/);
   if(!match||!states.has(match[1]))return route.fulfill({status:404,json:{error:{message:'找不到该历史任务'}}});

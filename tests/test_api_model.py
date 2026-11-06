@@ -1,4 +1,4 @@
-"""The Qwen policy and simulation environment integrated with mocked Ollama."""
+"""The external API policy and simulation environment with mocked HTTP."""
 
 import copy
 import json
@@ -6,9 +6,9 @@ import unittest
 from unittest.mock import patch
 
 from agent_model import run_agent_simulation, validate_decision
-from ollama_policy import MODEL, OllamaPolicyError
+from api_policy import APIPolicy, APIPolicyError
 from test_agent_model import EagerPolicy, ZeroRandom, fixture, request
-from test_ollama_policy import FakeHTTP, PARAMETERS, context as policy_context, response
+from test_api_policy import FakeHTTP, KEY, PARAMETERS, context as policy_context, response
 
 
 def body(data, **changes):
@@ -22,27 +22,29 @@ class DynamicHTTP(FakeHTTP):
         if path != "/api/chat":
             return super().__call__(path, request_body)
         self.requests.append((path, copy.deepcopy(request_body)))
-        memory_id = request_body["format"]["properties"]["source_memory_id"]["enum"][0]
+        schema = json.loads(request_body["messages"][1]["content"])["response_schema"]
+        memory_id = schema["properties"]["source_memory_id"]["enum"][0]
         return response(source_memory_id=memory_id, evidence_memory_ids=[memory_id])
 
 
-class OllamaModelTests(unittest.TestCase):
+class APIModelTests(unittest.TestCase):
     def run_mock(self, dataset, value=None):
         transport = DynamicHTTP()
         progress = []
-        with patch("agent_model.random.Random", return_value=ZeroRandom()), patch("ollama_policy.OllamaPolicy._request_json", side_effect=transport):
-            result = run_agent_simulation(dataset, value or body(dataset), decision_callback=progress.append)
+        policy = APIPolicy(PARAMETERS, KEY, progress_callback=progress.append)
+        with patch("agent_model.random.Random", return_value=ZeroRandom()), patch("api_policy.APIPolicy._request_json", side_effect=transport):
+            result = run_agent_simulation(dataset, value or body(dataset), decision_callback=progress.append, policy=policy)
         return result, transport, progress
 
     def test_model_calls_create_real_post_edges_with_no_invented_probabilities(self):
         data = fixture(edges=[(1, 2), (2, 3), (3, 1)])
         result, transport, progress = self.run_mock(data)
-        self.assertEqual(result["metadata"]["engine_version"], "ollama-agent-demo-1.2")
-        self.assertEqual(result["metadata"]["agent_policy"], "ollama_qwen25")
+        self.assertEqual(result["metadata"]["engine_version"], "ollama-agent-demo-2.0-api")
+        self.assertEqual(result["metadata"]["agent_policy"], "compatible_api")
         self.assertTrue(result["metadata"]["llm_used"])
         self.assertTrue(result["metadata"]["text_semantics_modeled"])
-        self.assertEqual(result["metadata"]["llm_model"], MODEL)
-        self.assertEqual(result["agents"]["policy"], "ollama_qwen25")
+        self.assertEqual(result["metadata"]["llm_model"], PARAMETERS["model"])
+        self.assertEqual(result["agents"]["policy"], "compatible_api")
         self.assertEqual(result["summary"]["llm_calls"], len(result["llm"]["calls"]))
         self.assertEqual(len(result["llm"]["calls"]), len([path for path, _ in transport.requests if path == "/api/chat"]))
         self.assertEqual(result["llm"]["summary"]["call_count"], progress[-1]["completed_calls"])
@@ -84,7 +86,7 @@ class OllamaModelTests(unittest.TestCase):
         result, _, _ = self.run_mock(data, body(data, steps=15, cooldown_steps=3))
         decisions = result["agents"]["decisions"]
         deferred = next(row for row in decisions if row["scheduled_step"] is not None)
-        self.assertEqual(deferred["decision_source"], "ollama")
+        self.assertEqual(deferred["decision_source"], "api")
         executed = next(row for row in decisions if row["user_id"] == deferred["user_id"] and row["step"] == deferred["scheduled_step"])
         self.assertEqual(executed["decision_source"], "environment")
         self.assertIsNone(executed["model_call_id"])
@@ -92,18 +94,19 @@ class OllamaModelTests(unittest.TestCase):
         self.assertEqual(executed["source_post_id"], deferred["source_post_id"])
         environment = [row for row in decisions if row["decision_source"] == "environment"]
         self.assertGreater(len(environment), 0)
-        self.assertEqual(result["summary"]["llm_calls"], len([row for row in decisions if row["decision_source"] == "ollama"]))
+        self.assertEqual(result["summary"]["llm_calls"], len([row for row in decisions if row["decision_source"] == "api"]))
         for user in result["agents"]["items"]:
             self.assertLessEqual(user["post_count"], 3)
 
     def test_no_contacts_means_configured_model_but_no_claim_of_actual_inference(self):
         data = fixture(edges=[])
-        with patch("ollama_policy.OllamaPolicy._request_json") as network:
-            result = run_agent_simulation(data, body(data))
+        policy = APIPolicy(PARAMETERS, KEY)
+        with patch.object(policy, "_request_json") as network:
+            result = run_agent_simulation(data, body(data), policy=policy)
         network.assert_not_called()
         self.assertFalse(result["metadata"]["llm_used"])
         self.assertFalse(result["metadata"]["text_semantics_modeled"])
-        self.assertEqual(result["metadata"]["agent_policy"], "ollama_qwen25")
+        self.assertEqual(result["metadata"]["agent_policy"], "compatible_api")
         self.assertEqual(result["summary"]["llm_calls"], 0)
         self.assertEqual(result["llm"]["calls"], [])
         self.assertEqual(result["llm"]["model_digest"], "")
@@ -113,11 +116,12 @@ class OllamaModelTests(unittest.TestCase):
         progress = []
         invalid = response(source_memory_id="not-seen")
         transport = FakeHTTP([invalid, invalid, invalid])
-        with patch("agent_model.random.Random", return_value=ZeroRandom()), patch("ollama_policy.OllamaPolicy._request_json", side_effect=transport):
-            result = run_agent_simulation(data, body(data), decision_callback=progress.append)
+        policy = APIPolicy(PARAMETERS, KEY, progress_callback=progress.append)
+        with patch("agent_model.random.Random", return_value=ZeroRandom()), patch.object(policy, "_request_json", side_effect=transport):
+            result = run_agent_simulation(data, body(data), decision_callback=progress.append, policy=policy)
         audits = [event["audit_record"] for event in progress if "audit_record" in event]
         self.assertEqual(len(audits), 3)
-        self.assertTrue(all(row["error"]["code"] == "ollama_decision_invalid" for row in audits))
+        self.assertTrue(all(row["error"]["code"] == "api_decision_invalid" for row in audits))
         skipped = result["agents"]["decisions"][0]
         self.assertTrue(skipped["skipped"])
         self.assertEqual(skipped["decision_source"], "validation_skip")
@@ -127,7 +131,7 @@ class OllamaModelTests(unittest.TestCase):
 
     def test_rule_engine_never_imports_or_calls_model_adapter_or_adds_new_output_fields(self):
         data = fixture()
-        with patch("ollama_policy.OllamaPolicy") as adapter:
+        with patch("api_policy.APIPolicy") as adapter:
             result = run_agent_simulation(data, request(data), policy=EagerPolicy())
         adapter.assert_not_called()
         self.assertNotIn("llm", result)
@@ -137,7 +141,7 @@ class OllamaModelTests(unittest.TestCase):
         self.assertTrue(all("decision_source" not in row and "model_call_id" not in row for row in result["agents"]["decisions"]))
         self.assertTrue(all(isinstance(row["probability"], float) and "probability_kind" not in row for row in result["graph"]["edges"]))
 
-    def test_environment_only_allows_null_publication_probability_in_ollama_mode(self):
+    def test_environment_only_allows_null_publication_probability_in_api_mode(self):
         source = policy_context()
         proposal = {"action": "endorse", "source_post_id": "p1", "observation_id": "o1",
                     "evidence_memory_ids": ["m-o1"], "scheduled_step": None, "reason": "模型选择，非概率估计。",
@@ -146,7 +150,7 @@ class OllamaModelTests(unittest.TestCase):
         posts = {"p1": {"post_id": "p1", "author_id": "u1", "step": 0}}
         with self.assertRaises(ValueError):
             validate_decision(proposal, source, observations, posts)
-        source["decision_mode"] = "ollama"
+        source["decision_mode"] = "api"
         validate_decision(proposal, source, observations, posts)
         for probability in [0, .8, 1, True, float("nan")]:
             with self.subTest(probability=probability), self.assertRaises(ValueError):
