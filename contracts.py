@@ -230,6 +230,18 @@ def validate_dataset(payload):
         if "opinion" in p:
             item["opinion"] = _bounded_number(p["opinion"], f + ".opinion", -1, 1)
         _optional_metadata(p, item, f, ("profile", "metadata"))
+        profile = item.get("profile", {})
+        if "identity_description" in profile:
+            _text(profile["identity_description"], f + ".profile.identity_description", 600)
+        for name in ("psychological_traits", "initial_event_opinions"):
+            if name in profile:
+                for j, value in enumerate(_list(profile[name], f + ".profile." + name, 0, 5)):
+                    _text(value, f + ".profile." + name + f"[{j}]", 160)
+        if "initial_emotions" in profile:
+            from bdi_policy import EMOTIONS
+            emotions = _object(profile["initial_emotions"], f + ".profile.initial_emotions", optional=EMOTIONS)
+            for name, value in emotions.items():
+                _probability(value, f + ".profile.initial_emotions." + name)
         out["users"].append(item)
 
     out["relations"] = []
@@ -253,7 +265,7 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct", "recommendation_parameters"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct", "recommendation_parameters", "activity_parameters"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
@@ -384,11 +396,27 @@ def validate_simulation(payload, dataset):
             "open_probability": _probability(p.get("open_probability", RECOMMENDATION_DEFAULTS["open_probability"]),
                                               "simulation.recommendation_parameters.open_probability"),
         }
+    if "activity_parameters" in payload:
+        from activity_model import DEFAULTS as ACTIVITY_DEFAULTS, MODE as ACTIVITY_MODE
+        if engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
+            raise ValidationError("simulation.activity_parameters", "动态活跃仅适用于用户Agent引擎")
+        a = _object(payload["activity_parameters"], "simulation.activity_parameters", optional=("mode", *ACTIVITY_DEFAULTS))
+        mode = a.get("mode", "off")
+        if mode not in ("off", ACTIVITY_MODE):
+            raise ValidationError("simulation.activity_parameters.mode", "不支持的活跃模式")
+        if mode == ACTIVITY_MODE and duration is None:
+            raise ValidationError("simulation.time_parameters.duration_minutes", "动态活跃须设置有限模拟总时长")
+        bounds = {"baseline_sessions_per_day": (0, 24), "excitation_strength": (0, .8),
+                  "excitation_half_life_minutes": (1, 1440), "circadian_strength": (0, 1)}
+        result["activity_parameters"] = {"mode": mode}
+        for key, (low, high) in bounds.items():
+            result["activity_parameters"][key] = _bounded_number(a.get(key, ACTIVITY_DEFAULTS[key]), "simulation.activity_parameters." + key, low, high)
+        result["activity_parameters"]["start_hour"] = _integer(a.get("start_hour", ACTIVITY_DEFAULTS["start_hour"]), "simulation.activity_parameters.start_hour", 0, 23)
     if "llm_parameters" in payload or engine == OLLAMA_ENGINE:
         if engine != OLLAMA_ENGINE:
             raise ValidationError("simulation.llm_parameters", "模型 API 参数仅适用于 ollama_agent_demo（历史引擎名，现仅支持外部 API）")
         parameters = _object(payload.get("llm_parameters", {}), "simulation.llm_parameters",
-                             optional=(*LLM_DEFAULTS, "provider", "model"))
+                             optional=(*LLM_DEFAULTS, "provider", "model", "decision_architecture"))
         provider = parameters.get("provider")
         if provider == "ollama":
             raise ValidationError("simulation.llm_parameters.provider",
@@ -401,6 +429,9 @@ def validate_simulation(payload, dataset):
                 not re.fullmatch(r"[A-Za-z0-9._:/-]+", model, re.ASCII):
             raise ValidationError("simulation.llm_parameters.model",
                                   "model 必填，应为 1 至 100 位的字母、数字或 . _ : / -")
+        architecture = parameters.get("decision_architecture", "direct")
+        if architecture not in ("direct", "posim_bdi"):
+            raise ValidationError("simulation.llm_parameters.decision_architecture", "仅支持direct或posim_bdi")
         result["llm_parameters"] = {
             "provider": provider,
             "model": model,
@@ -409,4 +440,6 @@ def validate_simulation(payload, dataset):
             "temperature": _bounded_number(parameters.get("temperature", 0.2), "simulation.llm_parameters.temperature", 0, 1),
             "max_output_tokens": _integer(parameters.get("max_output_tokens", 384), "simulation.llm_parameters.max_output_tokens", 128, 1024),
         }
+    if engine == OLLAMA_ENGINE and "decision_architecture" in parameters:
+        result["llm_parameters"]["decision_architecture"] = architecture
     return result

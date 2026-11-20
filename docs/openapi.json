@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "2.0.0",
+    "version": "2.2.0",
     "description": "课题一标准JSON输入，课题三候选方案与结果接口。当前页面以500名合成用户、外部模型 API（OpenAI/DeepSeek/通义）和可设置的模拟总时长运行，默认3天；本机 Ollama 调用已移除，POST /simulations 必须提供 X-Model-Api-Key；半衰期可独立设置，无新帖或待办也不提前结束。两个Agent引擎支持duration_minutes，派生轮数并精确截止；可手动取消保留部分结果。页面另按 1 分钟至 72 小时的固定时间节点回放用户首次参与传播图（更长任务按天延伸）。历史固定步数和自然模式请求兼容。有界信任、时间衰减、规则反思和发帖模板仍由程序执行。可选小红书式推荐是公开研究启发的实验近似，模拟展示、打开和后续发表分开记录；候选排序分为内部计算，权重未经校准，不是平台私有算法。旧请求默认保持关系传播。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
   },
   "servers": [
@@ -761,6 +761,96 @@
           "课题一输入"
         ],
         "summary": "取得本地用户Agent云南旅游合成样例",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/example-bdi-dataset": {
+      "get": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "读取三用户合成BDI画像示例",
         "responses": {
           "200": {
             "description": "成功",
@@ -2172,6 +2262,107 @@
         ]
       }
     },
+    "/api/v1/simulations/{job_id}/activity": {
+      "get": {
+        "tags": [
+          "课题三输出"
+        ],
+        "summary": "读取动态上线集合、昼夜系数和Hawkes激励；旧任务返回409",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过4MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/simulations/{job_id}/llm": {
       "get": {
         "tags": [
@@ -2639,7 +2830,71 @@
                 },
                 "profile": {
                   "type": "object",
-                  "description": "兼容画像对象。两个Agent引擎读取activity_level（0..1）和interests（最多30条、每条1..100字符）；缺少时使用默认值。历史IC／态度引擎只保留画像。"
+                  "properties": {
+                    "identity_description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 600
+                    },
+                    "psychological_traits": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    },
+                    "initial_event_opinions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    },
+                    "initial_emotions": {
+                      "type": "object",
+                      "required": [],
+                      "properties": {
+                        "happiness": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "sadness": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "anger": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "fear": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "surprise": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "disgust": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "description": "画像对象。Agent读取活跃度与兴趣；BDI另读取identity_description（1..600字）、psychological_traits和initial_event_opinions（各最多5条、每条1..160字）、initial_emotions（六类0..1强度）。其他扩展字段仅保存。"
                 },
                 "metadata": {
                   "type": "object",
@@ -3066,6 +3321,13 @@
                 "minimum": 128,
                 "maximum": 1024,
                 "default": 384
+              },
+              "decision_architecture": {
+                "enum": [
+                  "direct",
+                  "posim_bdi"
+                ],
+                "description": "省略时沿用direct；网页新任务默认POSIM三阶段BDI。"
               }
             },
             "additionalProperties": false
@@ -3075,6 +3337,50 @@
             "minLength": 1,
             "maxLength": 200,
             "default": "演示发布方案"
+          },
+          "activity_parameters": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "mode": {
+                "enum": [
+                  "off",
+                  "hawkes_circadian_v1"
+                ],
+                "default": "off"
+              },
+              "baseline_sessions_per_day": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "default": 2
+              },
+              "excitation_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.8,
+                "default": 0.4
+              },
+              "excitation_half_life_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1440,
+                "default": 60
+              },
+              "circadian_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.7
+              },
+              "start_hour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23,
+                "default": 8
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false,
@@ -3316,6 +3622,60 @@
                 }
               },
               "description": "小红书式推荐首版要求按模拟总时长结束；推荐展示、打开及后续行为分别记录。"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "activity_parameters"
+              ]
+            },
+            "then": {
+              "required": [
+                "engine"
+              ],
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "local_agent_demo",
+                    "ollama_agent_demo"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "activity_parameters"
+              ],
+              "properties": {
+                "activity_parameters": {
+                  "required": [
+                    "mode"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "hawkes_circadian_v1"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "time_parameters"
+              ],
+              "properties": {
+                "time_parameters": {
+                  "required": [
+                    "duration_minutes"
+                  ]
+                },
+                "run_until_extinct": {
+                  "const": false
+                }
+              }
             }
           }
         ]
@@ -3768,6 +4128,13 @@
                 "minimum": 128,
                 "maximum": 1024,
                 "default": 384
+              },
+              "decision_architecture": {
+                "enum": [
+                  "direct",
+                  "posim_bdi"
+                ],
+                "description": "省略时沿用direct；网页新任务默认POSIM三阶段BDI。"
               }
             },
             "additionalProperties": false
@@ -3814,6 +4181,17 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "cognitive_architecture": {
+            "enum": [
+              "direct",
+              "posim_bdi"
+            ]
+          },
+          "cognitive_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
           "decision_mode": {
             "const": "api"
           },
@@ -3846,6 +4224,58 @@
             },
             "minItems": 0,
             "maxItems": 30
+          },
+          "activity_model": {
+            "const": "hawkes_circadian_v1"
+          },
+          "activity_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "activity_parameters": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "mode": {
+                "enum": [
+                  "off",
+                  "hawkes_circadian_v1"
+                ],
+                "default": "off"
+              },
+              "baseline_sessions_per_day": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "default": 2
+              },
+              "excitation_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.8,
+                "default": 0.4
+              },
+              "excitation_half_life_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1440,
+                "default": 60
+              },
+              "circadian_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.7
+              },
+              "start_hour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23,
+                "default": 8
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": true
@@ -4069,6 +4499,18 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "online_sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unique_online_users": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending_share_deliveries": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "additionalProperties": true
@@ -4348,6 +4790,21 @@
           ],
           "result_kind": "simulation",
           "scope": {
+            "dynamic_activity": {
+              "mode": "hawkes_circadian_v1",
+              "engines": [
+                "local_agent_demo",
+                "ollama_agent_demo"
+              ],
+              "requires_finite_duration": true,
+              "default_on_api": false,
+              "default_on_web": true,
+              "version": "hawkes-circadian-online-1",
+              "online_is_exposure": false,
+              "offline_shares_queued": true,
+              "excitation_source": "executed_publications",
+              "recommendation_uses_same_online_set": true
+            },
             "platforms_per_dataset": 1,
             "events_per_dataset": 1,
             "max_users": 500,
@@ -4436,6 +4893,24 @@
               "provider_endpoints_fixed": true,
               "automatic_model_download": false,
               "local_ollama_removed": true,
+              "decision_architectures": [
+                "direct",
+                "posim_bdi"
+              ],
+              "default_architecture_on_api": "direct",
+              "default_architecture_on_web": "posim_bdi",
+              "bdi": {
+                "version": "posim-social-bdi-adapter-1",
+                "stages": [
+                  "belief",
+                  "desire",
+                  "intention"
+                ],
+                "separate_model_calls": true,
+                "persistent_private_beliefs": true,
+                "partial_failure_commits_state": false,
+                "emotion_half_life_minutes": 180
+              },
               "output_correction": {
                 "max_attempts_per_decision": 3,
                 "mechanical_repair": "append_known_selected_source_to_evidence_only",
@@ -4515,6 +4990,10 @@
               "users.profile.activity_level",
               "users.profile.interests",
               "users.opinion",
+              "users.profile.identity_description",
+              "users.profile.psychological_traits",
+              "users.profile.initial_event_opinions",
+              "users.profile.initial_emotions",
               "contents[selected].stance",
               "agent_parameters",
               "own_observed_posts",
@@ -4524,6 +5003,7 @@
             ]
           },
           "outputs": {
+            "activity": "可选的逐轮Hawkes驱动上线集合、预期上线数、昼夜系数和激励；不表示曝光、接触或发表。",
             "summary": "导入用户中的模拟节点激活规模，包含初始发布节点。",
             "timeseries": "时长模式从第0到设定时间终点，无新传播仍记录零新增；最后不足整步时精确截止。旧固定窗口与自然模式仍兼容，配置分钟是仿真假设。",
             "graph": "全部导入节点及本次模拟的成功激活父边，不是现实因果链。",
@@ -5094,6 +5574,7 @@
           "policy": {
             "enum": [
               "local_rules",
+              "compatible_api",
               "ollama_qwen25"
             ]
           },
@@ -5292,9 +5773,79 @@
                       },
                       "minItems": 0,
                       "maxItems": 30
+                    },
+                    "identity_description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 600
+                    },
+                    "psychological_traits": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    },
+                    "initial_event_opinions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    },
+                    "initial_emotions": {
+                      "type": "object",
+                      "required": [],
+                      "properties": {
+                        "happiness": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "sadness": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "anger": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "fear": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "surprise": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "disgust": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false
+                },
+                "bdi_state": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": true,
+                  "description": "完成三阶段后的本人认知状态，尚未触发时为null。"
                 },
                 "opinion": {
                   "type": "number",
@@ -5623,6 +6174,7 @@
                 },
                 "decision_source": {
                   "enum": [
+                    "api",
                     "ollama",
                     "environment",
                     "validation_skip"
@@ -5746,6 +6298,18 @@
                   "pattern": "^[A-Za-z0-9_-]{1,80}$",
                   "minLength": 1,
                   "maxLength": 80
+                },
+                "bdi": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "该次信念、动机、意图、版本和各阶段调用编号。"
+                },
+                "bdi_failed_stage": {
+                  "enum": [
+                    "belief",
+                    "desire",
+                    "intention"
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -5825,6 +6389,12 @@
               ]
             },
             "minItems": 0
+          },
+          "cognitive_architecture": {
+            "enum": [
+              "direct",
+              "posim_bdi"
+            ]
           }
         },
         "additionalProperties": false
@@ -6244,6 +6814,332 @@
         },
         "additionalProperties": false
       },
+      "ActivityParameters": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "mode": {
+            "enum": [
+              "off",
+              "hawkes_circadian_v1"
+            ],
+            "default": "off"
+          },
+          "baseline_sessions_per_day": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24,
+            "default": 2
+          },
+          "excitation_strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.8,
+            "default": 0.4
+          },
+          "excitation_half_life_minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440,
+            "default": 60
+          },
+          "circadian_strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.7
+          },
+          "start_hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23,
+            "default": 8
+          }
+        },
+        "additionalProperties": false
+      },
+      "Activity": {
+        "type": "object",
+        "required": [
+          "model",
+          "version",
+          "parameters",
+          "items"
+        ],
+        "properties": {
+          "model": {
+            "const": "hawkes_circadian_v1"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "parameters": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "mode": {
+                "enum": [
+                  "off",
+                  "hawkes_circadian_v1"
+                ],
+                "default": "off"
+              },
+              "baseline_sessions_per_day": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "default": 2
+              },
+              "excitation_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.8,
+                "default": 0.4
+              },
+              "excitation_half_life_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1440,
+                "default": 60
+              },
+              "circadian_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.7
+              },
+              "start_hour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23,
+                "default": 8
+              }
+            },
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "step",
+                "elapsed_minutes",
+                "clock_hour",
+                "online_user_ids",
+                "online_users",
+                "expected_online_users",
+                "excitation_mass",
+                "baseline_hazard",
+                "excitation_hazard",
+                "circadian_factor"
+              ],
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "clock_hour": {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 24
+                },
+                "online_user_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "minItems": 0,
+                  "maxItems": 500,
+                  "uniqueItems": true
+                },
+                "online_users": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "expected_online_users": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "excitation_mass": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "baseline_hazard": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "excitation_hazard": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "circadian_factor": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "ActivityResponse": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "metadata",
+          "model",
+          "version",
+          "parameters",
+          "items"
+        ],
+        "properties": {
+          "model": {
+            "const": "hawkes_circadian_v1"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "parameters": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "mode": {
+                "enum": [
+                  "off",
+                  "hawkes_circadian_v1"
+                ],
+                "default": "off"
+              },
+              "baseline_sessions_per_day": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "default": 2
+              },
+              "excitation_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.8,
+                "default": 0.4
+              },
+              "excitation_half_life_minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1440,
+                "default": 60
+              },
+              "circadian_strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.7
+              },
+              "start_hour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23,
+                "default": 8
+              }
+            },
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "step",
+                "elapsed_minutes",
+                "clock_hour",
+                "online_user_ids",
+                "online_users",
+                "expected_online_users",
+                "excitation_mass",
+                "baseline_hazard",
+                "excitation_hazard",
+                "circadian_factor"
+              ],
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "clock_hour": {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 24
+                },
+                "online_user_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "minItems": 0,
+                  "maxItems": 500,
+                  "uniqueItems": true
+                },
+                "online_users": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "expected_online_users": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "excitation_mass": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "baseline_hazard": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "excitation_hazard": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "circadian_factor": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "additionalProperties": false
+      },
       "LlmParameters": {
         "type": "object",
         "required": [
@@ -6299,6 +7195,13 @@
             "minimum": 128,
             "maximum": 1024,
             "default": 384
+          },
+          "decision_architecture": {
+            "enum": [
+              "direct",
+              "posim_bdi"
+            ],
+            "description": "省略时沿用direct；网页新任务默认POSIM三阶段BDI。"
           }
         },
         "additionalProperties": false
@@ -6334,7 +7237,10 @@
             "maxLength": 200
           },
           "prompt_version": {
-            "const": "yunnan-api-agent-2.0"
+            "enum": [
+              "yunnan-api-agent-2.0",
+              "yunnan-posim-bdi-1.0"
+            ]
           },
           "endpoint": {
             "type": "string",
@@ -6396,9 +7302,22 @@
                 "minimum": 128,
                 "maximum": 1024,
                 "default": 384
+              },
+              "decision_architecture": {
+                "enum": [
+                  "direct",
+                  "posim_bdi"
+                ],
+                "description": "省略时沿用direct；网页新任务默认POSIM三阶段BDI。"
               }
             },
             "additionalProperties": false
+          },
+          "cognitive_architecture": {
+            "enum": [
+              "direct",
+              "posim_bdi"
+            ]
           },
           "calls": {
             "type": "array",
@@ -6447,6 +7366,20 @@
                 "elapsed_seconds": {
                   "type": "number",
                   "minimum": 0
+                },
+                "stage": {
+                  "enum": [
+                    "belief",
+                    "desire",
+                    "intention"
+                  ]
+                },
+                "stage_output": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": true
                 },
                 "attempt": {
                   "type": "integer",
@@ -6692,6 +7625,13 @@
             "type": "integer",
             "minimum": 0,
             "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
+          },
+          "active_stage": {
+            "enum": [
+              "belief",
+              "desire",
+              "intention"
+            ]
           },
           "completed_calls": {
             "type": "integer",
@@ -7003,6 +7943,20 @@
                 },
                 "new_share_contacts": {
                   "type": "integer",
+                  "minimum": 0
+                },
+                "online_users": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "expected_online_users": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                "circadian_factor": {
+                  "type": "number",
                   "minimum": 0
                 }
               },
@@ -7683,6 +8637,7 @@
           "policy": {
             "enum": [
               "local_rules",
+              "compatible_api",
               "ollama_qwen25"
             ]
           },
@@ -7881,9 +8836,79 @@
                       },
                       "minItems": 0,
                       "maxItems": 30
+                    },
+                    "identity_description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 600
+                    },
+                    "psychological_traits": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    },
+                    "initial_event_opinions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    },
+                    "initial_emotions": {
+                      "type": "object",
+                      "required": [],
+                      "properties": {
+                        "happiness": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "sadness": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "anger": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "fear": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "surprise": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "disgust": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false
+                },
+                "bdi_state": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": true,
+                  "description": "完成三阶段后的本人认知状态，尚未触发时为null。"
                 },
                 "opinion": {
                   "type": "number",
@@ -8212,6 +9237,7 @@
                 },
                 "decision_source": {
                   "enum": [
+                    "api",
                     "ollama",
                     "environment",
                     "validation_skip"
@@ -8335,6 +9361,18 @@
                   "pattern": "^[A-Za-z0-9_-]{1,80}$",
                   "minLength": 1,
                   "maxLength": 80
+                },
+                "bdi": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "该次信念、动机、意图、版本和各阶段调用编号。"
+                },
+                "bdi_failed_stage": {
+                  "enum": [
+                    "belief",
+                    "desire",
+                    "intention"
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -8414,6 +9452,12 @@
               ]
             },
             "minItems": 0
+          },
+          "cognitive_architecture": {
+            "enum": [
+              "direct",
+              "posim_bdi"
+            ]
           },
           "job_id": {
             "type": "string"
@@ -8880,7 +9924,10 @@
             "maxLength": 200
           },
           "prompt_version": {
-            "const": "yunnan-api-agent-2.0"
+            "enum": [
+              "yunnan-api-agent-2.0",
+              "yunnan-posim-bdi-1.0"
+            ]
           },
           "endpoint": {
             "type": "string",
@@ -8942,9 +9989,22 @@
                 "minimum": 128,
                 "maximum": 1024,
                 "default": 384
+              },
+              "decision_architecture": {
+                "enum": [
+                  "direct",
+                  "posim_bdi"
+                ],
+                "description": "省略时沿用direct；网页新任务默认POSIM三阶段BDI。"
               }
             },
             "additionalProperties": false
+          },
+          "cognitive_architecture": {
+            "enum": [
+              "direct",
+              "posim_bdi"
+            ]
           },
           "calls": {
             "type": "array",
@@ -8993,6 +10053,20 @@
                 "elapsed_seconds": {
                   "type": "number",
                   "minimum": 0
+                },
+                "stage": {
+                  "enum": [
+                    "belief",
+                    "desire",
+                    "intention"
+                  ]
+                },
+                "stage_output": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": true
                 },
                 "attempt": {
                   "type": "integer",
@@ -9314,6 +10388,20 @@
                     },
                     "new_share_contacts": {
                       "type": "integer",
+                      "minimum": 0
+                    },
+                    "online_users": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "expected_online_users": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "circadian_factor": {
+                      "type": "number",
                       "minimum": 0
                     }
                   },
@@ -9962,6 +11050,7 @@
               "policy": {
                 "enum": [
                   "local_rules",
+                  "compatible_api",
                   "ollama_qwen25"
                 ]
               },
@@ -10160,9 +11249,79 @@
                           },
                           "minItems": 0,
                           "maxItems": 30
+                        },
+                        "identity_description": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 600
+                        },
+                        "psychological_traits": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "minItems": 0,
+                          "maxItems": 5
+                        },
+                        "initial_event_opinions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "minItems": 0,
+                          "maxItems": 5
+                        },
+                        "initial_emotions": {
+                          "type": "object",
+                          "required": [],
+                          "properties": {
+                            "happiness": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "sadness": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "anger": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "fear": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "surprise": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "disgust": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "additionalProperties": false
+                    },
+                    "bdi_state": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true,
+                      "description": "完成三阶段后的本人认知状态，尚未触发时为null。"
                     },
                     "opinion": {
                       "type": "number",
@@ -10491,6 +11650,7 @@
                     },
                     "decision_source": {
                       "enum": [
+                        "api",
                         "ollama",
                         "environment",
                         "validation_skip"
@@ -10614,6 +11774,18 @@
                       "pattern": "^[A-Za-z0-9_-]{1,80}$",
                       "minLength": 1,
                       "maxLength": 80
+                    },
+                    "bdi": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "该次信念、动机、意图、版本和各阶段调用编号。"
+                    },
+                    "bdi_failed_stage": {
+                      "enum": [
+                        "belief",
+                        "desire",
+                        "intention"
+                      ]
                     }
                   },
                   "additionalProperties": false,
@@ -10693,6 +11865,12 @@
                   ]
                 },
                 "minItems": 0
+              },
+              "cognitive_architecture": {
+                "enum": [
+                  "direct",
+                  "posim_bdi"
+                ]
               }
             },
             "additionalProperties": false
@@ -11143,7 +12321,10 @@
                 "maxLength": 200
               },
               "prompt_version": {
-                "const": "yunnan-api-agent-2.0"
+                "enum": [
+                  "yunnan-api-agent-2.0",
+                  "yunnan-posim-bdi-1.0"
+                ]
               },
               "endpoint": {
                 "type": "string",
@@ -11205,9 +12386,22 @@
                     "minimum": 128,
                     "maximum": 1024,
                     "default": 384
+                  },
+                  "decision_architecture": {
+                    "enum": [
+                      "direct",
+                      "posim_bdi"
+                    ],
+                    "description": "省略时沿用direct；网页新任务默认POSIM三阶段BDI。"
                   }
                 },
                 "additionalProperties": false
+              },
+              "cognitive_architecture": {
+                "enum": [
+                  "direct",
+                  "posim_bdi"
+                ]
               },
               "calls": {
                 "type": "array",
@@ -11256,6 +12450,20 @@
                     "elapsed_seconds": {
                       "type": "number",
                       "minimum": 0
+                    },
+                    "stage": {
+                      "enum": [
+                        "belief",
+                        "desire",
+                        "intention"
+                      ]
+                    },
+                    "stage_output": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true
                     },
                     "attempt": {
                       "type": "integer",
@@ -11470,6 +12678,143 @@
               }
             },
             "additionalProperties": false
+          },
+          "activity": {
+            "type": "object",
+            "required": [
+              "model",
+              "version",
+              "parameters",
+              "items"
+            ],
+            "properties": {
+              "model": {
+                "const": "hawkes_circadian_v1"
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "parameters": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "off",
+                      "hawkes_circadian_v1"
+                    ],
+                    "default": "off"
+                  },
+                  "baseline_sessions_per_day": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 24,
+                    "default": 2
+                  },
+                  "excitation_strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.8,
+                    "default": 0.4
+                  },
+                  "excitation_half_life_minutes": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 1440,
+                    "default": 60
+                  },
+                  "circadian_strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.7
+                  },
+                  "start_hour": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23,
+                    "default": 8
+                  }
+                },
+                "additionalProperties": false
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "step",
+                    "elapsed_minutes",
+                    "clock_hour",
+                    "online_user_ids",
+                    "online_users",
+                    "expected_online_users",
+                    "excitation_mass",
+                    "baseline_hazard",
+                    "excitation_hazard",
+                    "circadian_factor"
+                  ],
+                  "properties": {
+                    "step": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "elapsed_minutes": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "clock_hour": {
+                      "type": "number",
+                      "minimum": 0,
+                      "exclusiveMaximum": 24
+                    },
+                    "online_user_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "minItems": 0,
+                      "maxItems": 500,
+                      "uniqueItems": true
+                    },
+                    "online_users": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "expected_online_users": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "excitation_mass": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "baseline_hazard": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "excitation_hazard": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "circadian_factor": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false,
@@ -11615,6 +12960,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "description": "输出错误且未被接受的实际调用数；已机械修复的有效调用另计corrected_decisions。"
+              },
+              "active_stage": {
+                "enum": [
+                  "belief",
+                  "desire",
+                  "intention"
+                ]
               },
               "completed_calls": {
                 "type": "integer",

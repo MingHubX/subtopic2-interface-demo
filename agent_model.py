@@ -30,7 +30,7 @@ def _mean(values):
     return math.fsum(values) / len(values)
 
 
-def _profile(user):
+def _profile(user, *, cognitive=False):
     profile = user.get("profile")
     profile = profile if isinstance(profile, dict) else {}
     activity = profile.get("activity_level", 0.5)
@@ -38,7 +38,11 @@ def _profile(user):
         activity = 0.5
     interests = profile.get("interests", [])
     interests = sorted(set(item.strip() for item in interests if isinstance(item, str) and item.strip())) if isinstance(interests, list) else []
-    return {"activity_level": float(activity), "interests": interests}
+    result = {"activity_level": float(activity), "interests": interests}
+    for key in ("identity_description", "psychological_traits", "initial_event_opinions", "initial_emotions"):
+        if cognitive and key in profile:
+            result[key] = copy.deepcopy(profile[key])
+    return result
 
 
 def _retrieve(memories, opinion, interests, step, count):
@@ -134,7 +138,14 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
     xhs_recommendation = recommendation_parameters.get("mode") == "xiaohongshu_like_v1"
     epsilon, mu = parameters["confidence_threshold"], parameters["convergence_rate"]
     dt, half_life = timing_parameters["step_minutes"], timing_parameters["half_life_minutes"]
-    profiles = {uid: _profile(users[uid]) for uid in ordered}
+    profiles = {uid: _profile(users[uid], cognitive=is_api and request["llm_parameters"].get("decision_architecture") == "posim_bdi") for uid in ordered}
+    activity_parameters = request.get("activity_parameters", {})
+    scheduler = None
+    activity_rows, online_union = [], set()
+    pending_shares = {uid: [] for uid in ordered}
+    if activity_parameters.get("mode") == "hawkes_circadian_v1":
+        from activity_model import ActivityScheduler
+        scheduler = ActivityScheduler(profiles, activity_parameters, request["random_seed"])
     initial = {uid: users[uid]["opinion"] for uid in ordered}
     opinions = dict(initial)
     contacts = dict.fromkeys(ordered, 0)
@@ -264,6 +275,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                 return True
         return False
 
+    if scheduler is not None:
+        scheduler.record_publications(0, len(posts))
+        times[0].update(online_users=0, expected_online_users=0.0, circadian_factor=1.0)
     extinct_step = None
     if progress_callback:
         progress_callback(0, requested_steps)
@@ -276,6 +290,12 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         completed_steps = step
         step_time = timing(step)
         opinions_before = dict(opinions)
+        active_users = None
+        if scheduler is not None:
+            row = scheduler.sample(elapsed_minutes(step - 1), step_time["elapsed_minutes"], step)
+            activity_rows.append(row)
+            active_users = set(row["online_user_ids"])
+            online_union.update(active_users)
         incoming = {uid: [] for uid in ordered}
         step_impressions = 0
         step_opens = 0
@@ -285,18 +305,32 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         for post in sorted(frontier, key=lambda item: item["post_id"]):
             source_uid = post["author_id"]
             for target, base_probability in adjacency[source_uid]:
+                if scheduler is not None:
+                    pending_shares[target].append((post, base_probability))
+                    continue
                 probability = base_probability * step_time["freshness_factor"]
                 if rng.random() >= probability:
                     continue
                 record_contact(post, target, base_probability, probability, step, step_time, incoming)
                 step_shares += 1
+        if scheduler is not None:
+            for target in sorted(active_users):
+                deliveries, pending_shares[target] = pending_shares[target], []
+                for post, base_probability in deliveries:
+                    if post["post_id"] in state[target]["seen_posts"]:
+                        continue
+                    probability = base_probability * step_time["freshness_factor"]
+                    if rng.random() < probability:
+                        record_contact(post, target, base_probability, probability, step, step_time, incoming)
+                        step_shares += 1
         if xhs_recommendation:
             from xhs_recommendation import recommend_step
             displayed = recommend_step(posts=posts, users=users, profiles=profiles,
                 relations=dataset["relations"], content=content, shown_posts=shown_posts,
                 observations=observations, elapsed_minutes=step_time["elapsed_minutes"],
                 step_minutes=step_time["elapsed_minutes"] - elapsed_minutes(step - 1),
-                half_life_minutes=half_life, parameters=recommendation_parameters, rng=recommendation_rng)
+                half_life_minutes=half_life, parameters=recommendation_parameters, rng=recommendation_rng,
+                active_user_ids=active_users)
             for candidate in displayed:
                 post = posts_by_id[candidate["post_id"]]
                 target = candidate["target_user_id"]
@@ -316,6 +350,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         step_updates = 0
         for uid in ordered:
             item = state[uid]
+            if active_users is not None and uid not in active_users:
+                continue
             item["memories"] = item["memories"][-agent_parameters["memory_limit"]:]
             retrieved = _retrieve(item["memories"], opinions_before[uid], profiles[uid]["interests"], step,
                                   agent_parameters["retrieval_count"])
@@ -331,7 +367,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             due = item["plan"] is not None and item["plan"]["scheduled_step"] <= step
             if cancellation_requested():
                 cancelled = True
-            if not cancelled and (incoming[uid] or due):
+            if not cancelled and (incoming[uid] or due or (scheduler is not None and retrieved)):
                 next_allowed = 0 if item["last_post_step"] is None else item["last_post_step"] + agent_parameters["cooldown_steps"]
                 context = {"user_id": uid, "role": users[uid]["role"], "profile_used": profiles[uid],
                            "opinion": opinions_before[uid], "step": step, "elapsed_minutes": step_time["elapsed_minutes"],
@@ -376,6 +412,10 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                         if proposal.get("validation_repaired"):
                             decision.update(validation_repaired=True,
                                             validation_repairs=copy.deepcopy(proposal["validation_repairs"]))
+                    if "bdi" in proposal:
+                        decision["bdi"] = copy.deepcopy(proposal["bdi"])
+                    if "bdi_failed_stage" in proposal:
+                        decision["bdi_failed_stage"] = proposal["bdi_failed_stage"]
                     decisions.append(decision)
                     if proposal["scheduled_step"] is not None and item["plan"] is None:
                         item["plan"] = {"plan_id": "plan-" + decision["decision_id"], "action": proposal["_planned_action"],
@@ -407,14 +447,18 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                 opinion_events.append({"target": uid, "step": step, "opinion_before": opinions_before[uid],
                     "opinion_after": after, "contact_count": len(received), "accepted_message_count": len(accepted),
                     "accepted_mean_stance": accepted_mean, **step_time})
+        if scheduler is not None:
+            scheduler.record_publications(step_time["elapsed_minutes"], len(new_frontier))
         frontier = new_frontier
         if cancellation_requested():
             cancelled = True
-        if not cancelled and not frontier and not any(state[uid]["plan"] is not None for uid in ordered) and extinct_step is None and not recommendation_can_continue(step):
+        if scheduler is None and not cancelled and not frontier and not any(state[uid]["plan"] is not None for uid in ordered) and extinct_step is None and not recommendation_can_continue(step):
             extinct_step = step
         times.append({"step": step, "new_activated_users": new_users, "cumulative_activated_users": len(activated_at),
                       "active_spreaders": len({post["author_id"] for post in frontier}), "activation_rate": len(activated_at) / population,
                       "new_posts": len(frontier), "cumulative_posts": len(posts), **step_time})
+        if scheduler is not None:
+            times[-1].update({key: activity_rows[-1][key] for key in ("online_users", "expected_online_users", "circadian_factor")})
         if xhs_recommendation:
             times[-1].update(new_impressions=step_impressions, cumulative_impressions=len(impressions),
                              new_opens=step_opens, new_share_contacts=step_shares)
@@ -536,6 +580,16 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         )
         for item in result["agents"]["items"]:
             item["shown_posts"] = sorted(shown_posts[item["user_id"]])
+    if scheduler is not None:
+        from activity_model import VERSION as ACTIVITY_VERSION
+        result["activity"] = {"model": "hawkes_circadian_v1", "version": ACTIVITY_VERSION,
+                              "parameters": dict(activity_parameters), "items": activity_rows}
+        result["summary"].update(online_sessions=sum(row["online_users"] for row in activity_rows),
+                                  unique_online_users=len(online_union),
+                                  pending_share_deliveries=sum(len(values) for values in pending_shares.values()))
+        result["metadata"].update(activity_model="hawkes_circadian_v1", activity_version=ACTIVITY_VERSION,
+                                   activity_parameters=dict(activity_parameters))
+        result["metadata"]["limitations"].append("动态上线为未校准的Hawkes驱动离散窗口近似；上线不等于展示、打开或发表。离线分享暂存至上线后尝试；仅实际帖子激励后续上线。")
     if is_api:
         if hasattr(policy, "report"):
             report = policy.report()
@@ -548,6 +602,14 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                       "prompt_version": PROMPT_VERSION, "endpoint": "test-policy",
                       "parameters": dict(request["llm_parameters"]), "calls": [],
                       "summary": {"call_count": 0, "prompt_tokens": 0, "completion_tokens": 0, "total_duration_seconds": 0.0}}
+        architecture = request["llm_parameters"].get("decision_architecture", "direct")
+        if architecture == "posim_bdi":
+            from bdi_policy import BDI_VERSION
+            result["agents"]["cognitive_architecture"] = architecture
+            for item in result["agents"]["items"]:
+                item["bdi_state"] = policy.cognitive_state(item["user_id"]) if hasattr(policy, "cognitive_state") else None
+            result["metadata"].update(cognitive_architecture=architecture, cognitive_version=BDI_VERSION)
+            report["cognitive_architecture"] = architecture
         result["llm"] = report
         result["summary"]["llm_calls"] = report["summary"]["call_count"]
         correction_counts = {"llm_" + name: report["summary"].get(name, 0) for name in (
@@ -565,9 +627,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             llm_model=report["model"], llm_provider=report["provider"], llm_model_digest=report["model_digest"],
             llm_prompt_version=report["prompt_version"], text_semantics_modeled=generated,
         )
-        result["metadata"]["limitations"] = [
+        result["metadata"]["limitations"] = (["Hawkes及昼夜参数未经校准；上线不是展示或发表，离线分享排队，仅实际发表驱动后续激励。"] if scheduler is not None else []) + [
             "本引擎通过用户为本次任务提供的外部模型 API 选择行为；每位用户独立记忆，共享所选模型。",
-            "大模型仅输出行为及简短依据；帖子正文仍是模板，记忆检索和反思仍为规则实现，非完整Generative Agents复现。",
+            ("本次使用POSIM启发的三阶段认知适配，保存信念、动机与意图；不是原论文整套仿真复现。" if architecture == "posim_bdi" else "大模型仅输出行为及简短依据。") + "帖子正文仍是模板，记忆检索和反思仍为规则实现。",
             "模型只能引用本人已接触的来源和证据；环境独立核验来源、时间、发帖上限与冷却计划。",
             "大模型对正文的解释未经行为准确性验证；不代表真实心理或经过校准的云南人群行为。",
             "大模型行为选择不是发表概率估计，成功父边probability和action_probability为null，接触概率仍是模拟参数。",

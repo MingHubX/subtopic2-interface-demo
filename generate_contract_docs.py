@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from capabilities import service_capabilities
 from api_policy import API_ENDPOINTS, PROMPT_VERSION
+from bdi_policy import BDI_PROMPT_VERSION, EMOTIONS
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / 'docs'
@@ -45,7 +46,10 @@ schema = obj({
     'cohorts': array(obj({'cohort_id': IDENTIFIER, 'name': text()}, ['cohort_id', 'name'], True), 1, 100),
     'users': array(obj({'user_id': IDENTIFIER, 'display_name': text(), 'cohort_id': IDENTIFIER,
                         'role': IDENTIFIER, 'opinion': {**OPINION, 'description': '用户初始态度；态度引擎要求每个用户提供，缺失不补零。'},
-                        'profile': {'type': 'object', 'description': '兼容画像对象。两个Agent引擎读取activity_level（0..1）和interests（最多30条、每条1..100字符）；缺少时使用默认值。历史IC／态度引擎只保留画像。'}},
+                        'profile': {'type': 'object', 'properties': {
+                            'identity_description': text(600), 'psychological_traits': array(text(160), 0, 5),
+                            'initial_event_opinions': array(text(160), 0, 5),
+                            'initial_emotions': obj({key: PROBABILITY for key in EMOTIONS}, [])}, 'description': '画像对象。Agent读取活跃度与兴趣；BDI另读取identity_description（1..600字）、psychological_traits和initial_event_opinions（各最多5条、每条1..160字）、initial_emotions（六类0..1强度）。其他扩展字段仅保存。'}},
                        ['user_id', 'display_name', 'cohort_id', 'role'], True), 1, 500),
     'relations': array(obj({'source_user_id': IDENTIFIER, 'target_user_id': IDENTIFIER,
                             'activation_probability': {'type': 'number', 'minimum': 0, 'maximum': 1}},
@@ -134,8 +138,9 @@ llm_parameter_properties = {
     'temperature': {'type': 'number', 'minimum': 0, 'maximum': 1, 'default': 0.2},
     'max_output_tokens': {'type': 'integer', 'minimum': 128, 'maximum': 1024, 'default': 384},
 }
+llm_parameter_properties['decision_architecture'] = {'enum': ['direct', 'posim_bdi'], 'description': '省略时沿用direct；网页新任务默认POSIM三阶段BDI。'}
 llm_parameters = obj(llm_parameter_properties, ['provider', 'model'])
-normalized_llm_parameters = obj(llm_parameter_properties, llm_parameter_properties)
+normalized_llm_parameters = obj(llm_parameter_properties, [name for name in llm_parameter_properties if name != 'decision_architecture'])
 simulation = obj({
     'dataset_id': IDENTIFIER, 'content_id': IDENTIFIER,
     'publisher_ids': {**array(IDENTIFIER, 1, 500), 'uniqueItems': True},
@@ -236,6 +241,7 @@ metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version
                            **{'llm_' + k: v for k, v in correction_counts.items()},
                            'llm_model': text(100), 'llm_provider': {'enum': list(API_ENDPOINTS)},
                            'llm_model_digest': text(200, 0), 'llm_prompt_version': text(80),
+                           'cognitive_architecture': {'enum': ['direct', 'posim_bdi']}, 'cognitive_version': text(100),
                            'decision_mode': {'const': 'api'},
                            'run_until_extinct': {'type': 'boolean'},
                            'requested_steps': {'type': ['integer', 'null'], 'minimum': 1},
@@ -384,7 +390,11 @@ plan = obj({
 }, ['plan_id', 'action', 'source_post_id', 'observation_id', 'evidence_memory_ids', 'created_step', 'scheduled_step', 'reason'])
 agent_item = obj({
     'user_id': IDENTIFIER, 'role': IDENTIFIER,
-    'profile_used': obj({'activity_level': PROBABILITY, 'interests': array(text(100), 0, 30)}, ['activity_level', 'interests']),
+    'profile_used': obj({'activity_level': PROBABILITY, 'interests': array(text(100), 0, 30),
+                         'identity_description': text(600), 'psychological_traits': array(text(160), 0, 5),
+                         'initial_event_opinions': array(text(160), 0, 5),
+                         'initial_emotions': obj({key: PROBABILITY for key in EMOTIONS}, [])}, ['activity_level', 'interests']),
+    'bdi_state': {'type': ['object', 'null'], 'additionalProperties': True, 'description': '完成三阶段后的本人认知状态，尚未触发时为null。'},
     'opinion': OPINION, 'memory_count': {'type': 'integer', 'minimum': 0, 'maximum': 100},
     'post_count': {'type': 'integer', 'minimum': 0, 'maximum': 5},
     'seen_posts': {**array(IDENTIFIER, 0, 2500), 'uniqueItems': True},
@@ -399,11 +409,13 @@ decision = obj({
     'evidence_memory_ids': evidence_ids,
     'scheduled_step': {'type': ['integer', 'null'], 'minimum': 1},
     'reason': text(25000), 'executed': {'type': 'boolean', 'description': '本轮是否实际生成新帖；阅读、忽略和延后计划均为false。'},
-    'decision_source': {'enum': ['ollama', 'environment', 'validation_skip']},
+    'decision_source': {'enum': ['api', 'ollama', 'environment', 'validation_skip']},
     'skipped': {'type': 'boolean', 'description': '输出多次无效后的环境跳过；action=read仅为无发表占位，不能解释成模型选择阅读。'},
     'validation_error': validation_failure,
     'validation_repaired': {'type': 'boolean'}, 'validation_repairs': validation_repairs,
     'model_call_id': NULL_ID,
+    'bdi': {'type': 'object', 'additionalProperties': True, 'description': '该次信念、动机、意图、版本和各阶段调用编号。'},
+    'bdi_failed_stage': {'enum': ['belief', 'desire', 'intention']},
 }, ['decision_id', 'user_id', 'step', 'elapsed_minutes', 'action', 'source_post_id', 'observation_id', 'evidence_memory_ids', 'scheduled_step', 'reason', 'executed'])
 decision['allOf'] = [{
     'if': {'anyOf': [
@@ -419,7 +431,7 @@ decision['allOf'] = [{
     'then': {'required': ['validation_repairs'], 'properties': {'validation_repairs': {'minItems': 1}}},
 }]
 agents = obj({
-    'policy': {'enum': ['local_rules', 'ollama_qwen25']}, 'parameters': normalized_agent_parameters,
+    'policy': {'enum': ['local_rules', 'compatible_api', 'ollama_qwen25']}, 'parameters': normalized_agent_parameters,
     'items': array(agent_item, 1, 500), 'decisions': array(decision, 0, None),
 }, ['policy', 'parameters', 'items', 'decisions'])
 post = obj({
@@ -466,12 +478,16 @@ propagation = obj({
     'impressions': array(recommendation_impression, 0, None),
 }, ['graph_type', 'posts', 'edges', 'observations'])
 
+agents['properties']['cognitive_architecture'] = {'enum': ['direct', 'posim_bdi']}
+
 llm_call_error = obj({'code': text(100), 'message': text(4000), 'issues': validation_issues}, ['code', 'message'])
 llm_call = obj({
     'call_id': IDENTIFIER, 'user_id': IDENTIFIER, 'step': STEP,
     'request': {'type': 'object', 'additionalProperties': True, 'description': '实际发往所选外部模型 API 的请求；含本用户的受限上下文与输出schema。'},
     'response': {'type': ['object', 'null'], 'additionalProperties': True, 'description': '实际外部模型 API 响应；无响应的失败请求为null。'},
     'elapsed_seconds': {'type': 'number', 'minimum': 0},
+    'stage': {'enum': ['belief', 'desire', 'intention']},
+    'stage_output': {'type': ['object', 'null'], 'additionalProperties': True},
     'attempt': {'type': 'integer', 'minimum': 1, 'maximum': 3},
     'validation_issues': validation_issues, 'repairs': validation_repairs,
     'skipped': {'type': 'boolean'},
@@ -480,9 +496,10 @@ llm_call = obj({
 }, ['call_id', 'user_id', 'step', 'request', 'response', 'elapsed_seconds', 'decision', 'error'])
 llm = obj({
     'provider': {'enum': list(API_ENDPOINTS)}, 'model': text(100),
-    'model_digest': text(200, 0), 'prompt_version': {'const': PROMPT_VERSION},
+    'model_digest': text(200, 0), 'prompt_version': {'enum': [PROMPT_VERSION, BDI_PROMPT_VERSION]},
     'endpoint': text(500),
     'parameters': normalized_llm_parameters,
+    'cognitive_architecture': {'enum': ['direct', 'posim_bdi']},
     'calls': array(llm_call, 0, None),
     'summary': obj({**correction_counts, 'call_count': {'type': 'integer', 'minimum': 0},
                     'prompt_tokens': {'type': 'integer', 'minimum': 0},
@@ -492,6 +509,7 @@ llm = obj({
 }, ['provider', 'model', 'model_digest', 'prompt_version', 'endpoint', 'parameters', 'calls', 'summary'])
 llm_progress = obj({
     **correction_counts,
+    'active_stage': {'enum': ['belief', 'desire', 'intention']},
     'completed_calls': {'type': 'integer', 'minimum': 0},
     'max_calls': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 500},
     'active_user_id': NULL_ID, 'model': text(100),
@@ -553,9 +571,51 @@ def endpoint(tag, summary_text, success_code='200', output=None, input_name=None
     return item
 
 
+activity_parameter_properties = {
+    'mode': {'enum': ['off', 'hawkes_circadian_v1'], 'default': 'off'},
+    'baseline_sessions_per_day': {'type': 'number', 'minimum': 0, 'maximum': 24, 'default': 2},
+    'excitation_strength': {'type': 'number', 'minimum': 0, 'maximum': .8, 'default': .4},
+    'excitation_half_life_minutes': {'type': 'number', 'minimum': 1, 'maximum': 1440, 'default': 60},
+    'circadian_strength': {'type': 'number', 'minimum': 0, 'maximum': 1, 'default': .7},
+    'start_hour': {'type': 'integer', 'minimum': 0, 'maximum': 23, 'default': 8},
+}
+activity_parameters = obj(activity_parameter_properties, [])
+simulation['properties']['activity_parameters'] = activity_parameters
+simulation['allOf'].append({
+    'if': {'required': ['activity_parameters']},
+    'then': {'required': ['engine'], 'properties': {'engine': {'enum': ['local_agent_demo', 'ollama_agent_demo']}}},
+})
+simulation['allOf'].append({
+    'if': {'required': ['activity_parameters'], 'properties': {'activity_parameters': {
+        'required': ['mode'], 'properties': {'mode': {'const': 'hawkes_circadian_v1'}}}}},
+    'then': {'required': ['time_parameters'], 'properties': {'time_parameters': {'required': ['duration_minutes']},
+                                                           'run_until_extinct': {'const': False}}},
+})
+metadata['properties'].update(activity_model={'const': 'hawkes_circadian_v1'}, activity_version=text(80),
+                               activity_parameters=activity_parameters)
+for key in ('online_sessions', 'unique_online_users', 'pending_share_deliveries'):
+    summary['properties'][key] = {'type': 'integer', 'minimum': 0}
+time_item['properties'].update(online_users={'type': 'integer', 'minimum': 0, 'maximum': 500},
+                               expected_online_users={'type': 'number', 'minimum': 0, 'maximum': 500},
+                               circadian_factor={'type': 'number', 'minimum': 0})
+activity_row = obj({
+    'step': {'type': 'integer', 'minimum': 1}, 'elapsed_minutes': {'type': 'number', 'minimum': 0},
+    'clock_hour': {'type': 'number', 'minimum': 0, 'exclusiveMaximum': 24},
+    'online_user_ids': {**array(IDENTIFIER, 0, 500), 'uniqueItems': True},
+    'online_users': {'type': 'integer', 'minimum': 0, 'maximum': 500},
+    'expected_online_users': {'type': 'number', 'minimum': 0, 'maximum': 500},
+    **{key: {'type': 'number', 'minimum': 0} for key in
+       ('excitation_mass', 'baseline_hazard', 'excitation_hazard', 'circadian_factor')},
+}, ['step', 'elapsed_minutes', 'clock_hour', 'online_user_ids', 'online_users', 'expected_online_users',
+    'excitation_mass', 'baseline_hazard', 'excitation_hazard', 'circadian_factor'])
+activity = obj({'model': {'const': 'hawkes_circadian_v1'}, 'version': text(80),
+                'parameters': activity_parameters, 'items': array(activity_row, 0, None)},
+               ['model', 'version', 'parameters', 'items'])
+
+
 def resource_schema(name):
     original = {'Timeseries': series, 'Graph': graph, 'Cohorts': cohorts, 'Opinions': opinions,
-                'Agents': agents, 'Propagation': propagation, 'Llm': llm}[name]
+                'Agents': agents, 'Propagation': propagation, 'Llm': llm, 'Activity': activity}[name]
     return {**original, 'required': ['job_id', 'metadata'] + original['required'],
             'properties': {**original['properties'], 'job_id': {'type': 'string'}, 'metadata': ref('Metadata')}}
 
@@ -590,7 +650,7 @@ capabilities_schema = {
 }
 spec = {
     'openapi': '3.1.0',
-    'info': {'title': '课题二输入输出接口 Demo', 'version': '2.0.0',
+    'info': {'title': '课题二输入输出接口 Demo', 'version': '2.2.0',
              'description': '课题一标准JSON输入，课题三候选方案与结果接口。当前页面以500名合成用户、外部模型 API（OpenAI/DeepSeek/通义）和可设置的模拟总时长运行，默认3天；本机 Ollama 调用已移除，POST /simulations 必须提供 X-Model-Api-Key；半衰期可独立设置，无新帖或待办也不提前结束。两个Agent引擎支持duration_minutes，派生轮数并精确截止；可手动取消保留部分结果。页面另按 1 分钟至 72 小时的固定时间节点回放用户首次参与传播图（更长任务按天延伸）。历史固定步数和自然模式请求兼容。有界信任、时间衰减、规则反思和发帖模板仍由程序执行。可选小红书式推荐是公开研究启发的实验近似，模拟展示、打开和后续发表分开记录；候选排序分为内部计算，权重未经校准，不是平台私有算法。旧请求默认保持关系传播。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。'},
     'servers': [{'url': 'http://127.0.0.1:8765', 'description': '默认本机地址；若端口占用，以启动器实际显示地址为准。'}],
     'paths': {
@@ -606,6 +666,7 @@ spec = {
         '/api/v1/example-dataset': {'get': endpoint('课题一输入', '取得合成样例', output=ref('Dataset'))},
         '/api/v1/example-opinion-dataset': {'get': endpoint('课题一输入', '取得带初始态度和内容立场的合成样例', output=ref('Dataset'))},
         '/api/v1/example-agent-dataset': {'get': endpoint('课题一输入', '取得本地用户Agent云南旅游合成样例', output=ref('Dataset'))},
+        '/api/v1/example-bdi-dataset': {'get': endpoint('课题一输入', '读取三用户合成BDI画像示例', output=ref('Dataset'))},
         '/api/v1/example-qwen-dataset': {'get': endpoint('课题一输入', '取得500用户外部 API Agent 云南旅游合成样例', output=ref('Dataset'))},
         '/api/v1/simulations': {'get': endpoint('课题三输出', '只读列出已保存的历史任务及摘要，不触发推理', output=ref('JobList')),
                               'post': endpoint('课题三输出', '提交候选发布方案', '202', api_key=True, output={
@@ -624,6 +685,7 @@ spec = {
         '/api/v1/simulations/{job_id}/opinions': {'get': endpoint('课题三输出', '读取态度轨迹和有界信任更新记录；基础IC返回409 output_not_available', job=True, output=ref('OpinionsResponse'))},
         '/api/v1/simulations/{job_id}/agents': {'get': endpoint('课题三输出', '读取本地用户Agent状态、记忆、规则反思和决策', job=True, output=ref('AgentsResponse'))},
         '/api/v1/simulations/{job_id}/propagation': {'get': endpoint('课题三输出', '读取完整帖子传播路径、模拟接触与可选推荐展示账本', job=True, output=ref('PropagationResponse'))},
+        '/api/v1/simulations/{job_id}/activity': {'get': endpoint('课题三输出', '读取动态上线集合、昼夜系数和Hawkes激励；旧任务返回409', job=True, output=ref('ActivityResponse'))},
         '/api/v1/simulations/{job_id}/llm': {'get': endpoint('课题三输出', '读取外部模型 API 实际调用、返回、参数与模型版本审计记录', job=True, output=ref('LlmResponse'))},
         '/api/v1/simulations/{job_id}/bundle': {'get': endpoint('课题三输出', '下载完整结果JSON', job=True, output=ref('Bundle'))},
     },
@@ -634,6 +696,7 @@ spec = {
         'TimeParameters': normalized_time_parameters,
         'RecommendationParameters': normalized_recommendation_parameters,
         'AgentParameters': normalized_agent_parameters, 'Agents': agents, 'Propagation': propagation,
+        'ActivityParameters': activity_parameters, 'Activity': activity, 'ActivityResponse': resource_schema('Activity'),
         'LlmParameters': normalized_llm_parameters, 'LlmReport': llm, 'LlmProgress': llm_progress,
         'CancelRequest': obj({}, []), 'CancelReceipt': cancel_receipt,
         'DeleteReceipt': delete_receipt,
@@ -644,7 +707,7 @@ spec = {
         'Bundle': {'type': 'object', 'required': ['job_id', 'request', 'metadata', 'summary', 'timeseries', 'graph', 'cohorts'],
                    'properties': {'job_id': {'type': 'string'}, 'request': ref('SimulationRequest'), 'metadata': ref('Metadata'),
                                   'summary': ref('Summary'), 'timeseries': series, 'graph': graph, 'cohorts': cohorts,
-                                  'opinions': opinions, 'agents': agents, 'propagation': propagation, 'llm': llm}, 'additionalProperties': False,
+                                  'opinions': opinions, 'agents': agents, 'propagation': propagation, 'llm': llm, 'activity': activity}, 'additionalProperties': False,
                    'allOf': [{'if': {'properties': {'metadata': {'properties': {'engine': {'enum': ['local_agent_demo', 'ollama_agent_demo']}}, 'required': ['engine']}}, 'required': ['metadata']},
                               'then': {'required': ['opinions', 'agents', 'propagation']}},
                              {'if': {'properties': {'metadata': {'properties': {'engine': {'const': 'ollama_agent_demo'}}, 'required': ['engine']}}, 'required': ['metadata']},

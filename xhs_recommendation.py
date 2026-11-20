@@ -68,7 +68,7 @@ def _ranking_score(components):
 
 def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
                    observations, elapsed_minutes, step_minutes,
-                   half_life_minutes, parameters, rng):
+                   half_life_minutes, parameters, rng, active_user_ids=None):
     """Return ordered simulated feed displays for one time step.
 
     ``users`` and ``profiles`` map user IDs to records. ``shown_posts`` maps
@@ -108,11 +108,15 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
             prior_responses[parent_id] = prior_responses.get(parent_id, 0) + 1
 
     active_users = []
-    for uid in sorted(users):
-        activity = profiles[uid]["activity_level"]
-        session_probability = 1.0 - math.exp(-daily_sessions * activity * step_minutes / 1440.0)
-        if rng.random() < session_probability:
-            active_users.append(uid)
+    if active_user_ids is not None:
+        # The unified scheduler already sampled online users; do not gate twice.
+        active_users = sorted(set(active_user_ids) & users.keys())
+    else:
+        for uid in sorted(users):
+            activity = profiles[uid]["activity_level"]
+            session_probability = 1.0 - math.exp(-daily_sessions * activity * step_minutes / 1440.0)
+            if rng.random() < session_probability:
+                active_users.append(uid)
     # A seeded random ordering prevents a global display cap from always
     # favoring low-sorted user IDs. The tie break keeps stub RNGs deterministic.
     active_users.sort(key=lambda uid: (rng.random(), uid))

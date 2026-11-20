@@ -1,0 +1,32 @@
+{
+  "dataset_id": "synthetic-yunnan-bdi-profiles-v1-20261118",
+  "content_id": "content-001",
+  "publisher_ids": [
+    "bdi-u1"
+  ],
+  "engine": "ollama_agent_demo",
+  "scenario_name": "Hawkes＋昼夜节律＋BDI小试",
+  "random_seed": 20261118,
+  "time_parameters": {
+    "step_minutes": 30,
+    "half_life_minutes": 180,
+    "duration_minutes": 1440
+  },
+  "llm_parameters": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "decision_architecture": "posim_bdi",
+    "max_calls": 30,
+    "timeout_seconds": 60,
+    "temperature": 0.2,
+    "max_output_tokens": 768
+  },
+  "activity_parameters": {
+    "mode": "hawkes_circadian_v1",
+    "baseline_sessions_per_day": 2,
+    "excitation_strength": 0.4,
+    "excitation_half_life_minutes": 60,
+    "circadian_strength": 0.7,
+    "start_hour": 8
+  }
+}

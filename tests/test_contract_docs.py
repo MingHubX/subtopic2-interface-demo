@@ -38,10 +38,11 @@ class ContractDocumentTests(unittest.TestCase):
         self.assertIn('compatible_api', metadata['agent_policy']['enum'])
         report = self.schemas['LlmReport']['properties']
         self.assertEqual(report['provider']['enum'], ['openai', 'deepseek', 'qwen'])
-        self.assertEqual(report['prompt_version']['const'], 'yunnan-api-agent-2.0')
+        self.assertEqual(report['prompt_version']['enum'], ['yunnan-api-agent-2.0', 'yunnan-posim-bdi-1.0'])
+        self.assertEqual(self.schemas['LlmParameters']['properties']['decision_architecture']['enum'], ['direct', 'posim_bdi'])
 
     def test_version_matches_external_api_contract(self):
-        self.assertEqual(self.spec['info']['version'], '2.0.0')
+        self.assertEqual(self.spec['info']['version'], '2.2.0')
         self.assertEqual(self.spec['openapi'], '3.1.0')
 
     def test_input_schema_still_uses_schema_version_one(self):

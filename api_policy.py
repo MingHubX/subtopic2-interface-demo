@@ -21,6 +21,13 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from agent_policy import ACTIONS, PUBLICATION_ACTIONS
 
 PROMPT_VERSION = "yunnan-api-agent-2.0"
+
+def prompt_version_for(parameters):
+    if parameters.get("decision_architecture") == "posim_bdi":
+        from bdi_policy import BDI_PROMPT_VERSION
+        return BDI_PROMPT_VERSION
+    return PROMPT_VERSION
+
 MAX_RESPONSE_BYTES = 2_000_000
 MAX_DECISION_ATTEMPTS = 3
 _RECOVERABLE_OUTPUT_ERRORS = {"api_output_invalid", "api_output_truncated", "api_decision_invalid"}
@@ -79,6 +86,10 @@ class ModelPolicy:
         self._should_cancel = should_cancel
         self._model_digest = ""
         self._calls = []
+        self._bdi_states = {}
+
+    def cognitive_state(self, user_id):
+        return copy.deepcopy(self._bdi_states.get(user_id))
 
     def _notify(self, context, status, elapsed=None, record=None):
         if self._progress_callback:
@@ -86,6 +97,8 @@ class ModelPolicy:
                         "active_user_id": context["user_id"], "model": self.model, "status": status,
                         "last_call_seconds": elapsed}
             progress.update(self._correction_counts())
+            if context.get("_bdi_stage"):
+                progress["active_stage"] = context["_bdi_stage"]
             if record is not None:
                 progress["audit_record"] = record
             self._progress_callback(copy.deepcopy(progress))
@@ -291,6 +304,15 @@ class ModelPolicy:
         environment = self._environment_decision(context)
         if environment is not None:
             return environment
+        if self.parameters.get("decision_architecture") == "posim_bdi":
+            from bdi_policy import decide_bdi
+            return decide_bdi(self, context, rng)
+        return self._decide_once(context, rng)
+
+    def _decide_once(self, context, rng, *, stage=None, schema=None, message_builder=None, parser=None):
+        environment = self._environment_decision(context)
+        if environment is not None:
+            return environment
         def cancelled():
             return self._should_cancel is not None and bool(self._should_cancel())
 
@@ -302,7 +324,9 @@ class ModelPolicy:
             raise APIPolicyError("api_cancelled", "已请求停止，不再开始新的模型调用。")
         if budget_exhausted():
             raise APIPolicyError("api_call_budget_exceeded", "已达到本任务的模型调用上限，任务已停止。")
-        schema = self._schema(context)
+        schema = self._schema(context) if schema is None else schema
+        message_builder = message_builder or self._messages
+        parser = parser or self._proposal
         feedback = None
         for attempt in range(1, MAX_DECISION_ATTEMPTS + 1):
             if cancelled():
@@ -311,7 +335,7 @@ class ModelPolicy:
                 self._notify(context, "failed")
                 raise APIPolicyError("api_call_budget_exceeded", "已达到本任务的模型调用上限，无法继续重试。")
             call_id = "q" + str(len(self._calls) + 1).zfill(6)
-            messages = self._messages(context, schema, correction=attempt > 1, feedback=feedback)
+            messages = message_builder(context, schema, correction=attempt > 1, feedback=feedback)
             body = {"model": self.model, "messages": messages, "stream": False,
                     "response_format": {"type": "json_object"},
                     "temperature": self.parameters["temperature"],
@@ -320,6 +344,9 @@ class ModelPolicy:
                       "request": copy.deepcopy(body), "response": None, "elapsed_seconds": 0.0,
                       "decision": None, "error": None, "attempt": attempt,
                       "validation_issues": [], "repairs": [], "skipped": False}
+            if stage is not None:
+                record["stage"] = stage
+                record["stage_output"] = None
             self._notify(context, "generating" if attempt == 1 else "correcting")
             started = time.monotonic()
             error = None
@@ -331,8 +358,11 @@ class ModelPolicy:
                     request_started = True
                     response = self._request_json("/api/chat", body)
                 record["response"] = copy.deepcopy(response)
-                proposal = self._proposal(response, context, schema, call_id, audit=record)
-                record["decision"] = copy.deepcopy(proposal)
+                proposal = parser(response, context, schema, call_id, audit=record)
+                if stage in ("belief", "desire"):
+                    record["stage_output"] = copy.deepcopy(proposal)
+                else:
+                    record["decision"] = copy.deepcopy(proposal)
             except APIPolicyError as exc:
                 if not request_started and exc.code == "api_cancelled":
                     raise
@@ -364,7 +394,7 @@ class ModelPolicy:
 
     def report(self):
         return copy.deepcopy({"provider": self.provider, "model": self.model, "model_digest": self._model_digest,
-                              "prompt_version": PROMPT_VERSION, "endpoint": self.endpoint,
+                              "prompt_version": prompt_version_for(self.parameters), "endpoint": self.endpoint,
                               "parameters": self.parameters, "calls": self._calls,
                               "summary": {"call_count": len(self._calls), **self._correction_counts(),
                                           "prompt_tokens": sum(_count((row["response"] or {}).get("prompt_eval_count")) for row in self._calls),
@@ -377,8 +407,10 @@ class APIPolicy(ModelPolicy):
 
     def __init__(self, parameters, api_key, progress_callback=None, *, should_cancel=None):
         required = {"provider", "model", "max_calls", "timeout_seconds", "temperature", "max_output_tokens"}
-        if not isinstance(parameters, dict) or set(parameters) != required:
+        if not isinstance(parameters, dict) or not required <= set(parameters) or set(parameters) - required - {"decision_architecture"}:
             raise APIPolicyError("api_configuration_invalid", "模型 API 配置不合法；本机 Ollama 调用已移除。")
+        if parameters.get("decision_architecture", "direct") not in ("direct", "posim_bdi"):
+            raise APIPolicyError("api_configuration_invalid", "不支持的用户认知架构。")
         provider = parameters["provider"]
         model = parameters["model"]
         if provider not in API_ENDPOINTS:

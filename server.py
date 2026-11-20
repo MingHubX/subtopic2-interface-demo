@@ -174,13 +174,17 @@ class Store:
                                     recommendation_parameters=dict(request['recommendation_parameters']),
                                     platform_recommendation_modeled=True, modality_effect_modeled=False)
             if request['engine'] == OLLAMA_ENGINE:
-                from api_policy import PROMPT_VERSION
+                from api_policy import prompt_version_for
                 metadata.update(agent_policy='compatible_api', llm_used=False,
                                 llm_parameters=dict(request['llm_parameters']),
                                 llm_model=request['llm_parameters']['model'], llm_provider=provider,
-                                llm_prompt_version=PROMPT_VERSION, decision_mode='api',
+                                llm_prompt_version=prompt_version_for(request['llm_parameters']), decision_mode='api',
+                                cognitive_architecture=request['llm_parameters'].get('decision_architecture', 'direct'),
                                 llm_corrected_decisions=0, llm_retried_calls=0,
                                 llm_skipped_decisions=0, llm_invalid_calls=0)
+            if request.get('activity_parameters', {}).get('mode') == 'hawkes_circadian_v1':
+                metadata.update(activity_model='hawkes_circadian_v1', activity_version='hawkes-circadian-online-1',
+                                activity_parameters=dict(request['activity_parameters']))
             state = {
                 'job_id': job_id, 'status': 'queued', 'created_at': now(),
                 'started_at': None, 'finished_at': None,
@@ -343,6 +347,8 @@ class Store:
             state['outputs'].update(agents=prefix + '/agents', propagation=prefix + '/propagation')
         if state.get('request', {}).get('engine') == OLLAMA_ENGINE:
             state['outputs']['llm'] = prefix + '/llm'
+        if state.get('request', {}).get('activity_parameters', {}).get('mode') == 'hawkes_circadian_v1':
+            state['outputs']['activity'] = prefix + '/activity'
         return state
 
     def result(self, job_id):
@@ -424,6 +430,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, read_json(ROOT / 'data' / 'sample_opinion_dataset.json'))
         if method == 'GET' and path == '/api/v1/example-agent-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_agent_dataset.json'))
+        if method == 'GET' and path == '/api/v1/example-bdi-dataset':
+            return self._json(200, read_json(ROOT / 'data' / 'sample_bdi_dataset.json'))
         if method == 'GET' and path == '/api/v1/example-qwen-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_qwen_dataset.json'))
         if method == 'GET' and path == '/api/v1/capabilities':
@@ -456,7 +464,7 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r'/api/v1/simulations/([^/]+)/dataset', path)
         if method == 'GET' and match:
             return self._json(200, store.job_dataset(match.group(1)))
-        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|agents|propagation|llm|bundle))?', path)
+        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|agents|propagation|llm|activity|bundle))?', path)
         if method == 'GET' and match:
             job_id, resource = match.groups()
             if resource is None:

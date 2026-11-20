@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "synthetic-yunnan-bdi-profiles-v1-20261118",
+  "data_version": "bdi-profile-example-v1",
+  "provenance": {
+    "kind": "synthetic",
+    "description": "三用户BDI画像接口示例；身份、心理、观点、情绪和关系均为合成假设。"
+  },
+  "platform": {
+    "platform_id": "synthetic-yunnan-tourism-network",
+    "name": "云南旅游讨论网络（合成）"
+  },
+  "event": {
+    "event_id": "synthetic-yunnan-tourism-experience-v2",
+    "title": "云南旅游体验的正负面讨论（合成案例）",
+    "fact_anchor": "【合成案例】某次虚构假日，一条位于云南、未对应任何真实景区或企业的虚构旅游线路，引发关于风光文化、接驳等待、费用说明和服务沟通的不同体验讨论。本案例不是实际投诉、违法事件、真实公告或实测记录。统一态度轴为‘对本合成云南旅游案例／目的地体验的总体评价’：-1为负面评价，0为中性观望，+1为正面评价；不得把该虚构线路的评价推及全省或所有云南旅游。",
+    "metadata": {
+      "opinion_axis": {
+        "negative_label": "负面评价",
+        "neutral_label": "中性观望",
+        "positive_label": "正面评价",
+        "description": "对本合成云南旅游案例的总体评价，不代表对所有云南旅游的真实判断"
+      }
+    }
+  },
+  "contents": [
+    {
+      "content_id": "content-001",
+      "modality": "text",
+      "title": "正面体验：风光文化让我愿意推荐这条线路",
+      "text": "【合成案例】这次假日在云南的一条虚构旅游线路，风光和文化体验给我留下了好印象，服务沟通中也感受到耐心。接驳和费用说明还有改善空间，但整体体验让我愿意推荐给朋友。这只是本合成案例中的个人评价，不代表所有游客或所有云南旅游线路。",
+      "stance": 0.8,
+      "metadata": {
+        "synthetic": true,
+        "manual_label": "positive",
+        "score_source": "manual_scenario_setting",
+        "stance_assignment": "人工设定的正面评价分数；未从文本自动识别"
+      }
+    }
+  ],
+  "cohorts": [
+    {
+      "cohort_id": "bdi-example",
+      "name": "合成示例圈层"
+    }
+  ],
+  "users": [
+    {
+      "user_id": "bdi-u1",
+      "display_name": "合成用户1",
+      "cohort_id": "bdi-example",
+      "role": "media",
+      "opinion": 0.2,
+      "profile": {
+        "activity_level": 0.6,
+        "interests": [
+          "云南旅游",
+          "旅行体验"
+        ],
+        "identity_description": "合成旅游资讯账号，关注消息核对与公开说明。",
+        "psychological_traits": [
+          "先核对来源再表达"
+        ],
+        "initial_event_opinions": [
+          "尚未了解完整情况，先参考已见信息。"
+        ],
+        "initial_emotions": {
+          "happiness": 0.1,
+          "surprise": 0.1
+        }
+      }
+    },
+    {
+      "user_id": "bdi-u2",
+      "display_name": "合成用户2",
+      "cohort_id": "bdi-example",
+      "role": "audience",
+      "opinion": 0.1,
+      "profile": {
+        "activity_level": 0.6,
+        "interests": [
+          "云南旅游",
+          "旅行体验"
+        ],
+        "identity_description": "合成旅行爱好者，正在了解线路体验。",
+        "psychological_traits": [
+          "关注实用旅行信息"
+        ],
+        "initial_event_opinions": [
+          "尚未了解完整情况，先参考已见信息。"
+        ],
+        "initial_emotions": {
+          "happiness": 0.1,
+          "surprise": 0.1
+        }
+      }
+    },
+    {
+      "user_id": "bdi-u3",
+      "display_name": "合成用户3",
+      "cohort_id": "bdi-example",
+      "role": "opinion_leader",
+      "opinion": -0.2,
+      "profile": {
+        "activity_level": 0.6,
+        "interests": [
+          "云南旅游",
+          "旅行体验"
+        ],
+        "identity_description": "合成旅行分享者，重视讨论中的证据。",
+        "psychological_traits": [
+          "愿意讨论但保留不确定性"
+        ],
+        "initial_event_opinions": [
+          "尚未了解完整情况，先参考已见信息。"
+        ],
+        "initial_emotions": {
+          "happiness": 0.1,
+          "surprise": 0.1
+        }
+      }
+    }
+  ],
+  "relations": [
+    {
+      "source_user_id": "bdi-u1",
+      "target_user_id": "bdi-u2",
+      "activation_probability": 0.8
+    },
+    {
+      "source_user_id": "bdi-u1",
+      "target_user_id": "bdi-u3",
+      "activation_probability": 0.8
+    },
+    {
+      "source_user_id": "bdi-u2",
+      "target_user_id": "bdi-u3",
+      "activation_probability": 0.8
+    }
+  ]
+}
