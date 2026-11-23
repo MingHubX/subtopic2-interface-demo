@@ -1,5 +1,5 @@
 {
-  "dataset_id": "synthetic-yunnan-qwen500-v2-20261031",
+  "dataset_id": "mixed-yunnan-zhaotong-wedding-qwen500-v1-20261031",
   "content_id": "content-001",
   "publisher_ids": [
     "u001"
@@ -7,7 +7,7 @@
   "steps": 144,
   "random_seed": 20261029,
   "engine": "ollama_agent_demo",
-  "scenario_name": "云南旅游外部API500用户定时传播演示",
+  "scenario_name": "云南昭通婚礼邀约事件外部API500用户传播演示",
   "run_until_extinct": false,
   "opinion_parameters": {
     "confidence_threshold": 0.5,

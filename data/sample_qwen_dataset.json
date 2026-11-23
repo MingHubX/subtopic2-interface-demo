@@ -1,72 +1,71 @@
 {
   "schema_version": "1.0",
-  "dataset_id": "synthetic-yunnan-qwen500-v2-20261031",
-  "data_version": "qwen500-natural-v1-seed-20261031",
+  "dataset_id": "mixed-yunnan-zhaotong-wedding-qwen500-v1-20261031",
+  "data_version": "zhaotong-wedding-brief-v1-seed-20261031",
   "provenance": {
-    "kind": "synthetic",
-    "description": "云南旅游外部API 500用户合成演示：重新按固定规则生成500个不同账号与其有向关系，包含6个不等规模圈层和正面、中性、负面评价；不是复制用户或抽取24人子集。全部内容、画像、态度、关系和概率均为合成假设，不是真实平台样本，未经实证校准。",
-    "source": "structured-opinion-demo-3.0-500",
+    "kind": "mixed",
+    "description": "云南昭通“小小徐”婚礼邀约事件的外部API传播演示：事件和待发布内容依据截至2026-11-21的公开报道人工整理；500个用户、关系网络、圈层、数值态度和传播概率仍由固定规则合成，不是真实平台用户或传播日志，未经实证校准。",
+    "source": "public-reports-20261121-plus-synthetic-user-network",
     "metadata": {
       "generator_version": "structured-opinion-demo-3.0-500",
       "generation_seed": 20261031,
-      "empirically_calibrated": false
+      "empirically_calibrated": false,
+      "event_source_kind": "public_reports",
+      "user_network_source_kind": "synthetic",
+      "source_checked_at": "2026-11-21"
     }
   },
   "platform": {
-    "platform_id": "synthetic-yunnan-tourism-network",
-    "name": "云南旅游讨论网络（合成）"
+    "platform_id": "synthetic-yunnan-public-discussion-network",
+    "name": "云南公共事件讨论网络（合成）"
   },
   "event": {
-    "event_id": "synthetic-yunnan-tourism-experience-v2",
-    "title": "云南旅游体验的正负面讨论（合成案例）",
-    "fact_anchor": "【合成案例】某次虚构假日，一条位于云南、未对应任何真实景区或企业的虚构旅游线路，引发关于风光文化、接驳等待、费用说明和服务沟通的不同体验讨论。本案例不是实际投诉、违法事件、真实公告或实测记录。统一态度轴为‘对本合成云南旅游案例／目的地体验的总体评价’：-1为负面评价，0为中性观望，+1为正面评价；不得把该虚构线路的评价推及全省或所有云南旅游。",
+    "event_id": "yunnan-zhaotong-wedding-invitation-20261031",
+    "title": "云南昭通“小小徐”婚礼邀约事件",
+    "fact_anchor": "【公开报道事实摘要】2026年10月，云南省昭通市彝良县洛旺苗族乡青年徐成红（网名“小小徐”）通过社交平台邀请网友参加10月31日婚礼，希望给婚礼增添人气；邀约引发广泛关注，多地网友前往，当地协调场地、交通和安全保障。后续出现“剧本”“炒作”等网络质疑，昭通市文旅部门11月3日回应媒体称正在核实处理；在权威结论公布前，这些质疑不得写成既定事实。仿真统一态度轴为“对婚礼公开邀约及大规模网络参与事件的总体评价”：-1为质疑或担忧，0为中性及等待核实，+1为支持或祝福；该数值不评价当事人人格、婚姻关系或地方群体。",
     "metadata": {
       "opinion_axis": {
-        "negative_label": "负面评价",
-        "neutral_label": "中性观望",
-        "positive_label": "正面评价",
-        "description": "对本合成云南旅游案例的总体评价，不代表对所有云南旅游的真实判断"
-      }
+        "negative_label": "质疑或担忧",
+        "neutral_label": "中性及等待核实",
+        "positive_label": "支持或祝福",
+        "description": "对婚礼公开邀约及大规模网络参与事件的总体评价，不评价当事人人格或婚姻关系"
+      },
+      "source_checked_at": "2026-11-21",
+      "sources": [
+        {
+          "publisher": "新华网",
+          "published_at": "2026-10-29",
+          "url": "https://www.news.cn/20261029/df968a4067344e818e63300ba84cc3e4/c.html",
+          "used_for": "婚礼邀约、时间、地点与公众响应"
+        },
+        {
+          "publisher": "澎湃新闻",
+          "published_at": "2026-10-31",
+          "url": "https://www.thepaper.cn/newsDetail_forward_34377129",
+          "used_for": "网友赴约及当地文旅部门回应"
+        },
+        {
+          "publisher": "扬子晚报/紫牛新闻（澎湃号转载）",
+          "published_at": "2026-11-03",
+          "url": "https://www.thepaper.cn/newsDetail_forward_34395610",
+          "used_for": "网络质疑仍在核实、不得作为既定事实"
+        }
+      ]
     }
   },
   "contents": [
     {
       "content_id": "content-001",
       "modality": "text",
-      "title": "正面体验：风光文化让我愿意推荐这条线路",
-      "text": "【合成案例】这次假日在云南的一条虚构旅游线路，风光和文化体验给我留下了好印象，服务沟通中也感受到耐心。接驳和费用说明还有改善空间，但整体体验让我愿意推荐给朋友。这只是本合成案例中的个人评价，不代表所有游客或所有云南旅游线路。",
-      "stance": 0.8,
+      "title": "事实梳理：云南昭通“小小徐”婚礼邀约引发关注",
+      "text": "【待发布·公开资料摘要】2026年10月，云南昭通彝良青年徐成红（网名“小小徐”）通过社交平台邀请网友参加10月31日婚礼，希望给婚礼增添人气。邀约引发广泛关注，多地网友前往，当地有关方面协调场地、交通和安全保障。后续网络上出现“剧本”“炒作”等质疑，昭通市文旅部门回应媒体称正在核实处理；在权威结论公布前，不应将相关质疑写成事实。讨论和转发时应尊重新人隐私，避免仿冒、围拍和借热点不当牟利。",
+      "stance": 0.0,
       "metadata": {
-        "synthetic": true,
-        "manual_label": "positive",
-        "score_source": "manual_scenario_setting",
-        "stance_assignment": "人工设定的正面评价分数；未从文本自动识别"
-      }
-    },
-    {
-      "content_id": "content-002",
-      "modality": "text",
-      "title": "中性讨论：把不同体验环节分开看",
-      "text": "【合成案例】关于这条云南虚构旅游线路，有人喜欢风光文化，也有人提到接驳等待、费用说明和服务沟通的问题。我想把不同环节分开看，等更多信息后再作整体判断。一次线路体验不能直接代表整个云南的旅游服务。",
-      "stance": 0.05,
-      "metadata": {
-        "synthetic": true,
-        "manual_label": "neutral",
-        "score_source": "manual_scenario_setting",
-        "stance_assignment": "人工设定的中性观望分数；未从文本自动识别"
-      }
-    },
-    {
-      "content_id": "content-003",
-      "modality": "text",
-      "title": "负面体验：接驳等待和说明不清让我暂不推荐",
-      "text": "【合成案例】这次云南虚构旅游线路的接驳排队打乱了安排，费用说明不够清楚，服务沟通也没能及时回应疑问，整体体验不理想。虽然风光文化有吸引力，我目前仍不推荐这条线路，希望先改进这些环节。这里谈的是虚构个案，不指实际投诉、违法行为，也不推及全省。",
-      "stance": -0.65,
-      "metadata": {
-        "synthetic": true,
-        "manual_label": "negative",
-        "score_source": "manual_scenario_setting",
-        "stance_assignment": "人工设定的负面评价分数；未从文本自动识别"
+        "synthetic": false,
+        "manual_label": "neutral_fact_summary",
+        "score_source": "manual_editorial_setting",
+        "stance_assignment": "人工设为中性事实梳理；不表示已核实网络争议",
+        "source_checked_at": "2026-11-21"
       }
     }
   ],
@@ -65340,17 +65339,14 @@
     }
   ],
   "metadata": {
-    "generator_version": "qwen500-demo-data-2.0",
+    "generator_version": "qwen500-wedding-demo-1.0",
     "generation_seed": 20261031,
     "scenario_assumptions": [
-      "所有账号、内容、用户属性、关系、态度及概率均为合成，不是平台采样或用户调查。",
-      "圈层大小、角色比例、混合态度分布和各项系数是机制演示假设，未据真实平台估计。",
-      "圈层内连接倾向高于跨圈层连接；少量桥接者可连接不同圈层，保留部分互惠关系。",
-      "角色和个体抽样权重使潜在影响出度不均匀；没有拟合或声称满足某个幂律指数。",
-      "每个圈层均包含对合成旅游案例的正面、中性观望和负面评价；圈层标签不决定用户态度。",
-      "概率表示抽象轮次中的单次模拟接触机会，不是实际曝光率、阅读率或转发率。",
-      "没有为传播规模挑选种子或反向调节参数；默认模拟种子与数据生成种子分开保存。",
-      "地区标签仅用于云南背景的合成描述，跨圈层分布且不决定态度或连接权重，不是实际行政人群样本。",
+      "事件和待发布内容来自所列公开报道的人工摘要；网络质疑保持“待核实”状态。",
+      "用户、圈层、关系、数值态度和传播概率均为合成，不是平台采样或用户调查。",
+      "每个圈层均包含对本事件的正面、中性和负面数值态度；圈层标签不决定态度。",
+      "圈层内连接倾向高于跨圈层连接；少量桥接者连接不同圈层，保留部分互惠关系。",
+      "概率表示抽象轮次中的模拟接触机会，不是实际曝光率、阅读率或转发率。",
       "500人是本次导入用户数，不代表500人都会实际参与传播。",
       "不设置传播层数和总轮数上限；个人发表上限和冷却仍是行为约束，手动停止保留部分结果。",
       "外部模型只选择行为和简短依据，反思与发表正文仍由程序规则生成。"

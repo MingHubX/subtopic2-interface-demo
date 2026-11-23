@@ -377,6 +377,88 @@
       "type": "object",
       "description": "预留规则元数据，当前不参与概率计算。"
     },
+    "evaluation_reference": {
+      "type": "object",
+      "required": [
+        "hotness"
+      ],
+      "properties": {
+        "hotness": {
+          "type": "object",
+          "required": [
+            "bin_minutes",
+            "source_description",
+            "points"
+          ],
+          "properties": {
+            "bin_minutes": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1440,
+              "description": "固定时间窗宽度；points须从0开始按该值连续递增。"
+            },
+            "source_description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "elapsed_minutes",
+                  "original",
+                  "repost",
+                  "comment"
+                ],
+                "properties": {
+                  "elapsed_minutes": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 43200
+                  },
+                  "original": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "repost": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "comment": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                },
+                "additionalProperties": false
+              },
+              "minItems": 2,
+              "maxItems": 43201
+            },
+            "metadata": {
+              "type": "object",
+              "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "metadata": {
+          "type": "object",
+          "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
+        }
+      },
+      "additionalProperties": false,
+      "description": "可选真实观测对照。POSIM热度口径为固定时间窗内原创、转发、评论之和，不含点赞；仅observed或mixed数据集可提供。"
+    },
     "metadata": {
       "type": "object",
       "description": "保留元数据；最多50字段、嵌套最多5层。仅约定的引擎字段会参与模拟。"
@@ -385,5 +467,5 @@
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "课题一输入课题二的数据结构 v1.0",
-  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签；不识别图像像素。"
+  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。"
 }

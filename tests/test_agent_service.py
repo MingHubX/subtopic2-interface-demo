@@ -105,9 +105,16 @@ class AgentServiceTests(unittest.TestCase):
                     time.sleep(.01)
                 self.assertEqual(state['status'], 'completed', state)
                 result = store.result(job_id)
-                self.assertEqual(set(state['outputs']), {'timeseries', 'graph', 'cohorts', 'opinions', 'agents', 'propagation', 'bundle'})
+                self.assertEqual(set(state['outputs']), {'timeseries', 'graph', 'cohorts', 'opinions', 'agents', 'propagation', 'evaluation', 'bundle'})
                 self.assertEqual(result['metadata']['agent_policy'], 'local_rules')
                 self.assertFalse(result['metadata']['llm_used'])
+                self.assertEqual(result['evaluation']['model'], 'posim_hotness_calibration_v1')
+                self.assertFalse(result['evaluation']['hotness']['comparison']['reference_available'])
+                self.assertIsNone(result['evaluation']['hotness']['comparison']['hotness_correlation_coefficient'])
+                self.assertEqual(
+                    result['evaluation']['hotness']['simulation']['stats']['total_activity'],
+                    result['summary']['total_posts'],
+                )
                 self.assertEqual(len(result['agents']['items']), len(dataset['users']))
                 self.assertEqual(len(result['propagation']['posts']), result['summary']['total_posts'])
                 self.assertEqual(result['summary']['simulated_duration_minutes'], 360)

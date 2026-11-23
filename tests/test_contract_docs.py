@@ -42,7 +42,7 @@ class ContractDocumentTests(unittest.TestCase):
         self.assertEqual(self.schemas['LlmParameters']['properties']['decision_architecture']['enum'], ['direct', 'posim_bdi'])
 
     def test_version_matches_external_api_contract(self):
-        self.assertEqual(self.spec['info']['version'], '2.2.0')
+        self.assertEqual(self.spec['info']['version'], '2.5.0')
         self.assertEqual(self.spec['openapi'], '3.1.0')
 
     def test_input_schema_still_uses_schema_version_one(self):
@@ -50,6 +50,15 @@ class ContractDocumentTests(unittest.TestCase):
         self.assertEqual(schema['properties']['schema_version']['const'], '1.0')
         self.assertIn('contents', schema['required'])
         self.assertIn('relations', schema['required'])
+
+    def test_posim_hotness_reference_and_evaluation_are_published(self):
+        schema = json.loads((ROOT / 'docs/input.schema.json').read_text(encoding='utf-8'))
+        self.assertIn('evaluation_reference', schema['properties'])
+        self.assertIn('/api/v1/simulations/{job_id}/evaluation', self.spec['paths'])
+        evaluation = self.schemas['Evaluation']['properties']
+        self.assertEqual(evaluation['model']['const'], 'posim_hotness_calibration_v1')
+        comparison = evaluation['hotness']['properties']['comparison']['properties']
+        self.assertIn('hotness_correlation_coefficient', comparison)
 
 
 if __name__ == '__main__':

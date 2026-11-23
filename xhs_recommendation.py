@@ -66,9 +66,9 @@ def _ranking_score(components):
     return math.fsum(_WEIGHTS[name] * components[name] for name in _WEIGHTS)
 
 
-def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
-                   observations, elapsed_minutes, step_minutes,
-                   half_life_minutes, parameters, rng, active_user_ids=None):
+def recommend_step_v1(*, posts, users, profiles, relations, content, shown_posts,
+                      observations, elapsed_minutes, step_minutes,
+                      half_life_minutes, parameters, rng, active_user_ids=None):
     """Return ordered simulated feed displays for one time step.
 
     ``users`` and ``profiles`` map user IDs to records. ``shown_posts`` maps
@@ -196,3 +196,25 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
             if len(displays) >= max_impressions:
                 return displays
     return displays
+
+
+def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
+                   observations, elapsed_minutes, step_minutes,
+                   half_life_minutes, parameters, rng, active_user_ids=None):
+    """Dispatch new platform tasks to v2 while preserving v1 history/tests."""
+    if parameters.get("mode") == "xiaohongshu_public_v2":
+        from xhs_recommendation_v2 import recommend_step_v2
+        return recommend_step_v2(
+            posts=posts, users=users, profiles=profiles, relations=relations,
+            content=content, shown_posts=shown_posts, observations=observations,
+            elapsed_minutes=elapsed_minutes, step_minutes=step_minutes,
+            half_life_minutes=half_life_minutes, parameters=parameters,
+            rng=rng, active_user_ids=active_user_ids,
+        )
+    return recommend_step_v1(
+        posts=posts, users=users, profiles=profiles, relations=relations,
+        content=content, shown_posts=shown_posts, observations=observations,
+        elapsed_minutes=elapsed_minutes, step_minutes=step_minutes,
+        half_life_minutes=half_life_minutes, parameters=parameters,
+        rng=rng, active_user_ids=active_user_ids,
+    )

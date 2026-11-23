@@ -4,6 +4,8 @@ import math
 import re
 from decimal import Decimal, ROUND_CEILING
 
+from platform_registry import platform_for_dataset
+
 SCHEMA_VERSION = "1.0"
 ENGINE = "ic_demo"
 OPINION_ENGINE = "ic_deffuant_demo"
@@ -28,7 +30,9 @@ OPINION_DEFAULTS = {
     "criticize_probability": 0.2,
 }
 TIME_DEFAULTS = {"step_minutes": 30.0, "half_life_minutes": 180.0}
-RECOMMENDATION_MODE = "xiaohongshu_like_v1"
+LEGACY_RECOMMENDATION_MODE = "xiaohongshu_like_v1"
+RECOMMENDATION_MODE = "xiaohongshu_public_v2"
+RECOMMENDATION_MODES = (LEGACY_RECOMMENDATION_MODE, RECOMMENDATION_MODE)
 RECOMMENDATION_DEFAULTS = {
     "feed_size": 2,
     "max_impressions_per_step": 12,
@@ -161,7 +165,7 @@ def _optional_metadata(source, target, field, keys=("metadata",)):
 def validate_dataset(payload):
     """返回严格校验、保留已支持元数据的独立输入副本。"""
     required = ("schema_version", "dataset_id", "data_version", "provenance", "platform", "event", "contents", "cohorts", "users", "relations")
-    _object(payload, "dataset", required, ("behavior_rules", "metadata"))
+    _object(payload, "dataset", required, ("behavior_rules", "metadata", "evaluation_reference"))
     if payload["schema_version"] != SCHEMA_VERSION:
         raise ValidationError("dataset.schema_version", "本演示仅支持版本 1.0")
     out = {
@@ -260,6 +264,64 @@ def validate_dataset(payload):
         item = {"source_user_id": a, "target_user_id": b, "activation_probability": _probability(p["activation_probability"], f + ".activation_probability")}
         _optional_metadata(p, item, f)
         out["relations"].append(item)
+    if "evaluation_reference" in payload:
+        if out["provenance"]["kind"] == "synthetic":
+            raise ValidationError(
+                "dataset.evaluation_reference",
+                "真实观测对照不能标记为 synthetic；请将 provenance.kind 设为 observed 或 mixed",
+            )
+        reference = _object(
+            payload["evaluation_reference"],
+            "dataset.evaluation_reference",
+            ("hotness",),
+            ("metadata",),
+        )
+        hotness = _object(
+            reference["hotness"],
+            "dataset.evaluation_reference.hotness",
+            ("bin_minutes", "source_description", "points"),
+            ("source", "metadata"),
+        )
+        bin_minutes = _bounded_number(
+            hotness["bin_minutes"],
+            "dataset.evaluation_reference.hotness.bin_minutes",
+            1,
+            1440,
+        )
+        normalized_hotness = {
+            "bin_minutes": bin_minutes,
+            "source_description": _text(
+                hotness["source_description"],
+                "dataset.evaluation_reference.hotness.source_description",
+                2000,
+            ),
+            "points": [],
+        }
+        if "source" in hotness:
+            normalized_hotness["source"] = _text(
+                hotness["source"], "dataset.evaluation_reference.hotness.source", 1000
+            )
+        for i, point in enumerate(_list(
+            hotness["points"], "dataset.evaluation_reference.hotness.points", 2, 43201
+        )):
+            field = f"dataset.evaluation_reference.hotness.points[{i}]"
+            point = _object(point, field, ("elapsed_minutes", "original", "repost", "comment"))
+            elapsed = _bounded_number(point["elapsed_minutes"], field + ".elapsed_minutes", 0, MAX_DURATION_MINUTES)
+            expected = i * bin_minutes
+            if not math.isclose(elapsed, expected, rel_tol=0.0, abs_tol=1e-9):
+                raise ValidationError(
+                    field + ".elapsed_minutes",
+                    "须从0开始并按 bin_minutes 连续递增",
+                )
+            normalized_hotness["points"].append({
+                "elapsed_minutes": elapsed,
+                "original": _integer(point["original"], field + ".original", 0, 2**31 - 1),
+                "repost": _integer(point["repost"], field + ".repost", 0, 2**31 - 1),
+                "comment": _integer(point["comment"], field + ".comment", 0, 2**31 - 1),
+            })
+        _optional_metadata(hotness, normalized_hotness, "dataset.evaluation_reference.hotness")
+        out["evaluation_reference"] = {"hotness": normalized_hotness}
+        _optional_metadata(reference, out["evaluation_reference"], "dataset.evaluation_reference")
     _optional_metadata(payload, out, "dataset", ("behavior_rules", "metadata"))
     return out
 
@@ -285,6 +347,12 @@ def validate_simulation(payload, dataset):
     engine = payload.get("engine", ENGINE)
     if engine not in (ENGINE, OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
         raise ValidationError("simulation.engine", "当前支持 ic_demo、ic_deffuant_demo、local_agent_demo 和外部 API Agent（历史引擎名 ollama_agent_demo）")
+    platform_bundle = platform_for_dataset(dataset)
+    if platform_bundle is not None and engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
+        raise ValidationError(
+            "simulation.engine",
+            platform_bundle["name"] + "平台数据须使用绑定推荐算法支持的用户 Agent 引擎",
+        )
     opinion_parameters = None
     if engine in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
         for i, user in enumerate(dataset["users"]):
@@ -378,10 +446,10 @@ def validate_simulation(payload, dataset):
         p = _object(payload["recommendation_parameters"], "simulation.recommendation_parameters",
                     optional=("mode", *RECOMMENDATION_DEFAULTS))
         mode = p.get("mode", "off")
-        if mode not in ("off", RECOMMENDATION_MODE):
-            raise ValidationError("simulation.recommendation_parameters.mode", "须为 off 或 xiaohongshu_like_v1")
-        if mode == RECOMMENDATION_MODE and duration is None:
-            raise ValidationError("simulation.time_parameters.duration_minutes", "小红书式推荐首版须设置模拟总时长")
+        if mode not in ("off", *RECOMMENDATION_MODES):
+            raise ValidationError("simulation.recommendation_parameters.mode", "须为 off、xiaohongshu_like_v1 或 xiaohongshu_public_v2")
+        if mode in RECOMMENDATION_MODES and duration is None:
+            raise ValidationError("simulation.time_parameters.duration_minutes", "小红书式推荐须设置模拟总时长")
         result["recommendation_parameters"] = {
             "mode": mode,
             "feed_size": _integer(p.get("feed_size", RECOMMENDATION_DEFAULTS["feed_size"]),
@@ -396,6 +464,14 @@ def validate_simulation(payload, dataset):
             "open_probability": _probability(p.get("open_probability", RECOMMENDATION_DEFAULTS["open_probability"]),
                                               "simulation.recommendation_parameters.open_probability"),
         }
+    if platform_bundle is not None:
+        expected_mode = platform_bundle["recommendation_mode"]
+        actual_mode = result.get("recommendation_parameters", {}).get("mode")
+        if actual_mode != expected_mode:
+            raise ValidationError(
+                "simulation.recommendation_parameters.mode",
+                platform_bundle["name"] + "平台固定绑定 " + expected_mode + "，不能关闭或替换为其他平台算法",
+            )
     if "activity_parameters" in payload:
         from activity_model import DEFAULTS as ACTIVITY_DEFAULTS, MODE as ACTIVITY_MODE
         if engine not in (AGENT_ENGINE, OLLAMA_ENGINE):

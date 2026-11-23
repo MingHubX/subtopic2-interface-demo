@@ -22,6 +22,8 @@ TIMED_ENGINE_VERSION = "local-agent-demo-1.2"
 TIMED_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.1-api-time"
 XHS_ENGINE_VERSION = "local-agent-demo-1.4-xhs-additive"
 XHS_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.2-api-xhs-additive"
+XHS_PUBLIC_ENGINE_VERSION = "local-agent-demo-1.5-xhs-public-v2"
+XHS_PUBLIC_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.3-api-xhs-public-v2"
 MEMORY_KEYS = ("memory_id", "post_id", "observation_id", "source_user_id", "step",
                "stance", "importance", "summary")
 
@@ -135,7 +137,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
     duration = timing_parameters.get("duration_minutes")
     agent_parameters = dict(request["agent_parameters"])
     recommendation_parameters = request.get("recommendation_parameters", {})
-    xhs_recommendation = recommendation_parameters.get("mode") == "xiaohongshu_like_v1"
+    recommendation_mode = recommendation_parameters.get("mode")
+    xhs_recommendation = recommendation_mode in ("xiaohongshu_like_v1", "xiaohongshu_public_v2")
     epsilon, mu = parameters["confidence_threshold"], parameters["convergence_rate"]
     dt, half_life = timing_parameters["step_minutes"], timing_parameters["half_life_minutes"]
     profiles = {uid: _profile(users[uid], cognitive=is_api and request["llm_parameters"].get("decision_architecture") == "posim_bdi") for uid in ordered}
@@ -563,7 +566,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         )
         result["propagation"]["impressions"] = impressions
         result["metadata"].update(
-            engine_version=XHS_OLLAMA_ENGINE_VERSION if is_api else XHS_ENGINE_VERSION,
+            engine_version=(XHS_PUBLIC_OLLAMA_ENGINE_VERSION if is_api else XHS_PUBLIC_ENGINE_VERSION)
+            if recommendation_mode == "xiaohongshu_public_v2"
+            else (XHS_OLLAMA_ENGINE_VERSION if is_api else XHS_ENGINE_VERSION),
             recommendation_mode=recommendation_parameters["mode"],
             recommendation_parameters=dict(recommendation_parameters),
             platform_recommendation_modeled=True,
@@ -572,8 +577,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             delivery_channel_definitions={"share": "沿输入有向关系成功接触", "recommendation": "推荐信息流展示后打开，包括关系内外用户"},
         )
         result["metadata"]["limitations"][7] = (
-            "小红书式推荐为公开研究启发的合成近似：兴趣、关系、时间、既有互动及探索排序均为待校准假设；"
-            "记录的是模拟展示与打开，不是小红书真实曝光或点击。图文和短视频仅使用输入文字与可选人工标签，未理解图像像素或视频帧。"
+            "小红书推荐为公开备案及小红书团队论文机制的工程近似：多路召回、CTR式排序、长序列多样性、冷启动及兴趣发现有公开依据，"
+            "但数值权重和概率均未公开且尚未用课题一数据校准；记录的是模拟展示与打开，不是小红书真实曝光或点击。"
         )
         result["metadata"]["limitations"].append(
             "推荐叠加于原关系分享通路；分享不受信息流上线、展示额度或基础打开概率限制。同一帖子成功分享接触后不再向该用户推荐；推荐展示每人每帖至多一次。"
@@ -620,7 +625,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         generated = any(isinstance(row.get("response"), dict) and isinstance(row["response"].get("message"), dict)
                         for row in report["calls"])
         result["metadata"].update(
-            engine_version=(XHS_OLLAMA_ENGINE_VERSION if xhs_recommendation else
+            engine_version=(XHS_PUBLIC_OLLAMA_ENGINE_VERSION if recommendation_mode == "xiaohongshu_public_v2" else
+                            XHS_OLLAMA_ENGINE_VERSION if xhs_recommendation else
                             TIMED_OLLAMA_ENGINE_VERSION if duration is not None else OLLAMA_ENGINE_VERSION),
             agent_policy="compatible_api", decision_mode="api",
             llm_used=generated, llm_parameters=dict(request["llm_parameters"]),

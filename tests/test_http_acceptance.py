@@ -219,6 +219,45 @@ class HTTPAcceptance(unittest.TestCase):
         code, result = request("/api/v1/datasets/missing-" + uuid.uuid4().hex[:12])
         self.assert_error(code, result, 404)
 
+    def test_07_agent_hotness_evaluation_endpoint(self):
+        code, dataset = request("/api/v1/example-agent-dataset")
+        self.assertEqual(code, 200, dataset)
+        dataset["dataset_id"] = "http-hotness-" + uuid.uuid4().hex[:16]
+        code, imported = request("/api/v1/datasets", dataset)
+        self.assertEqual(code, 201, imported)
+        scenario = {
+            "dataset_id": dataset["dataset_id"],
+            "content_id": dataset["contents"][0]["content_id"],
+            "publisher_ids": [dataset["users"][0]["user_id"]],
+            "steps": 3,
+            "random_seed": 20261122,
+            "engine": "local_agent_demo",
+            "scenario_name": "POSIM热度接口验收",
+        }
+        code, submitted = request("/api/v1/simulations", scenario)
+        self.assertEqual(code, 202, submitted)
+        job_id = submitted["job_id"]
+        for _ in range(200):
+            code, state = request(f"/api/v1/simulations/{job_id}")
+            self.assertEqual(code, 200, state)
+            if state["status"] == "completed":
+                break
+            self.assertNotEqual(state["status"], "failed", state)
+            time.sleep(0.05)
+        else:
+            self.fail("Agent热度接口验收任务未及时完成")
+
+        self.assertIn("evaluation", state["outputs"])
+        code, evaluation = request(f"/api/v1/simulations/{job_id}/evaluation")
+        self.assertEqual(code, 200, evaluation)
+        self.assertEqual(evaluation["model"], "posim_hotness_calibration_v1")
+        self.assertFalse(evaluation["hotness"]["comparison"]["reference_available"])
+        self.assertIsNone(evaluation["hotness"]["comparison"]["hotness_correlation_coefficient"])
+        self.assertEqual(
+            evaluation["hotness"]["simulation"]["stats"]["total_activity"],
+            state["summary"]["total_posts"],
+        )
+
 
 def main():
     global BASE_URL

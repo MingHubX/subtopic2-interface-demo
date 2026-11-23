@@ -1,9 +1,10 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
-from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION, RECOMMENDATION_MODE, RECOMMENDATION_DEFAULTS
+from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION, RECOMMENDATION_MODE, RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
 from api_policy import API_ENDPOINTS, PROMPT_VERSION
 from model import AGENT_ENGINE_VERSION, OLLAMA_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
-from agent_model import TIMED_ENGINE_VERSION, TIMED_OLLAMA_ENGINE_VERSION, XHS_ENGINE_VERSION, XHS_OLLAMA_ENGINE_VERSION
+from agent_model import TIMED_ENGINE_VERSION, TIMED_OLLAMA_ENGINE_VERSION, XHS_ENGINE_VERSION, XHS_OLLAMA_ENGINE_VERSION, XHS_PUBLIC_ENGINE_VERSION, XHS_PUBLIC_OLLAMA_ENGINE_VERSION
+from platform_registry import public_platforms
 
 
 def service_capabilities():
@@ -59,6 +60,9 @@ def service_capabilities():
         ],
         'result_kind': 'simulation',
         'scope': {
+            'platform_bundles': public_platforms(),
+            'platform_binding': 'one_platform_to_one_recommendation_mode',
+            'dataset_catalog_roots': ['data/synthetic/<platform_id>', 'data/real/<platform_id>'],
             'dynamic_activity': {'mode': 'hawkes_circadian_v1', 'engines': [AGENT_ENGINE, OLLAMA_ENGINE],
                                  'requires_finite_duration': True, 'default_on_api': False, 'default_on_web': True,
                                  'version': 'hawkes-circadian-online-1', 'online_is_exposure': False,
@@ -108,11 +112,14 @@ def service_capabilities():
                                                 'raw_responses_preserved': True}},
             'xiaohongshu_like_recommendation': {
                 'mode': RECOMMENDATION_MODE, 'default_on_api': False,
+                'supported_modes': list(RECOMMENDATION_MODES),
+                'legacy_mode': 'xiaohongshu_like_v1',
                 'engines': [AGENT_ENGINE, OLLAMA_ENGINE],
                 'requires_duration_minutes': True,
                 'default_parameters': dict(RECOMMENDATION_DEFAULTS),
-                'engine_versions': {AGENT_ENGINE: XHS_ENGINE_VERSION, OLLAMA_ENGINE: XHS_OLLAMA_ENGINE_VERSION},
-                'evidence_level': 'public_research_inspired_uncalibrated_approximation',
+                'engine_versions': {AGENT_ENGINE: XHS_PUBLIC_ENGINE_VERSION, OLLAMA_ENGINE: XHS_PUBLIC_OLLAMA_ENGINE_VERSION},
+                'evidence_level': 'public_filing_and_xiaohongshu_authored_research_approximation_uncalibrated',
+                'pipeline': ['multi_source_recall', 'personalized_ranking', 'sequence_diversity_reranking', 'score_aware_opening'],
                 'display_and_open_separately_recorded': True,
                 'delivery_mode': 'share_plus_recommendation',
                 'existing_relation_sharing_preserved': True,
@@ -134,6 +141,12 @@ def service_capabilities():
             'grouping': ['users.cohort_id', 'cohorts'],
             'stored_without_behavior_effect': ['contents', 'users.role', 'users.profile',
                                              'behavior_rules', 'event.fact_anchor', 'platform'],
+            'evaluation_reference': ['evaluation_reference.hotness.bin_minutes',
+                                     'evaluation_reference.hotness.source_description',
+                                     'evaluation_reference.hotness.points[].elapsed_minutes',
+                                     'evaluation_reference.hotness.points[].original',
+                                     'evaluation_reference.hotness.points[].repost',
+                                     'evaluation_reference.hotness.points[].comment'],
             'probability_source': 'provided_by_input_not_automatically_calibrated',
             'agent_behavior': ['users.role', 'users.profile.activity_level', 'users.profile.interests',
                                'users.opinion', 'users.profile.identity_description', 'users.profile.psychological_traits',
@@ -144,6 +157,7 @@ def service_capabilities():
         },
         'outputs': {
             'activity': '可选的逐轮Hawkes驱动上线集合、预期上线数、昼夜系数和激励；不表示曝光、接触或发表。',
+            'evaluation': '用户Agent任务提供POSIM口径的原创、转发、评论及总热度曲线；数据集含真实观测对照时计算对齐时间窗上的Pearson热度相关系数，否则系数为null并说明缺少数据。',
             'summary': '导入用户中的模拟节点激活规模，包含初始发布节点。',
             'timeseries': '时长模式从第0到设定时间终点，无新传播仍记录零新增；最后不足整步时精确截止。旧固定窗口与自然模式仍兼容，配置分钟是仿真假设。',
             'graph': '全部导入节点及本次模拟的成功激活父边，不是现实因果链。',

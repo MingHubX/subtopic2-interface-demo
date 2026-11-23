@@ -81,6 +81,16 @@ def run(data, body, *, zero_random=False, policy=None):
 
 
 class XiaohongshuIntegrationTests(unittest.TestCase):
+    def test_public_v2_runs_through_agent_environment_with_audit_fields(self):
+        data = dataset(user_count=3)
+        result = run(data, request(data, mode="xiaohongshu_public_v2"), zero_random=True)
+        impression = result["propagation"]["impressions"][0]
+        self.assertEqual(result["metadata"]["recommendation_mode"], "xiaohongshu_public_v2")
+        self.assertEqual(impression["algorithm_version"], "xiaohongshu-public-mechanism-2.0")
+        self.assertTrue(impression["recall_sources"])
+        self.assertIn("position_bias", impression)
+        self.assertIn("diversity_penalty", impression)
+
     def test_request_is_opt_in_and_rejects_unsupported_combinations(self):
         data = dataset()
         old = request(data, mode=None)

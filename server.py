@@ -22,9 +22,11 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from contracts import AGENT_ENGINE, OLLAMA_ENGINE, OPINION_ENGINE, ValidationError, validate_dataset, validate_simulation
+from contracts import AGENT_ENGINE, OLLAMA_ENGINE, OPINION_ENGINE, RECOMMENDATION_MODES, ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
 from capabilities import service_capabilities
+from hotness_evaluation import build_hotness_evaluation
+from platform_registry import DATA_KINDS, platform_config, public_platforms
 
 ROOT = Path(__file__).resolve().parent
 APP_ID = 'subtopic2-interface-demo'
@@ -64,6 +66,76 @@ def write_json(path, value):
 def read_json(path):
     with path.open(encoding='utf-8') as stream:
         return json.load(stream)
+
+
+def _platform_dataset_files(platform_id):
+    """Yield catalog-owned datasets, keeping synthetic and real roots separate."""
+    for data_kind in DATA_KINDS:
+        folder = ROOT / 'data' / data_kind / platform_id
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.glob('*.json')):
+            if path.is_file():
+                yield data_kind, path
+
+
+def platform_catalog():
+    """Return platform bundles and selectable, validated local datasets."""
+    items, errors = [], []
+    for platform in public_platforms():
+        datasets = []
+        for data_kind, path in _platform_dataset_files(platform['platform_id']):
+            try:
+                dataset = validate_dataset(read_json(path))
+                if dataset['platform']['platform_id'] != platform['platform_id']:
+                    raise ValidationError(
+                        'dataset.platform.platform_id',
+                        '与所在平台数据目录不一致',
+                    )
+                datasets.append({
+                    'dataset_id': dataset['dataset_id'],
+                    'data_version': dataset['data_version'],
+                    'data_kind': data_kind,
+                    'data_kind_name': DATA_KINDS[data_kind],
+                    'provenance_kind': dataset['provenance']['kind'],
+                    'event_id': dataset['event']['event_id'],
+                    'event_title': dataset['event']['title'],
+                    'stats': {key: len(dataset[key]) for key in ('users', 'relations', 'contents', 'cohorts')},
+                })
+            except (OSError, ValueError, ValidationError) as error:
+                errors.append({
+                    'platform_id': platform['platform_id'],
+                    'data_kind': data_kind,
+                    'file': path.name,
+                    'message': getattr(error, 'message', str(error)),
+                })
+        platform['datasets'] = sorted(
+            datasets,
+            key=lambda row: (row['data_kind'] != 'real', row['event_title'], row['dataset_id']),
+        )
+        items.append(platform)
+    return {'items': items, 'errors': errors}
+
+
+def platform_dataset(platform_id, dataset_id):
+    """Read one catalog dataset without allowing caller-controlled paths."""
+    if platform_config(platform_id) is None:
+        raise APIError(404, 'platform_not_found', '找不到该仿真平台。')
+    if not ID_PATTERN.fullmatch(dataset_id or ''):
+        raise APIError(422, 'invalid_dataset_id', '数据集编号格式不正确。', field='dataset_id')
+    matches = []
+    for _data_kind, path in _platform_dataset_files(platform_id):
+        try:
+            dataset = validate_dataset(read_json(path))
+        except (OSError, ValueError, ValidationError):
+            continue
+        if dataset['platform']['platform_id'] == platform_id and dataset['dataset_id'] == dataset_id:
+            matches.append(dataset)
+    if not matches:
+        raise APIError(404, 'platform_dataset_not_found', '该平台下找不到所选数据集。')
+    if len(matches) > 1:
+        raise APIError(409, 'platform_dataset_conflict', '合成数据与真实数据目录中存在重复的数据集编号。')
+    return matches[0]
 
 
 class APIError(Exception):
@@ -156,10 +228,17 @@ class Store:
             metadata = {
                 'engine': request['engine'], 'dataset_id': dataset['dataset_id'],
                 'data_version': dataset['data_version'], 'data_kind': dataset['provenance']['kind'],
+                'platform_id': dataset['platform']['platform_id'],
+                'platform_name': dataset['platform']['name'],
                 'dataset_content_hash': content_hash(dataset), 'time_unit': 'step',
                 'content_effect_modeled': request['engine'] in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE),
                 'opinion_effect_modeled': request['engine'] in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE),
             }
+            bundle = platform_config(dataset['platform']['platform_id'])
+            if bundle is not None:
+                metadata.update(platform_bundle_version='platform-bundle-1',
+                                platform_recommendation_bound=True,
+                                platform_recommendation_mode=bundle['recommendation_mode'])
             if 'time_parameters' in request:
                 metadata.update(time_parameters=dict(request['time_parameters']),
                                 time_decay_modeled=True, elapsed_time_unit='minute')
@@ -169,8 +248,9 @@ class Store:
                                 profile_effect_modeled=True, llm_used=False,
                                 memory_retrieval_mode='recency_importance_structured_relevance',
                                 reflection_mode='evidence_based_rule_summary')
-                if request.get('recommendation_parameters', {}).get('mode') == 'xiaohongshu_like_v1':
-                    metadata.update(recommendation_mode='xiaohongshu_like_v1',
+                recommendation_mode = request.get('recommendation_parameters', {}).get('mode')
+                if recommendation_mode in RECOMMENDATION_MODES:
+                    metadata.update(recommendation_mode=recommendation_mode,
                                     recommendation_parameters=dict(request['recommendation_parameters']),
                                     platform_recommendation_modeled=True, modality_effect_modeled=False)
             if request['engine'] == OLLAMA_ENGINE:
@@ -294,6 +374,14 @@ class Store:
             result['request'] = request
             result['metadata']['dataset_content_hash'] = content_hash(dataset)
             result['metadata']['schema_version'] = '1.0'
+            evaluation = build_hotness_evaluation(dataset, result)
+            if evaluation is not None:
+                result['evaluation'] = evaluation
+                result['metadata'].update(
+                    evaluation_model=evaluation['model'],
+                    evaluation_version=evaluation['version'],
+                    hotness_reference_available=evaluation['hotness']['comparison']['reference_available'],
+                )
             write_json(self.runtime / 'jobs' / job_id / 'result.json', result)
             terminal_status = 'cancelled' if result['summary']['finished_reason'] == 'cancelled' else 'completed'
             self._update(job_id, status=terminal_status, finished_at=now(), metadata=result['metadata'],
@@ -344,7 +432,8 @@ class Store:
         if state.get('request', {}).get('engine') in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
             state['outputs']['opinions'] = prefix + '/opinions'
         if state.get('request', {}).get('engine') in (AGENT_ENGINE, OLLAMA_ENGINE):
-            state['outputs'].update(agents=prefix + '/agents', propagation=prefix + '/propagation')
+            state['outputs'].update(agents=prefix + '/agents', propagation=prefix + '/propagation',
+                                    evaluation=prefix + '/evaluation')
         if state.get('request', {}).get('engine') == OLLAMA_ENGINE:
             state['outputs']['llm'] = prefix + '/llm'
         if state.get('request', {}).get('activity_parameters', {}).get('mode') == 'hawkes_circadian_v1':
@@ -357,7 +446,18 @@ class Store:
             if state['status'] not in ('completed', 'cancelled'):
                 raise APIError(409, 'result_not_ready', '任务尚未完成，当前没有可读取的完整结果。',
                                job_id=job_id, status=state['status'], task_error=state['error'])
-            return read_json(self.runtime / 'jobs' / job_id / 'result.json')
+            result = read_json(self.runtime / 'jobs' / job_id / 'result.json')
+            if state.get('request', {}).get('engine') in (AGENT_ENGINE, OLLAMA_ENGINE) and 'evaluation' not in result:
+                dataset = validate_dataset(read_json(self.runtime / 'jobs' / job_id / 'dataset.json'))
+                evaluation = build_hotness_evaluation(dataset, result)
+                if evaluation is not None:
+                    result['evaluation'] = evaluation
+                    result['metadata'].update(
+                        evaluation_model=evaluation['model'],
+                        evaluation_version=evaluation['version'],
+                        hotness_reference_available=evaluation['hotness']['comparison']['reference_available'],
+                    )
+            return result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -424,6 +524,11 @@ class Handler(BaseHTTPRequestHandler):
                 'boot_id': self.server.boot_id, 'status': 'ok', 'engine': 'ic_demo',
                 'stopping': store.stopping,
             })
+        if method == 'GET' and path == '/api/v1/platforms':
+            return self._json(200, platform_catalog())
+        match = re.fullmatch(r'/api/v1/platforms/([^/]+)/datasets/([^/]+)', path)
+        if method == 'GET' and match:
+            return self._json(200, platform_dataset(*match.groups()))
         if method == 'GET' and path == '/api/v1/example-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_dataset.json'))
         if method == 'GET' and path == '/api/v1/example-opinion-dataset':
@@ -464,7 +569,7 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r'/api/v1/simulations/([^/]+)/dataset', path)
         if method == 'GET' and match:
             return self._json(200, store.job_dataset(match.group(1)))
-        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|agents|propagation|llm|activity|bundle))?', path)
+        match = re.fullmatch(r'/api/v1/simulations/([^/]+)(?:/(timeseries|graph|cohorts|opinions|agents|propagation|llm|activity|evaluation|bundle))?', path)
         if method == 'GET' and match:
             job_id, resource = match.groups()
             if resource is None:
