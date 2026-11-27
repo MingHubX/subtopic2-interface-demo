@@ -1,0 +1,634 @@
+{
+  "delivery_scope": {
+    "items": [
+      "01",
+      "02",
+      "07"
+    ],
+    "status": "sample_for_interface_alignment",
+    "required_semantic_fields_pending": [
+      "contents.event_id",
+      "contents.fact_anchor",
+      "contents.stance"
+    ],
+    "not_in_scope": [
+      "03",
+      "04",
+      "05",
+      "06"
+    ]
+  },
+  "dataset": {
+    "schema_version": "0.1.0",
+    "dataset_id": "MC_DEMO_0127_20261126",
+    "data_version": "2026-11-26-v1",
+    "description": "三平台各一条真实视频作品及其原件、ASR、抽帧和OCR，用于课题二输入接口联调。",
+    "created_at": "2026-11-26T21:29:10.501689+08:00",
+    "content_count": 3
+  },
+  "platforms": [
+    {
+      "platform_id": "douyin",
+      "name": "抖音"
+    },
+    {
+      "platform_id": "xhs",
+      "name": "小红书"
+    },
+    {
+      "platform_id": "weibo",
+      "name": "微博"
+    }
+  ],
+  "provenance": [
+    {
+      "provenance_id": "dc317e757f7f3b7feb13fffe",
+      "kind": "platform_content",
+      "source": "MediaCrawler",
+      "description": "抖音公开作品的关键词检索采集记录；保留作品来源链接和原始记录。",
+      "platform_id": "douyin",
+      "source_url": "https://www.douyin.com/video/7561873549074926874",
+      "source_record": "source_records/dc317e757f7f3b7feb13fffe.json",
+      "raw_line_sha256": "97ee92acb99013f3dafe60ceb313286f95ff99fc892e6048ea290b76eceb93c0",
+      "source_line": 16,
+      "collection_batch": "20261122-181051"
+    },
+    {
+      "provenance_id": "69134f6afa982e78814513bd",
+      "kind": "platform_content",
+      "source": "MediaCrawler",
+      "description": "微博公开作品的关键词检索采集记录；保留作品来源链接和原始记录。",
+      "platform_id": "weibo",
+      "source_url": "https://m.weibo.cn/detail/5352166324701828",
+      "source_record": "source_records/69134f6afa982e78814513bd.json",
+      "raw_line_sha256": "216dfb3b44c91e20a9bab92313de31ae41b76df5562b261f676b9e2dce7dab3e",
+      "source_line": 14,
+      "collection_batch": "20261122-172835"
+    },
+    {
+      "provenance_id": "b4987ff173e6db4ccb2859b5",
+      "kind": "platform_content",
+      "source": "MediaCrawler",
+      "description": "小红书公开作品的关键词检索采集记录；保留作品来源链接和原始记录。",
+      "platform_id": "xhs",
+      "source_url": "https://www.xiaohongshu.com/explore/6b017c5b000000001802ac15?xsec_token=ABYmTfk7o_oL84OoPohX-MC2arqxds9in_XisD-a_O4xU=&xsec_source=pc_search",
+      "source_record": "source_records/b4987ff173e6db4ccb2859b5.json",
+      "raw_line_sha256": "484da9a95b5684dabed56297a01357d1ea8cb4f28cfa9e04cc0edda8d905f650",
+      "source_line": 128,
+      "collection_batch": "20261122-181051"
+    }
+  ],
+  "contents": [
+    {
+      "content_id": "08cb6f7c759f",
+      "native_id": "7561873549074926874",
+      "platform_id": "douyin",
+      "provenance_ids": [
+        "dc317e757f7f3b7feb13fffe"
+      ],
+      "event_id": null,
+      "fact_anchor": null,
+      "modality": [
+        "text",
+        "image",
+        "video"
+      ],
+      "title": "Maya｜纳西女孩的荒原之舞 贫瘠高原上的纳西人善于在自然万物中寻求生存之道，勒巴舞的动作时而像青蛙时而像牦牛，万物皆可为舞。\n#纳西族 #非遗文化 #民族特色民族文化 #创意短片 #丽江 @DOU+小助手 @抖音小助手 @抖音传统文化",
+      "title_is_derived": false,
+      "text": "Maya｜纳西女孩的荒原之舞 贫瘠高原上的纳西人善于在自然万物中寻求生存之道，勒巴舞的动作时而像青蛙时而像牦牛，万物皆可为舞。\n#纳西族 #非遗文化 #民族特色民族文化 #创意短片 #丽江 @DOU+小助手 @抖音小助手 @抖音传统文化",
+      "stance": null,
+      "recommendation_topics": null,
+      "visual_tags": null,
+      "source_keywords": [
+        "云南民族文化"
+      ],
+      "source_url": "https://www.douyin.com/video/7561873549074926874",
+      "publish_time": "2025-10-17T12:00:00+08:00",
+      "observed_at": "2026-11-22T18:17:11.569000+08:00",
+      "observed_time_basis": "record.last_modify_ts",
+      "assets": [
+        {
+          "asset_id": "1c7235c8b14592e7b005bab7",
+          "type": "video",
+          "path": "assets/douyin/7561873549074926874/video.mp4",
+          "sha256": "e765de366d485ca0a012a5e618d0b7c2d09dde0c61ce0b2be14b1913f2b60da2",
+          "bytes": 5436157,
+          "role": "main_video",
+          "source_kind": "original",
+          "derived_from": null,
+          "time_sec": null
+        },
+        {
+          "asset_id": "3331b5a334b126edac2037a7",
+          "type": "image",
+          "path": "assets/douyin/7561873549074926874/cover.jpg",
+          "sha256": "1ad48313162800058e0ac5712ea686be393917b6b39aa8d28e25816e15d720b5",
+          "bytes": 218276,
+          "role": "cover",
+          "source_kind": "original",
+          "derived_from": null,
+          "time_sec": null
+        }
+      ],
+      "processing": {
+        "video_duration_sec": 43.73,
+        "audio": {
+          "asset_id": "audio_08cb6f7c759f",
+          "type": "audio",
+          "path": "assets/douyin/7561873549074926874/audio.wav",
+          "sha256": "c518fd61fb517a9f2647d500b48711eaf4c8b7b7c3897c24a45f52ba834b6316",
+          "bytes": 1399548,
+          "role": "extracted_audio",
+          "source_kind": "derived",
+          "derived_from": "1c7235c8b14592e7b005bab7",
+          "time_sec": null
+        },
+        "frames": [
+          {
+            "asset_id": "frame_08cb6f7c759f_001",
+            "type": "image",
+            "path": "assets/douyin/7561873549074926874/frames/f_001.jpg",
+            "sha256": "c3ba8c3468d1dca8b1051f1f06311dd475121be3d4fd6dae90eb4870b735a00a",
+            "bytes": 30947,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "1c7235c8b14592e7b005bab7",
+            "time_sec": 0.0
+          },
+          {
+            "asset_id": "frame_08cb6f7c759f_002",
+            "type": "image",
+            "path": "assets/douyin/7561873549074926874/frames/f_002.jpg",
+            "sha256": "185aa657719bcd915d0b476a46178b430ac8e719e26cf9d3a6bacd90eadb2d12",
+            "bytes": 41782,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "1c7235c8b14592e7b005bab7",
+            "time_sec": 10.0
+          },
+          {
+            "asset_id": "frame_08cb6f7c759f_003",
+            "type": "image",
+            "path": "assets/douyin/7561873549074926874/frames/f_003.jpg",
+            "sha256": "d58cf1cf4f06341ef422460f4baac7c3adfaf536d1b2e55433095a0dcb21e944",
+            "bytes": 42654,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "1c7235c8b14592e7b005bab7",
+            "time_sec": 20.0
+          },
+          {
+            "asset_id": "frame_08cb6f7c759f_004",
+            "type": "image",
+            "path": "assets/douyin/7561873549074926874/frames/f_004.jpg",
+            "sha256": "c62fa6f26e1f0101df2fe2d99a177aac572040f0017b2c745ba230841181073e",
+            "bytes": 67055,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "1c7235c8b14592e7b005bab7",
+            "time_sec": 30.0
+          }
+        ],
+        "asr": {
+          "status": "empty_result",
+          "text": "",
+          "language": "zh",
+          "segments": [],
+          "artifact_path": "processing/08cb6f7c759f/asr.json"
+        },
+        "ocr": [
+          {
+            "frame_sec": 0.0,
+            "image_uri": "assets/douyin/7561873549074926874/frames/f_001.jpg",
+            "text": "",
+            "score": null,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 10.0,
+            "image_uri": "assets/douyin/7561873549074926874/frames/f_002.jpg",
+            "text": "",
+            "score": null,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 20.0,
+            "image_uri": "assets/douyin/7561873549074926874/frames/f_003.jpg",
+            "text": "",
+            "score": null,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 30.0,
+            "image_uri": "assets/douyin/7561873549074926874/frames/f_004.jpg",
+            "text": "",
+            "score": null,
+            "status": "generated_unreviewed"
+          }
+        ],
+        "ocr_artifact_path": "processing/08cb6f7c759f/ocr.json"
+      },
+      "field_status": {
+        "event_id": "pending_joint_definition",
+        "fact_anchor": "pending_joint_definition",
+        "stance": "pending_joint_definition",
+        "recommendation_topics": "optional_not_generated",
+        "visual_tags": "optional_not_generated"
+      }
+    },
+    {
+      "content_id": "df49a860fd4a",
+      "native_id": "5352166324701828",
+      "platform_id": "weibo",
+      "provenance_ids": [
+        "69134f6afa982e78814513bd"
+      ],
+      "event_id": null,
+      "fact_anchor": null,
+      "modality": [
+        "text",
+        "image",
+        "video"
+      ],
+      "title": "【#游客为八旬台湾老人唱外婆的澎湖湾#】#游客为在云南旅游的台湾老人唱民谣#近日，有网友在云南偶",
+      "title_is_derived": true,
+      "text": "【#游客为八旬台湾老人唱外婆的澎湖湾#】#游客为在云南旅游的台湾老人唱民谣#近日，有网友在云南偶遇来大陆旅游的八旬台湾老人。得知老人来自台湾，游客们便自发合唱《外婆的澎湖湾》。网友感慨，大陆和台湾的感情很深厚，希望两岸同胞可以多多走动。（中国新闻社） 中国新闻网的微博视频 ",
+      "stance": null,
+      "recommendation_topics": null,
+      "visual_tags": null,
+      "source_keywords": [
+        "云南旅游"
+      ],
+      "source_url": "https://m.weibo.cn/detail/5352166324701828",
+      "publish_time": "2026-10-09T17:49:13+08:00",
+      "observed_at": "2026-11-22T17:33:17.946000+08:00",
+      "observed_time_basis": "record.last_modify_ts",
+      "assets": [
+        {
+          "asset_id": "2034575353aa6c3165547dc7",
+          "type": "video",
+          "path": "assets/weibo/5352166324701828/video.mp4",
+          "sha256": "5bee9ff4e5929d7af93f11f9d310ac2a57333af1024bce124c359c8405f85107",
+          "bytes": 2885158,
+          "role": "main_video",
+          "source_kind": "original",
+          "derived_from": null,
+          "time_sec": null
+        },
+        {
+          "asset_id": "52c7b46aeb32485dec68dab0",
+          "type": "image",
+          "path": "assets/weibo/5352166324701828/cover.jpg",
+          "sha256": "e6662a4ae95294785203376e7bc368a71f9521d949179b7c35f7d40e1cf0b9b3",
+          "bytes": 42202,
+          "role": "cover",
+          "source_kind": "original",
+          "derived_from": null,
+          "time_sec": null
+        }
+      ],
+      "processing": {
+        "video_duration_sec": 46.07,
+        "audio": {
+          "asset_id": "audio_df49a860fd4a",
+          "type": "audio",
+          "path": "assets/weibo/5352166324701828/audio.wav",
+          "sha256": "e93349c58629354a52ea20cb1202ddb8527918b4c4aa1b49fd9ff223244dfbea",
+          "bytes": 1474324,
+          "role": "extracted_audio",
+          "source_kind": "derived",
+          "derived_from": "2034575353aa6c3165547dc7",
+          "time_sec": null
+        },
+        "frames": [
+          {
+            "asset_id": "frame_df49a860fd4a_001",
+            "type": "image",
+            "path": "assets/weibo/5352166324701828/frames/f_001.jpg",
+            "sha256": "38a679fa80bc40812cbd071cb7bc7b546153479a244b43f6e42d8b4b489dc1b0",
+            "bytes": 76468,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "2034575353aa6c3165547dc7",
+            "time_sec": 0.0
+          },
+          {
+            "asset_id": "frame_df49a860fd4a_002",
+            "type": "image",
+            "path": "assets/weibo/5352166324701828/frames/f_002.jpg",
+            "sha256": "261a94862a39095848faca3ccb6f099ef64e9e00a24636086953e218551b506a",
+            "bytes": 68752,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "2034575353aa6c3165547dc7",
+            "time_sec": 10.0
+          },
+          {
+            "asset_id": "frame_df49a860fd4a_003",
+            "type": "image",
+            "path": "assets/weibo/5352166324701828/frames/f_003.jpg",
+            "sha256": "e06ff031b5e1471d1247f4ae0d126452af375040f1c22562eb6f085536ce640c",
+            "bytes": 68037,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "2034575353aa6c3165547dc7",
+            "time_sec": 20.0
+          },
+          {
+            "asset_id": "frame_df49a860fd4a_004",
+            "type": "image",
+            "path": "assets/weibo/5352166324701828/frames/f_004.jpg",
+            "sha256": "12ec6c1c4bae8dbca867ec0c422e878f7060e14167bd703891b04ba656030931",
+            "bytes": 72955,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "2034575353aa6c3165547dc7",
+            "time_sec": 30.0
+          },
+          {
+            "asset_id": "frame_df49a860fd4a_005",
+            "type": "image",
+            "path": "assets/weibo/5352166324701828/frames/f_005.jpg",
+            "sha256": "90643373e1bd606981e686025d8c8204382a7224dfd0e97e80670d82ef59e17d",
+            "bytes": 91889,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "2034575353aa6c3165547dc7",
+            "time_sec": 40.0
+          }
+        ],
+        "asr": {
+          "status": "generated_unreviewed",
+          "text": "谢谢。他们是台湾的,大家就说唱一首外婆的公歌弯。最后这首歌刚结束,他开始就站起来给每一个人都发言。眼里寒泪的感觉就特别特别的激动。这个年龄大二罗岁有这样的情缓还可以跟大家一起去郭郭晚会一起唱歌老人跟家里人都是台湾人我觉得大陆和台湾的感情还是很深重的希望两岸的孤宝和共同多多走动多多交流",
+          "language": "zh",
+          "segments": [
+            {
+              "start": 1.49,
+              "end": 14.4,
+              "text": "谢谢。"
+            },
+            {
+              "start": 14.4,
+              "end": 18.4,
+              "text": "他们是台湾的,大家就说唱一首外婆的公歌弯。"
+            },
+            {
+              "start": 18.4,
+              "end": 23.4,
+              "text": "最后这首歌刚结束,他开始就站起来给每一个人都发言。"
+            },
+            {
+              "start": 23.4,
+              "end": 26.4,
+              "text": "眼里寒泪的感觉就特别特别的激动。"
+            },
+            {
+              "start": 26.4,
+              "end": 28.4,
+              "text": "这个年龄大二罗岁"
+            },
+            {
+              "start": 28.4,
+              "end": 30.4,
+              "text": "有这样的情缓"
+            },
+            {
+              "start": 30.4,
+              "end": 34.4,
+              "text": "还可以跟大家一起去郭郭晚会一起唱歌"
+            },
+            {
+              "start": 34.4,
+              "end": 37.4,
+              "text": "老人跟家里人都是台湾人"
+            },
+            {
+              "start": 37.4,
+              "end": 41.4,
+              "text": "我觉得大陆和台湾的感情还是很深重的"
+            },
+            {
+              "start": 41.4,
+              "end": 46.4,
+              "text": "希望两岸的孤宝和共同多多走动多多交流"
+            }
+          ],
+          "artifact_path": "processing/df49a860fd4a/asr.json"
+        },
+        "ocr": [
+          {
+            "frame_sec": 0.0,
+            "image_uri": "assets/weibo/5352166324701828/frames/f_001.jpg",
+            "text": "济视频 还有一位老船长",
+            "score": 0.881,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 10.0,
+            "image_uri": "assets/weibo/5352166324701828/frames/f_002.jpg",
+            "text": "中视频 声音来源视频拍摄者 他们是台湾的",
+            "score": 0.994,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 20.0,
+            "image_uri": "assets/weibo/5352166324701828/frames/f_003.jpg",
+            "text": "中河视频 就特别激动",
+            "score": 0.915,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 30.0,
+            "image_uri": "assets/weibo/5352166324701828/frames/f_004.jpg",
+            "text": "中视频 老人跟（他）家里人 都是台湾人",
+            "score": 0.997,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 40.0,
+            "image_uri": "assets/weibo/5352166324701828/frames/f_005.jpg",
+            "text": "中视频 这就是两岸同根同源 同文同种的亲情 多多交流 来源@夜宵X 制作方敏周昂煜",
+            "score": 0.985,
+            "status": "generated_unreviewed"
+          }
+        ],
+        "ocr_artifact_path": "processing/df49a860fd4a/ocr.json"
+      },
+      "field_status": {
+        "event_id": "pending_joint_definition",
+        "fact_anchor": "pending_joint_definition",
+        "stance": "pending_joint_definition",
+        "recommendation_topics": "optional_not_generated",
+        "visual_tags": "optional_not_generated"
+      }
+    },
+    {
+      "content_id": "d26409ad1945",
+      "native_id": "6b017c5b000000001802ac15",
+      "platform_id": "xhs",
+      "provenance_ids": [
+        "b4987ff173e6db4ccb2859b5"
+      ],
+      "event_id": null,
+      "fact_anchor": null,
+      "modality": [
+        "text",
+        "image",
+        "video"
+      ],
+      "title": "《一般人不告诉的9家云南旅行穿搭》\n#你关注的宝藏店铺又争气了[话题]##分享店铺[话题]##晒晒我的购物车[话题]##旅游穿搭分享[话题]##去有风的地方穿搭[话题]##云南旅游穿搭[话题]##暑假旅游穿搭[话题]##眼前一亮的穿搭[话题]##出去游玩穿搭[话题]#",
+      "title_is_derived": false,
+      "text": "《一般人不告诉的9家云南旅行穿搭》\n#你关注的宝藏店铺又争气了[话题]##分享店铺[话题]##晒晒我的购物车[话题]##旅游穿搭分享[话题]##去有风的地方穿搭[话题]##云南旅游穿搭[话题]##暑假旅游穿搭[话题]##眼前一亮的穿搭[话题]##出去游玩穿搭[话题]#",
+      "stance": null,
+      "recommendation_topics": null,
+      "visual_tags": null,
+      "source_keywords": [
+        "云南旅游"
+      ],
+      "source_url": "https://www.xiaohongshu.com/explore/6b017c5b000000001802ac15?xsec_token=ABYmTfk7o_oL84OoPohX-MC2arqxds9in_XisD-a_O4xU=&xsec_source=pc_search",
+      "publish_time": "2026-11-21T19:11:23+08:00",
+      "observed_at": "2026-11-22T18:47:21.976000+08:00",
+      "observed_time_basis": "record.last_modify_ts",
+      "assets": [
+        {
+          "asset_id": "b1e987b726caeeec0653c221",
+          "type": "video",
+          "path": "assets/xhs/6b017c5b000000001802ac15/video.mp4",
+          "sha256": "d6fcb29f68399c1a01f80d68314b757888b2b6f7ab42271c8d6926dbefeb767e",
+          "bytes": 2091869,
+          "role": "main_video",
+          "source_kind": "original",
+          "derived_from": null,
+          "time_sec": null
+        },
+        {
+          "asset_id": "c98ff1dd807cb8f704e4a271",
+          "type": "image",
+          "path": "assets/xhs/6b017c5b000000001802ac15/cover.webp",
+          "sha256": "be8880cb954ea78901a105cc39270453c5d88028f000685cb450ae67f9dbe696",
+          "bytes": 51080,
+          "role": "cover",
+          "source_kind": "original",
+          "derived_from": null,
+          "time_sec": null
+        }
+      ],
+      "processing": {
+        "video_duration_sec": 30.08,
+        "audio": {
+          "asset_id": "audio_d26409ad1945",
+          "type": "audio",
+          "path": "assets/xhs/6b017c5b000000001802ac15/audio.wav",
+          "sha256": "9ec9235776f05d83c1d14d886074da95d436b435ba9bd49fa05a4f864092d62a",
+          "bytes": 961524,
+          "role": "extracted_audio",
+          "source_kind": "derived",
+          "derived_from": "b1e987b726caeeec0653c221",
+          "time_sec": null
+        },
+        "frames": [
+          {
+            "asset_id": "frame_d26409ad1945_001",
+            "type": "image",
+            "path": "assets/xhs/6b017c5b000000001802ac15/frames/f_001.jpg",
+            "sha256": "5f9034799ef22228119bfb1f08b0bdda36e11e49e89d269f27f9d8d63c84ba48",
+            "bytes": 89310,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "b1e987b726caeeec0653c221",
+            "time_sec": 0.0
+          },
+          {
+            "asset_id": "frame_d26409ad1945_002",
+            "type": "image",
+            "path": "assets/xhs/6b017c5b000000001802ac15/frames/f_002.jpg",
+            "sha256": "a19aaa9425ebb5a43693297fbbe57c53523c82f3af744d9a725b1b591f41af4c",
+            "bytes": 134026,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "b1e987b726caeeec0653c221",
+            "time_sec": 10.0
+          },
+          {
+            "asset_id": "frame_d26409ad1945_003",
+            "type": "image",
+            "path": "assets/xhs/6b017c5b000000001802ac15/frames/f_003.jpg",
+            "sha256": "97b8f2134a9e0debbf79cbceff1f850b9f3e998b9c95f1af53740db030dc5d9e",
+            "bytes": 147649,
+            "role": "sampled_frame",
+            "source_kind": "derived",
+            "derived_from": "b1e987b726caeeec0653c221",
+            "time_sec": 20.0
+          }
+        ],
+        "asr": {
+          "status": "generated_unreviewed",
+          "text": "第一家点起士杯知识日",
+          "language": "zh",
+          "segments": [
+            {
+              "start": 0.05,
+              "end": 2.05,
+              "text": "第一家点起士杯知识日"
+            }
+          ],
+          "artifact_path": "processing/d26409ad1945/asr.json"
+        },
+        "ocr": [
+          {
+            "frame_sec": 0.0,
+            "image_uri": "assets/xhs/6b017c5b000000001802ac15/frames/f_001.jpg",
+            "text": "cheeseday芝士日 CHEESEDAY studlo IFASHION ★★★★14.6|323万粉丝 -xon 轻盈元气穿搭店铺榜·TOP1 近一年8万+88VIP下单 宝贝 分类 综合 销量 上新 价格： 88 cheese day cheese day",
+            "score": 0.947,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 10.0,
+            "image_uri": "assets/xhs/6b017c5b000000001802ac15/frames/f_002.jpg",
+            "text": "森女部落SNBL aus 山 IFASHION★★★★★4.8|1320万粉丝 浪漫甜心女装店铺榜·TOP1 近一年10万+88VIP下单 宝贝 分类 综合 销量 上新 价格： 品",
+            "score": 0.946,
+            "status": "generated_unreviewed"
+          },
+          {
+            "frame_sec": 20.0,
+            "image_uri": "assets/xhs/6b017c5b000000001802ac15/frames/f_003.jpg",
+            "text": "M 漫婷语旗舰店 超值优选★★★★14.612.0万粉丝 迪士尼风穿搭店铺榜·TOP1 近一年2万+88VIP下单 宝贝 分类 综合 销量 上新 价格： 品",
+            "score": 0.974,
+            "status": "generated_unreviewed"
+          }
+        ],
+        "ocr_artifact_path": "processing/d26409ad1945/ocr.json"
+      },
+      "field_status": {
+        "event_id": "pending_joint_definition",
+        "fact_anchor": "pending_joint_definition",
+        "stance": "pending_joint_definition",
+        "recommendation_topics": "optional_not_generated",
+        "visual_tags": "optional_not_generated"
+      }
+    }
+  ],
+  "governance": {
+    "timezone": "Asia/Shanghai",
+    "published_range": {
+      "start": "2025-10-17T12:00:00+08:00",
+      "end": "2026-11-21T19:11:23+08:00"
+    },
+    "observed_range": {
+      "start": "2026-11-22T17:33:17.946000+08:00",
+      "end": "2026-11-22T18:47:21.976000+08:00"
+    },
+    "time_definitions": {
+      "publish_time": "作品发布时间",
+      "observed_at": "采集记录更新时间，依据observed_time_basis；不是用户曝光时间"
+    },
+    "deduplication": "按platform_id与native_id识别作品；content_id沿用适配层稳定doc_uid。",
+    "missing_values": "缺失值用null；空字符串不是负面立场。未确定事件、事实锚点和立场不自动补造。",
+    "counting_unit": "作品为主单位；封面、抽帧和音轨作为关联素材，不重复计为作品。",
+    "sample_selection": "从已联合处理的三平台样本中各取一条视频作品，非随机代表性样本。",
+    "frame_sampling": "每10秒抽帧；不是内容关键帧检测。",
+    "automatic_processing": "ASR、OCR为自动识别结果，未人工校正；空转写不等于无声音。",
+    "deidentification": "不提供用户画像与关系网络；原始记录保留既有脱敏作者标识和掩码昵称，不恢复身份。",
+    "usage_boundary": "课题内部样例联调与研究使用；不宣称数据全量、事实已核验或已获平台内部行为数据。"
+  }
+}

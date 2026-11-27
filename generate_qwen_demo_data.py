@@ -12,7 +12,6 @@ from generate_agent_demo_data import build_agent_demo
 from generate_demo_data import DEFAULT_SEED
 
 
-WEDDING_DATASET_PREFIX = 'mixed-yunnan-zhaotong-wedding-qwen500-v1'
 WEDDING_EVENT = {
     'event_id': 'yunnan-zhaotong-wedding-invitation-20261031',
     'title': '云南昭通“小小徐”婚礼邀约事件',
@@ -77,16 +76,16 @@ WEDDING_CONTENT = {
 }
 
 
-def _build_full_demo(seed):
-    dataset, request = build_agent_demo(seed, population=500)
+def _build_full_demo(seed, population):
+    dataset, request = build_agent_demo(seed, population=population)
     source_id = dataset['dataset_id']
-    dataset['dataset_id'] = f'{WEDDING_DATASET_PREFIX}-{seed}'
+    dataset['dataset_id'] = f'mixed-yunnan-zhaotong-wedding-qwen{population}-v1-{seed}'
     dataset['data_version'] = f'zhaotong-wedding-brief-v1-seed-{seed}'
     dataset['provenance']['kind'] = 'mixed'
     dataset['provenance']['source'] = 'public-reports-20261121-plus-synthetic-user-network'
     dataset['provenance']['description'] = (
         '云南昭通“小小徐”婚礼邀约事件的外部API传播演示：事件和待发布内容依据截至'
-        '2026-11-21的公开报道人工整理；500个用户、关系网络、圈层、数值态度和传播概率'
+        f'2026-11-21的公开报道人工整理；{population}个用户、关系网络、圈层、数值态度和传播概率'
         '仍由固定规则合成，不是真实平台用户或传播日志，未经实证校准。'
     )
     dataset['provenance']['metadata'].update(
@@ -100,9 +99,9 @@ def _build_full_demo(seed):
     dataset['event'] = json.loads(json.dumps(WEDDING_EVENT, ensure_ascii=False))
     dataset['contents'] = [json.loads(json.dumps(WEDDING_CONTENT, ensure_ascii=False))]
     metadata = dataset['metadata']
-    metadata['generator_version'] = 'qwen500-wedding-demo-1.0'
-    metadata['qwen_population'] = {'source_dataset_id': source_id, 'users': 500,
-                                   'network': 'newly_generated_500_user_network', 'outcome_selected': False}
+    metadata['generator_version'] = f'qwen{population}-wedding-demo-1.0'
+    metadata['qwen_population'] = {'source_dataset_id': source_id, 'users': population,
+                                   'network': f'newly_generated_{population}_user_network', 'outcome_selected': False}
     metadata['runtime_feature_usage'] = (
         '外部模型 API 读取本人画像、态度、已见消息和记忆选择行为；环境管理接触、来源核验、冷却与数值态度。'
         '自然传播不设轮数、深度和模型调用总数上限，直到无新帖与待办或用户主动停止。'
@@ -118,7 +117,7 @@ def _build_full_demo(seed):
         '每个圈层均包含对本事件的正面、中性和负面数值态度；圈层标签不决定态度。',
         '圈层内连接倾向高于跨圈层连接；少量桥接者连接不同圈层，保留部分互惠关系。',
         '概率表示抽象轮次中的模拟接触机会，不是实际曝光率、阅读率或转发率。',
-        '500人是本次导入用户数，不代表500人都会实际参与传播。',
+        f'{population}人是本次导入用户数，不代表{population}人都会实际参与传播。',
         '不设置传播层数和总轮数上限；个人发表上限和冷却仍是行为约束，手动停止保留部分结果。',
         '外部模型只选择行为和简短依据，反思与发表正文仍由程序规则生成。',
     ]
@@ -133,7 +132,7 @@ def _build_full_demo(seed):
     request.pop('steps', None)
     request['time_parameters']['duration_minutes'] = 3 * 24 * 60.0
     request.update(dataset_id=dataset['dataset_id'], engine=OLLAMA_ENGINE,
-                   run_until_extinct=False, scenario_name='云南昭通婚礼邀约事件外部API500用户传播演示',
+                   run_until_extinct=False, scenario_name=f'云南昭通婚礼邀约事件外部API{population}用户传播演示',
                    llm_parameters={**LLM_DEFAULTS, **API_DEFAULTS, 'max_calls': None})
     request['agent_parameters']['max_posts_per_agent'] = 2
     return dataset, validate_simulation(request, dataset)
@@ -142,10 +141,10 @@ def _build_full_demo(seed):
 def build_qwen_demo(seed=DEFAULT_SEED, *, population=500):
     if type(population) is not int:
         raise ValueError('Qwen demo population must be an integer')
-    if population == 500:
-        return _build_full_demo(seed)
-    if type(population) is not int or population != 24:
-        raise ValueError('Qwen demo population must be 24 or 500')
+    if population in (500, 2000):
+        return _build_full_demo(seed, population)
+    if population != 24:
+        raise ValueError('Qwen demo population must be 24, 500 or 2000')
     dataset, request = build_agent_demo(seed)
     original_id = dataset['dataset_id']
     source = request['publisher_ids'][0]

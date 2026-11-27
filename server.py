@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from contracts import AGENT_ENGINE, OLLAMA_ENGINE, OPINION_ENGINE, RECOMMENDATION_MODES, ValidationError, validate_dataset, validate_simulation
+from contracts import AGENT_ENGINE, MAX_REQUEST_BYTES, OLLAMA_ENGINE, OPINION_ENGINE, RECOMMENDATION_MODES, ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
 from capabilities import service_capabilities
 from hotness_evaluation import build_hotness_evaluation
@@ -31,7 +31,7 @@ from platform_registry import DATA_KINDS, platform_config, public_platforms
 ROOT = Path(__file__).resolve().parent
 APP_ID = 'subtopic2-interface-demo'
 ROOT_ID = hashlib.sha256(str(ROOT).encode()).hexdigest()[:16]
-MAX_BODY_BYTES = 4 * 1024 * 1024
+MAX_BODY_BYTES = MAX_REQUEST_BYTES
 ID_PATTERN = re.compile(r'^[A-Za-z0-9_-]{1,80}$')
 JOB_PATTERN = re.compile(r'^[0-9a-f]{32}$')
 
@@ -79,6 +79,14 @@ def _platform_dataset_files(platform_id):
                 yield data_kind, path
 
 
+def _platform_dataset_kind_name(dataset, data_kind):
+    """Describe the content/profile composition without changing storage roots."""
+    metadata = dataset.get('provenance', {}).get('metadata', {})
+    if metadata.get('real_content') is True and metadata.get('synthetic_users') is True:
+        return '真实内容＋合成用户'
+    return DATA_KINDS[data_kind]
+
+
 def platform_catalog():
     """Return platform bundles and selectable, validated local datasets."""
     items, errors = [], []
@@ -96,7 +104,7 @@ def platform_catalog():
                     'dataset_id': dataset['dataset_id'],
                     'data_version': dataset['data_version'],
                     'data_kind': data_kind,
-                    'data_kind_name': DATA_KINDS[data_kind],
+                    'data_kind_name': _platform_dataset_kind_name(dataset, data_kind),
                     'provenance_kind': dataset['provenance']['kind'],
                     'event_id': dataset['event']['event_id'],
                     'event_title': dataset['event']['title'],
@@ -500,7 +508,7 @@ class Handler(BaseHTTPRequestHandler):
         if length <= 0:
             raise APIError(400, 'empty_body', '请求体不能为空。')
         if length > MAX_BODY_BYTES:
-            raise APIError(413, 'body_too_large', '演示版单次输入最大为 4 MB。')
+            raise APIError(413, 'body_too_large', f'演示版单次输入最大为 {MAX_BODY_BYTES // (1024 * 1024)} MiB。')
         raw = self.rfile.read(length)
         if len(raw) != length:
             raise APIError(400, 'invalid_body', '请求体不完整。')

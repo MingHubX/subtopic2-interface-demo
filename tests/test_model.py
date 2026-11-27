@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import unittest
 
-from contracts import ValidationError, validate_dataset, validate_simulation
+from contracts import MAX_USERS, ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
 
 BASE = Path(__file__).resolve().parents[1]
@@ -163,8 +163,8 @@ class ContractTests(unittest.TestCase):
         d["users"][0]["user_id"] = "../u1"
         self.assert_invalid(d, "user_id")
         d = fixture()
-        d["users"] = d["users"] * 200
-        self.assert_invalid(d, "500")
+        d["users"] = [d["users"][0]] * (MAX_USERS + 1)
+        self.assert_invalid(d, str(MAX_USERS))
         d = fixture()
         d["metadata"] = {"bad": float("inf")}
         self.assert_invalid(d, "Infinity")

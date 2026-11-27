@@ -86,10 +86,21 @@ class XiaohongshuIntegrationTests(unittest.TestCase):
         result = run(data, request(data, mode="xiaohongshu_public_v2"), zero_random=True)
         impression = result["propagation"]["impressions"][0]
         self.assertEqual(result["metadata"]["recommendation_mode"], "xiaohongshu_public_v2")
-        self.assertEqual(impression["algorithm_version"], "xiaohongshu-public-mechanism-2.0")
+        self.assertEqual(impression["algorithm_version"], "xiaohongshu-public-mechanism-2.1-feedback")
         self.assertTrue(impression["recall_sources"])
         self.assertIn("position_bias", impression)
         self.assertIn("diversity_penalty", impression)
+        self.assertIn("feedback_adjustment", impression)
+        feedback = result["propagation"]["feedback_events"][0]
+        self.assertEqual(feedback["impression_id"], impression["impression_id"])
+        self.assertEqual(impression["feedback_event_id"], feedback["feedback_event_id"])
+        self.assertEqual(feedback["feedback_source"], "synthetic_rules")
+        self.assertFalse(feedback["calibrated"])
+        self.assertEqual(result["summary"]["simulated_not_interested"],
+                         len(result["propagation"]["feedback_events"]))
+        profile = result["agents"]["items"][1]["recommendation_feedback"]
+        self.assertEqual(profile["feedback_events"], 1)
+        self.assertFalse(profile["calibrated"])
 
     def test_request_is_opt_in_and_rejects_unsupported_combinations(self):
         data = dataset()

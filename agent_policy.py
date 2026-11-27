@@ -42,7 +42,10 @@ class RulePolicy:
             }
 
         memories = context["memories"]
-        source = memories[0]
+        private_feedback = context.get("private_feedback", {})
+        source = next((memory for memory in memories
+                       if not private_feedback.get(memory["observation_id"], {}).get("not_interested")),
+                      memories[0])
         evidence = [item["memory_id"] for item in memories]
         decision = {
             "action": "read", "source_post_id": source["post_id"],
@@ -50,6 +53,10 @@ class RulePolicy:
             "evidence_memory_ids": evidence, "scheduled_step": None,
             "reason": "阅读并保留已接触消息。", "_publication_probability": 0.0,
         }
+        if private_feedback.get(source["observation_id"], {}).get("not_interested"):
+            decision["action"] = "ignore"
+            decision["reason"] = "本人已对该推荐内容选择不感兴趣，本轮不再公开表达。"
+            return decision
         if context["post_count"] >= context["agent_parameters"]["max_posts_per_agent"]:
             decision["reason"] = "已达到个人发表次数上限，本轮仅阅读。"
             return decision

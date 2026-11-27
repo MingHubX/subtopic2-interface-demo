@@ -1,0 +1,30 @@
+[
+  {
+    "frame_sec": 0.0,
+    "image_uri": "assets/douyin/7561873549074926874/frames/f_001.jpg",
+    "text": "",
+    "score": null,
+    "status": "generated_unreviewed"
+  },
+  {
+    "frame_sec": 10.0,
+    "image_uri": "assets/douyin/7561873549074926874/frames/f_002.jpg",
+    "text": "",
+    "score": null,
+    "status": "generated_unreviewed"
+  },
+  {
+    "frame_sec": 20.0,
+    "image_uri": "assets/douyin/7561873549074926874/frames/f_003.jpg",
+    "text": "",
+    "score": null,
+    "status": "generated_unreviewed"
+  },
+  {
+    "frame_sec": 30.0,
+    "image_uri": "assets/douyin/7561873549074926874/frames/f_004.jpg",
+    "text": "",
+    "score": null,
+    "status": "generated_unreviewed"
+  }
+]

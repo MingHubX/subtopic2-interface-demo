@@ -1,0 +1,66 @@
+[
+  {
+    "item": "01",
+    "fields": [
+      "schema_version",
+      "dataset_id",
+      "data_version",
+      "provenance.kind/source/description",
+      "platform_id/name"
+    ],
+    "status": "provided"
+  },
+  {
+    "item": "02",
+    "fields": [
+      "content_id",
+      "modality",
+      "title",
+      "text",
+      "source_url",
+      "assets"
+    ],
+    "status": "provided"
+  },
+  {
+    "item": "02",
+    "fields": [
+      "event_id",
+      "fact_anchor",
+      "stance"
+    ],
+    "status": "pending_joint_definition",
+    "value": null
+  },
+  {
+    "item": "02",
+    "fields": [
+      "recommendation_topics",
+      "visual_tags"
+    ],
+    "status": "optional_not_generated",
+    "value": null
+  },
+  {
+    "item": "02附属加工",
+    "fields": [
+      "ASR全文与分段",
+      "音轨",
+      "抽帧",
+      "OCR"
+    ],
+    "status": "provided_unreviewed"
+  },
+  {
+    "item": "07",
+    "fields": [
+      "时间口径",
+      "统计单位",
+      "去重",
+      "缺失值",
+      "采样范围",
+      "脱敏与使用边界"
+    ],
+    "status": "provided"
+  }
+]

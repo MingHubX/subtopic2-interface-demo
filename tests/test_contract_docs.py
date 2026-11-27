@@ -42,7 +42,7 @@ class ContractDocumentTests(unittest.TestCase):
         self.assertEqual(self.schemas['LlmParameters']['properties']['decision_architecture']['enum'], ['direct', 'posim_bdi'])
 
     def test_version_matches_external_api_contract(self):
-        self.assertEqual(self.spec['info']['version'], '2.5.0')
+        self.assertEqual(self.spec['info']['version'], '2.6.0')
         self.assertEqual(self.spec['openapi'], '3.1.0')
 
     def test_input_schema_still_uses_schema_version_one(self):
@@ -59,6 +59,14 @@ class ContractDocumentTests(unittest.TestCase):
         self.assertEqual(evaluation['model']['const'], 'posim_hotness_calibration_v1')
         comparison = evaluation['hotness']['properties']['comparison']['properties']
         self.assertIn('hotness_correlation_coefficient', comparison)
+
+    def test_feedback_loop_is_published(self):
+        propagation = self.schemas['Propagation']['properties']
+        self.assertIn('feedback_events', propagation)
+        event = propagation['feedback_events']['items']['properties']
+        for key in ('watch_seconds', 'completed_view', 'liked', 'collected', 'not_interested'):
+            self.assertIn(key, event)
+        self.assertEqual(event['calibrated']['const'], False)
 
 
 if __name__ == '__main__':

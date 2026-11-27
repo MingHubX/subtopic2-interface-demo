@@ -40,7 +40,7 @@ await page.goto(BASE);
       assert.equal(await page.locator('.load-actions .button.primary').count(),1);
       assert.ok(await page.locator('#timeSettings').isVisible());
       assert.equal(await page.locator('#stepMinutesInput').inputValue(),'30');
-      assert.equal(await page.locator('#halfLifeHoursInput').inputValue(),'3');
+      assert.equal(await page.locator('#halfLifeValueInput').inputValue(),'3');
       assert.ok(await page.locator('#stepMinutesInput').isDisabled());
       await page.locator('#opinionExampleBtn').click();await ready(page);
       assert.ok((await page.locator('#datasetSource').textContent()).includes('合成'));
@@ -57,7 +57,7 @@ await page.goto(BASE);
       try{
         await page.locator('#runBtn').click();
         await page.waitForFunction(()=>document.querySelector('#simulationForm').getAttribute('aria-busy')==='true');
-        assert.ok(await page.locator('#stepMinutesInput').isDisabled());assert.ok(await page.locator('#halfLifeHoursInput').isDisabled());
+        assert.ok(await page.locator('#stepMinutesInput').isDisabled());assert.ok(await page.locator('#halfLifeValueInput').isDisabled());
       }finally{release();}
       const response=await pending;assert.equal(response.status(),202);assert.deepEqual(response.request().postDataJSON().time_parameters,{step_minutes:30,half_life_minutes:180});
       await done(page);await page.unroute('**/api/v1/simulations',hold);result=await bundle(page,context);
@@ -86,7 +86,7 @@ await page.goto(BASE);
       assert.ok((await page.locator('#graphDetail').textContent()).includes('仿真经过 0 分钟'));
     });
     await record('time edits clear stale results and hours are converted to API minutes',async()=>{
-      await page.locator('#halfLifeHoursInput').fill('2.5');
+      await page.locator('#halfLifeValueInput').fill('2.5');
       assert.ok(await page.locator('#resultBody').isHidden());assert.ok(await page.locator('#timeResults').isHidden());
       assert.equal(await page.locator('#freshnessPlot circle').count(),0);assert.equal(await page.locator('#jobId').textContent(),'尚未提交');
       assert.ok(await page.locator('#downloadResults').isDisabled());
@@ -106,24 +106,24 @@ await page.goto(BASE);
     });
     await record('empty, non-numeric and out-of-range time inputs block both submission actions',async()=>{
       const before=submissions.length;
-      for(const [id,value] of [['stepMinutesInput',''],['stepMinutesInput','0'],['stepMinutesInput','1441'],['halfLifeHoursInput',''],['halfLifeHoursInput','0'],['halfLifeHoursInput','720.1'],['halfLifeHoursInput','Infinity']]){
-        await page.locator('#stepMinutesInput').fill('15');await page.locator('#halfLifeHoursInput').fill('2.5');
+      for(const [id,value] of [['stepMinutesInput',''],['stepMinutesInput','0'],['stepMinutesInput','1441'],['halfLifeValueInput',''],['halfLifeValueInput','0'],['halfLifeValueInput','720.1'],['halfLifeValueInput','Infinity']]){
+        await page.locator('#stepMinutesInput').fill('15');await page.locator('#halfLifeValueInput').fill('2.5');
         if(value==='Infinity')await page.locator('#'+id).evaluate(el=>{el.value='Infinity';el.dispatchEvent(new Event('input',{bubbles:true}))});else await page.locator('#'+id).fill(value);
         assert.ok(await page.locator('#runBtn').isDisabled(),id+' '+value);assert.ok(await page.locator('#apiSubmit').isDisabled());assert.ok(await page.locator('#timeReadiness').isVisible());
       }
       assert.equal(submissions.length,before);
-      await page.locator('#stepMinutesInput').fill('15');await page.locator('#halfLifeHoursInput').fill('2.5');await ready(page);
+      await page.locator('#stepMinutesInput').fill('15');await page.locator('#halfLifeValueInput').fill('2.5');await ready(page);
     });
     await record('legal minimum and maximum time settings are accepted without rounding',async()=>{
-      await page.locator('#stepsInput').fill('1');await page.locator('#stepMinutesInput').fill('1');await page.locator('#halfLifeHoursInput').fill(String(1/60));
+      await page.locator('#stepsInput').fill('1');await page.locator('#stepMinutesInput').fill('1');await page.locator('#halfLifeValueInput').fill(String(1/60));
       let request=await run(page);assert.deepEqual(request.time_parameters,{step_minutes:1,half_life_minutes:1});
       assert.equal(Number(await page.locator('#freshnessPlot circle[data-step="1"]').getAttribute('data-freshness-factor')),.5);
       assert.ok((await page.locator('#chartPlot svg').textContent()).includes('仿真经过时间（分钟）'));
-      await page.locator('#stepMinutesInput').fill('1440');await page.locator('#halfLifeHoursInput').fill('720');
+      await page.locator('#stepMinutesInput').fill('1440');await page.locator('#halfLifeValueInput').fill('720');
       request=await run(page);assert.deepEqual(request.time_parameters,{step_minutes:1440,half_life_minutes:43200});
     });
     await record('time controls and three curves remain contained across widths and zoom',async()=>{
-      await page.locator('#stepsInput').fill('12');await page.locator('#stepMinutesInput').fill('30');await page.locator('#halfLifeHoursInput').fill('3');await run(page);
+      await page.locator('#stepsInput').fill('12');await page.locator('#stepMinutesInput').fill('30');await page.locator('#halfLifeValueInput').fill('3');await run(page);
       for(const width of [320,390,768,1440,2560])for(const zoom of [1,2]){
         await page.setViewportSize({width,height:1100});await page.evaluate(value=>{document.documentElement.style.zoom=String(value)},zoom);await page.waitForTimeout(200);
         const size=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(size.document<=size.viewport+1,'overflow '+width+' zoom '+zoom);

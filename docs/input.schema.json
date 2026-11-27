@@ -334,7 +334,7 @@
         "additionalProperties": false
       },
       "minItems": 1,
-      "maxItems": 500
+      "maxItems": 2000
     },
     "relations": {
       "type": "array",
@@ -371,7 +371,7 @@
         "additionalProperties": false
       },
       "minItems": 0,
-      "maxItems": 10000
+      "maxItems": 40000
     },
     "behavior_rules": {
       "type": "object",

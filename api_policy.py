@@ -163,12 +163,23 @@ class ModelPolicy:
         posts = {post["post_id"]: post for post in context["observed_posts"]}
         # Explicit allow-listing prevents private/global state or future posts
         # from accidentally becoming part of a model prompt.
-        sources = [{"memory_id": item["memory_id"], "post_id": item["post_id"],
-                    "source_user_id": item["source_user_id"], "seen_step": item["step"],
-                    "stance": item["stance"], "importance": item["importance"],
-                    "relevance": item.get("relevance", 0),
-                    "text_excerpt": posts[item["post_id"]]["text"][:120]}
-                   for item in ModelPolicy._eligible_memories(context)]
+        sources = []
+        private_feedback = context.get("private_feedback", {})
+        for item in ModelPolicy._eligible_memories(context):
+            source = {"memory_id": item["memory_id"], "post_id": item["post_id"],
+                      "source_user_id": item["source_user_id"], "seen_step": item["step"],
+                      "stance": item["stance"], "importance": item["importance"],
+                      "relevance": item.get("relevance", 0),
+                      "text_excerpt": posts[item["post_id"]]["text"][:120]}
+            source_feedback = private_feedback.get(item["observation_id"])
+            if isinstance(source_feedback, dict):
+                source["own_private_feedback"] = {
+                    key: source_feedback[key] for key in (
+                        "primary_feedback", "watch_seconds", "completion_rate",
+                        "completed_view", "liked", "collected", "not_interested")
+                    if key in source_feedback
+                }
+            sources.append(source)
         reflection = None
         if context["reflections"]:
             item = context["reflections"][-1]
@@ -190,6 +201,7 @@ class ModelPolicy:
             "只选择已提供的source_memory_id；evidence_memory_ids必须包含该来源，且只能引用给定证据。"
             "冷却期间可以提出发表意向，程序会安排到期执行。不得修改自身数值态度、创建新事实或发明来源。"
             "不要总是转发；结合活跃度、观点差异与记忆选择阅读、忽略或表达。"
+            "own_private_feedback是本人此前对该来源的模拟反馈，可用于保持行为一致；不感兴趣时通常不要公开传播。"
             "仅返回符合给定JSON结构的对象。reason是最多120字的简短依据摘要，不要输出完整思维过程。"
         )
         if correction:

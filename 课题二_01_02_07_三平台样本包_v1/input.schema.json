@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "课题二01/02/07样本输入，待双方确认",
+  "description": "结构允许待补字段为null，以暴露缺口；结构通过不表示课题二全部必需字段已经满足。",
+  "type": "object",
+  "required": [
+    "delivery_scope",
+    "dataset",
+    "platforms",
+    "provenance",
+    "contents",
+    "governance"
+  ],
+  "properties": {
+    "delivery_scope": {
+      "type": "object"
+    },
+    "dataset": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "dataset_id",
+        "data_version",
+        "content_count"
+      ]
+    },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "platform_id",
+          "name"
+        ]
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "provenance_id",
+          "kind",
+          "source",
+          "description",
+          "platform_id",
+          "source_record"
+        ]
+      }
+    },
+    "contents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "content_id",
+          "native_id",
+          "platform_id",
+          "provenance_ids",
+          "event_id",
+          "fact_anchor",
+          "modality",
+          "title",
+          "text",
+          "stance",
+          "assets",
+          "processing",
+          "field_status"
+        ],
+        "properties": {
+          "content_id": {
+            "type": "string"
+          },
+          "native_id": {
+            "type": "string"
+          },
+          "platform_id": {
+            "enum": [
+              "douyin",
+              "xhs",
+              "weibo"
+            ]
+          },
+          "provenance_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "event_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fact_anchor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modality": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "text",
+                "image",
+                "video",
+                "audio"
+              ]
+            },
+            "minItems": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "stance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recommendation_topics": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "visual_tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "asset_id",
+                "type",
+                "path",
+                "sha256",
+                "bytes",
+                "role",
+                "source_kind",
+                "derived_from",
+                "time_sec"
+              ],
+              "properties": {
+                "asset_id": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "image",
+                    "video",
+                    "audio"
+                  ]
+                },
+                "path": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "role": {
+                  "type": "string"
+                },
+                "source_kind": {
+                  "enum": [
+                    "original",
+                    "derived"
+                  ]
+                },
+                "derived_from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "time_sec": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "processing": {
+            "type": "object"
+          },
+          "field_status": {
+            "type": "object"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "governance": {
+      "type": "object",
+      "required": [
+        "timezone",
+        "deduplication",
+        "missing_values",
+        "deidentification",
+        "usage_boundary"
+      ]
+    }
+  }
+}

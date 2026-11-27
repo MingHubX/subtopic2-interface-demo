@@ -22,8 +22,8 @@ TIMED_ENGINE_VERSION = "local-agent-demo-1.2"
 TIMED_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.1-api-time"
 XHS_ENGINE_VERSION = "local-agent-demo-1.4-xhs-additive"
 XHS_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.2-api-xhs-additive"
-XHS_PUBLIC_ENGINE_VERSION = "local-agent-demo-1.5-xhs-public-v2"
-XHS_PUBLIC_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.3-api-xhs-public-v2"
+XHS_PUBLIC_ENGINE_VERSION = "local-agent-demo-1.6-xhs-feedback"
+XHS_PUBLIC_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.4-api-xhs-feedback"
 MEMORY_KEYS = ("memory_id", "post_id", "observation_id", "source_user_id", "step",
                "stance", "importance", "summary")
 
@@ -163,8 +163,11 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
     rng = random.Random(request["random_seed"])
     # Display/session draws must not consume the existing sharing/policy stream.
     recommendation_rng = random.Random(str(request["random_seed"]) + ":recommendation") if xhs_recommendation else None
+    feedback_rng = random.Random(str(request["random_seed"]) + ":feedback") if xhs_recommendation else None
     posts, observations, decisions, opinion_events, first_edges = [], [], [], [], []
     impressions = []
+    feedback_events = []
+    feedback_by_impression = {}
     shown_posts = {uid: set() for uid in ordered} if xhs_recommendation else None
     posts_by_id, observations_by_id = {}, {}
     activated_at, first_post, parents, depths = {}, {}, {}, {}
@@ -196,6 +199,10 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                 "text": text, "depth": source["depth"] + 1 if source else 0}
         posts.append(post)
         posts_by_id[post_id] = post
+        if observation and observation.get("impression_id") in feedback_by_impression:
+            feedback = feedback_by_impression[observation["impression_id"]]
+            feedback["public_action"] = "comment" if action == "comment" else "share"
+            feedback["public_post_id"] = post_id
         state[uid]["post_count"] += 1
         state[uid]["last_post_step"] = step
         if uid not in activated_at:
@@ -225,7 +232,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
               "active_spreaders": len(seeds), "activation_rate": len(seeds) / population,
               "new_posts": len(seeds), "cumulative_posts": len(seeds), **timing(0)}]
     if xhs_recommendation:
-        times[0].update(new_impressions=0, cumulative_impressions=0, new_opens=0, new_share_contacts=0)
+        times[0].update(new_impressions=0, cumulative_impressions=0, new_opens=0,
+                        new_completed_views=0, new_likes=0, new_collections=0,
+                        new_not_interested=0, new_share_contacts=0)
 
     def opinion_snapshot(step, count, changed):
         return {"step": step, "mean_opinion": _mean(list(opinions.values())),
@@ -247,7 +256,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         if impression is not None:
             observation.update(impression_id=impression["impression_id"],
                                delivery_channel=impression["channel"],
-                               ranking_score=impression["ranking_score"])
+                               ranking_score=impression["ranking_score"],
+                               feedback_event_id=impression.get("feedback_event_id"))
         elif xhs_recommendation:
             observation["delivery_channel"] = "share"
         observations.append(observation)
@@ -302,6 +312,10 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         incoming = {uid: [] for uid in ordered}
         step_impressions = 0
         step_opens = 0
+        step_completed_views = 0
+        step_likes = 0
+        step_collections = 0
+        step_not_interested = 0
         step_shares = 0
         # Keep the original relation-sharing route, with its original probability
         # and timing. Recommendation is an additional delivery opportunity.
@@ -330,21 +344,32 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             from xhs_recommendation import recommend_step
             displayed = recommend_step(posts=posts, users=users, profiles=profiles,
                 relations=dataset["relations"], content=content, shown_posts=shown_posts,
-                observations=observations, elapsed_minutes=step_time["elapsed_minutes"],
+                observations=observations, feedback=feedback_events,
+                elapsed_minutes=step_time["elapsed_minutes"],
                 step_minutes=step_time["elapsed_minutes"] - elapsed_minutes(step - 1),
                 half_life_minutes=half_life, parameters=recommendation_parameters, rng=recommendation_rng,
                 active_user_ids=active_users)
             for candidate in displayed:
                 post = posts_by_id[candidate["post_id"]]
                 target = candidate["target_user_id"]
+                opened = recommendation_rng.random() < candidate["contact_probability"]
                 impression = {"impression_id": "i" + str(len(impressions) + 1).zfill(7),
                               "step": step, "elapsed_minutes": step_time["elapsed_minutes"],
-                              **candidate, "opened": False}
+                              **candidate, "opened": opened}
+                from xhs_feedback import sample_feedback
+                feedback = sample_feedback(impression=impression, post=post, content=content,
+                                           profiles=profiles, opened=opened, rng=feedback_rng)
+                impression["feedback_event_id"] = feedback["feedback_event_id"]
                 impressions.append(impression)
+                feedback_events.append(feedback)
+                feedback_by_impression[impression["impression_id"]] = feedback
                 shown_posts[target].add(post["post_id"])
                 step_impressions += 1
-                if recommendation_rng.random() < candidate["contact_probability"]:
-                    impression["opened"] = True
+                step_completed_views += int(feedback["completed_view"])
+                step_likes += int(feedback["liked"])
+                step_collections += int(feedback["collected"])
+                step_not_interested += int(feedback["not_interested"])
+                if opened:
                     step_opens += 1
                     record_contact(post, target, candidate["base_contact_probability"],
                                    candidate["contact_probability"], step, step_time, incoming, impression)
@@ -385,6 +410,18 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                         visible_ids.add(observation["post_id"])
                 context["observed_posts"] = [{key: posts_by_id[post_id][key] for key in ("post_id", "author_id", "text", "stance", "step")}
                                              for post_id in sorted(visible_ids)]
+                context["private_feedback"] = {}
+                for memory in retrieved:
+                    observation = observations_by_id[memory["observation_id"]]
+                    feedback_id = observation.get("feedback_event_id")
+                    if feedback_id:
+                        feedback = feedback_by_impression.get(observation.get("impression_id"))
+                        if feedback is not None:
+                            context["private_feedback"][memory["observation_id"]] = {
+                                key: feedback[key] for key in (
+                                    "primary_feedback", "watch_seconds", "completion_rate",
+                                    "completed_view", "liked", "collected", "not_interested")
+                            }
                 if is_api:
                     context["decision_mode"] = "api"
                 proposal = None
@@ -464,12 +501,29 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             times[-1].update({key: activity_rows[-1][key] for key in ("online_users", "expected_online_users", "circadian_factor")})
         if xhs_recommendation:
             times[-1].update(new_impressions=step_impressions, cumulative_impressions=len(impressions),
-                             new_opens=step_opens, new_share_contacts=step_shares)
+                             new_opens=step_opens, new_completed_views=step_completed_views,
+                             new_likes=step_likes, new_collections=step_collections,
+                             new_not_interested=step_not_interested, new_share_contacts=step_shares)
         opinion_times.append(opinion_snapshot(step, sum(len(items) for items in incoming.values()), step_updates))
         if progress_callback:
             progress_callback(step, requested_steps)
         if cancelled or (natural and extinct_step is not None):
             break
+
+    def feedback_profile(uid):
+        rows = [row for row in feedback_events if row["target_user_id"] == uid]
+        positive, negative = {}, {}
+        for row in rows:
+            target = negative if row["not_interested"] else positive
+            if row["not_interested"] or row["liked"] or row["collected"] or row["completed_view"]:
+                for topic in row["topic_labels"]:
+                    target[topic] = target.get(topic, 0) + 1
+        ranked = lambda values: [{"topic": key, "signals": values[key]}
+                                 for key in sorted(values, key=lambda key: (-values[key], key))[:10]]
+        return {"initial_interests": list(profiles[uid]["interests"]),
+                "feedback_events": len(rows), "opened": sum(row["opened"] for row in rows),
+                "positive_topics": ranked(positive), "negative_topics": ranked(negative),
+                "calibrated": False}
 
     nodes = [{"id": uid, "label": users[uid]["display_name"], "cohort_id": users[uid]["cohort_id"], "role": users[uid]["role"],
               "activated": uid in activated_at, "activated_at_step": activated_at.get(uid), "parent_user_id": parents.get(uid),
@@ -525,7 +579,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                               "memory_count": len(state[uid]["memories"]), "post_count": state[uid]["post_count"],
                               "seen_posts": sorted(state[uid]["seen_posts"]),
                               "memories": [{key: memory[key] for key in MEMORY_KEYS} for memory in state[uid]["memories"]],
-                              "reflections": state[uid]["reflections"], "plan": state[uid]["plan"]} for uid in ordered], "decisions": decisions},
+                              "reflections": state[uid]["reflections"], "plan": state[uid]["plan"],
+                              **({"recommendation_feedback": feedback_profile(uid)} if xhs_recommendation else {})}
+                             for uid in ordered], "decisions": decisions},
         "propagation": {"graph_type": "simulated_post_forest", "posts": posts, "edges": post_edges, "observations": observations},
         "metadata": {"schema_version": "1.0", "engine": request["engine"], "engine_version": TIMED_ENGINE_VERSION if duration is not None else ENGINE_VERSION,
                      "result_kind": "simulation", "data_kind": dataset["provenance"]["kind"],
@@ -556,6 +612,13 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         share_users = {row["target_user_id"] for row in observations if row["delivery_channel"] == "share"}
         result["summary"].update(
             simulated_impressions=len(impressions), simulated_opens=sum(row["opened"] for row in impressions),
+            simulated_watch_seconds=round(sum(row["watch_seconds"] for row in feedback_events), 2),
+            simulated_completed_views=sum(row["completed_view"] for row in feedback_events),
+            simulated_likes=sum(row["liked"] for row in feedback_events),
+            simulated_collections=sum(row["collected"] for row in feedback_events),
+            simulated_not_interested=sum(row["not_interested"] for row in feedback_events),
+            recommendation_comments=sum(row["public_action"] == "comment" for row in feedback_events),
+            recommendation_shares=sum(row["public_action"] == "share" for row in feedback_events),
             recommended_impressions=sum(not row["is_existing_relation"] for row in impressions),
             relation_impressions=sum(row["is_existing_relation"] for row in impressions),
             recommendation_opens=sum(row["delivery_channel"] == "recommendation" for row in observations),
@@ -565,6 +628,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             both_sources_users=len(recommendation_users & share_users),
         )
         result["propagation"]["impressions"] = impressions
+        result["propagation"]["feedback_events"] = feedback_events
         result["metadata"].update(
             engine_version=(XHS_PUBLIC_OLLAMA_ENGINE_VERSION if is_api else XHS_PUBLIC_ENGINE_VERSION)
             if recommendation_mode == "xiaohongshu_public_v2"
@@ -574,6 +638,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             platform_recommendation_modeled=True,
             modality_effect_modeled=False,
             delivery_mode="share_plus_recommendation",
+            private_feedback_mode="synthetic_rules",
             delivery_channel_definitions={"share": "沿输入有向关系成功接触", "recommendation": "推荐信息流展示后打开，包括关系内外用户"},
         )
         result["metadata"]["limitations"][7] = (
@@ -582,6 +647,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         )
         result["metadata"]["limitations"].append(
             "推荐叠加于原关系分享通路；分享不受信息流上线、展示额度或基础打开概率限制。同一帖子成功分享接触后不再向该用户推荐；推荐展示每人每帖至多一次。"
+        )
+        result["metadata"]["limitations"].append(
+            "观看时长、完播、点赞、收藏和不感兴趣由透明的合成规则生成并从下一轮影响排序；评论与转发仍由Agent决策。反馈概率未经真实日志校准，不代表小红书用户实测行为。"
         )
         for item in result["agents"]["items"]:
             item["shown_posts"] = sorted(shown_posts[item["user_id"]])

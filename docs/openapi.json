@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "2.5.0",
-    "description": "课题一标准JSON输入，课题三候选方案与结果接口。网页按平台注册表选择数据：平台用户画像数据和推荐算法固定绑定，首版只支持小红书；合成数据与课题一真实数据使用独立目录。当前页面以500名合成用户、外部模型 API（OpenAI/DeepSeek/通义）和可设置的模拟总时长运行，默认3天；本机 Ollama 调用已移除，POST /simulations 必须提供 X-Model-Api-Key。小红书式推荐是公开研究启发的实验近似，模拟展示、打开和后续发表分开记录；权重未经校准，不是平台私有算法。历史固定步数、自然模式和旧数据请求继续兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
+    "version": "2.6.0",
+    "description": "课题一标准JSON输入，课题三候选方案与结果接口。网页按平台注册表选择数据：平台用户画像数据和推荐算法固定绑定，首版只支持小红书；合成数据与课题一真实数据使用独立目录。当前页面以2,000名合成用户、外部模型 API（OpenAI/DeepSeek/通义）和可设置的模拟总时长运行，默认3天；本机 Ollama 调用已移除，POST /simulations 必须提供 X-Model-Api-Key。小红书式推荐是公开研究启发的实验近似，模拟展示、打开、合成观看／点赞／收藏／不感兴趣和后续Agent发表分开记录；权重与反馈概率未经校准，不是平台私有算法或真实行为。历史固定步数、自然模式和旧数据请求继续兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
   },
   "servers": [
     {
@@ -60,7 +60,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -150,7 +150,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -240,7 +240,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -354,7 +354,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -444,7 +444,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -534,7 +534,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -624,7 +624,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -724,7 +724,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -827,7 +827,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -917,7 +917,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1007,7 +1007,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1097,7 +1097,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1187,7 +1187,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1277,7 +1277,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1383,7 +1383,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1496,7 +1496,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1595,7 +1595,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1696,7 +1696,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1797,7 +1797,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1908,7 +1908,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2009,7 +2009,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2110,7 +2110,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2211,7 +2211,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2312,7 +2312,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2413,7 +2413,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2514,7 +2514,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2615,7 +2615,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2716,7 +2716,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2817,7 +2817,7 @@
             }
           },
           "413": {
-            "description": "请求超过4MB",
+            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -3209,7 +3209,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 500
+            "maxItems": 2000
           },
           "relations": {
             "type": "array",
@@ -3246,7 +3246,7 @@
               "additionalProperties": false
             },
             "minItems": 0,
-            "maxItems": 10000
+            "maxItems": 40000
           },
           "behavior_rules": {
             "type": "object",
@@ -3372,7 +3372,7 @@
               "maxLength": 80
             },
             "minItems": 1,
-            "maxItems": 500,
+            "maxItems": 2000,
             "uniqueItems": true
           },
           "steps": {
@@ -4435,6 +4435,9 @@
           "delivery_mode": {
             "const": "share_plus_recommendation"
           },
+          "private_feedback_mode": {
+            "const": "synthetic_rules"
+          },
           "delivery_channel_definitions": {
             "type": "object",
             "additionalProperties": {
@@ -4831,6 +4834,41 @@
             "minimum": 0,
             "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
           },
+          "simulated_completed_views": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+          },
+          "simulated_likes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+          },
+          "simulated_collections": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+          },
+          "simulated_not_interested": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+          },
+          "recommendation_comments": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+          },
+          "recommendation_shares": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+          },
+          "simulated_watch_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "合成观看／阅读秒数总和，不是平台实测时长。"
+          },
           "share_contacts": {
             "type": "integer",
             "minimum": 0
@@ -5226,10 +5264,10 @@
             },
             "platforms_per_dataset": 1,
             "events_per_dataset": 1,
-            "max_users": 500,
-            "max_relations": 10000,
+            "max_users": 2000,
+            "max_relations": 40000,
             "max_steps": 100,
-            "max_request_bytes": 4194304,
+            "max_request_bytes": 16777216,
             "max_steps_applies_to": "legacy_fixed_step_requests",
             "time_unit": "step",
             "population_scope": "imported_users",
@@ -5359,17 +5397,28 @@
                 "open_probability": 0.25
               },
               "engine_versions": {
-                "local_agent_demo": "local-agent-demo-1.5-xhs-public-v2",
-                "ollama_agent_demo": "ollama-agent-demo-2.3-api-xhs-public-v2"
+                "local_agent_demo": "local-agent-demo-1.6-xhs-feedback",
+                "ollama_agent_demo": "ollama-agent-demo-2.4-api-xhs-feedback"
               },
               "evidence_level": "public_filing_and_xiaohongshu_authored_research_approximation_uncalibrated",
               "pipeline": [
                 "multi_source_recall",
                 "personalized_ranking",
                 "sequence_diversity_reranking",
-                "score_aware_opening"
+                "score_aware_opening",
+                "synthetic_private_feedback",
+                "next_round_feedback_reranking"
               ],
               "display_and_open_separately_recorded": true,
+              "private_feedback_recorded": [
+                "watch_seconds",
+                "completed_view",
+                "liked",
+                "collected",
+                "not_interested"
+              ],
+              "private_feedback_calibrated": false,
+              "public_comment_and_share_decided_by_agent": true,
               "delivery_mode": "share_plus_recommendation",
               "existing_relation_sharing_preserved": true,
               "image_pixels_understood": false
@@ -5449,7 +5498,7 @@
             "cohorts": "按唯一主圈层统计；分母为导入人数，空圈层比例为null。",
             "opinions": "态度及两种Agent引擎提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。",
             "agents": "两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与外部 API 决策由元数据区分。",
-            "propagation": "两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；推荐模式另提供模拟展示账本 impressions，打开后才形成 observation。",
+            "propagation": "两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；推荐模式另提供展示账本impressions与反馈账本feedback_events，打开后才形成observation。私人反馈为未校准合成规则。",
             "llm": "仅外部 API Agent（历史引擎名 ollama_agent_demo）提供实际模型请求、原始响应、字段错误、修复／重试／跳过记录、版本、耗时与token统计；不是模型内部思维链。",
             "unavailable_metrics": [
               "real_exposure_users",
@@ -5785,7 +5834,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 500
+            "maxItems": 2000
           },
           "timeseries": {
             "type": "array",
@@ -5817,17 +5866,16 @@
                 "changed_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "contact_count": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 10000
+                  "minimum": 0
                 },
                 "updates": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "elapsed_minutes": {
                   "type": "number",
@@ -5879,13 +5927,11 @@
                 },
                 "contact_count": {
                   "type": "integer",
-                  "minimum": 1,
-                  "maximum": 500
+                  "minimum": 1
                 },
                 "accepted_message_count": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 500
+                  "minimum": 0
                 },
                 "accepted_mean_stance": {
                   "type": [
@@ -6455,7 +6501,7 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 2500,
+                  "maxItems": 10000,
                   "uniqueItems": true
                 },
                 "shown_posts": {
@@ -6467,9 +6513,14 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 2500,
+                  "maxItems": 10000,
                   "uniqueItems": true,
                   "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
+                },
+                "recommendation_feedback": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "该用户合成私人反馈的正负主题摘要；calibrated固定为false，不是输入画像事实。"
                 },
                 "memories": {
                   "type": "array",
@@ -6661,7 +6712,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 500
+            "maxItems": 2000
           },
           "decisions": {
             "type": "array",
@@ -7083,7 +7134,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 2500
+            "maxItems": 10000
           },
           "edges": {
             "type": "array",
@@ -7160,12 +7211,21 @@
                   "pattern": "^[A-Za-z0-9_-]{1,80}$",
                   "minLength": 1,
                   "maxLength": 80
+                },
+                "feedback_event_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
                 }
               },
               "additionalProperties": false
             },
             "minItems": 0,
-            "maxItems": 2499
+            "maxItems": 9999
           },
           "observations": {
             "type": "array",
@@ -7334,15 +7394,14 @@
                 },
                 "score_components": {
                   "type": "object",
-                  "required": [
-                    "interest_match",
-                    "relation_strength",
-                    "recency",
-                    "prior_engagement",
-                    "author_diversity"
-                  ],
+                  "required": [],
                   "properties": {
                     "interest_match": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "recent_behavior_match": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
@@ -7352,7 +7411,32 @@
                       "minimum": 0,
                       "maximum": 1
                     },
+                    "engagement_quality": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
                     "recency": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "cold_start": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "interest_discovery": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "feedback_positive_match": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "feedback_negative_match": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
@@ -7373,8 +7457,67 @@
                 "selection_mode": {
                   "enum": [
                     "ranked",
-                    "explore"
+                    "explore",
+                    "interest_discovery"
                   ]
+                },
+                "algorithm_version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "recall_sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "minItems": 0,
+                  "maxItems": 10
+                },
+                "base_ranking_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "feedback_adjustment": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "diversity_penalty": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sequence_similarity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "rank_position": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "configured_open_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "score_multiplier": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "position_bias": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "session_fatigue": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
                 },
                 "base_contact_probability": {
                   "type": "number",
@@ -7389,6 +7532,173 @@
                 "opened": {
                   "type": "boolean",
                   "description": "模拟打开后才生成 observation 和个人记忆；展示本身不等于打开。"
+                },
+                "feedback_event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0
+          },
+          "feedback_events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "feedback_event_id",
+                "impression_id",
+                "post_id",
+                "source_user_id",
+                "target_user_id",
+                "step",
+                "elapsed_minutes",
+                "opened",
+                "watch_seconds",
+                "completion_rate",
+                "completed_view",
+                "liked",
+                "collected",
+                "not_interested",
+                "primary_feedback",
+                "public_action",
+                "public_post_id",
+                "topic_labels",
+                "feedback_source",
+                "calibrated",
+                "model_version",
+                "sampled_probabilities"
+              ],
+              "properties": {
+                "feedback_event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "impression_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "post_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "source_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "target_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "opened": {
+                  "type": "boolean"
+                },
+                "watch_seconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "completion_rate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "completed_view": {
+                  "type": "boolean"
+                },
+                "liked": {
+                  "type": "boolean"
+                },
+                "collected": {
+                  "type": "boolean"
+                },
+                "not_interested": {
+                  "type": "boolean"
+                },
+                "primary_feedback": {
+                  "enum": [
+                    "skip",
+                    "watched",
+                    "completed_view",
+                    "like",
+                    "collect",
+                    "not_interested"
+                  ]
+                },
+                "public_action": {
+                  "enum": [
+                    "comment",
+                    "share",
+                    null
+                  ]
+                },
+                "public_post_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "topic_labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "minItems": 0,
+                  "maxItems": 12
+                },
+                "feedback_source": {
+                  "const": "synthetic_rules"
+                },
+                "calibrated": {
+                  "const": false
+                },
+                "model_version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "sampled_probabilities": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "affinity_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "assumed_content_duration_seconds": {
+                  "type": "number",
+                  "minimum": 3,
+                  "maximum": 600
                 }
               },
               "additionalProperties": false
@@ -7542,18 +7852,18 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 500,
+                  "maxItems": 2000,
                   "uniqueItems": true
                 },
                 "online_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "expected_online_users": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "excitation_mass": {
                   "type": "number",
@@ -7681,18 +7991,18 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 500,
+                  "maxItems": 2000,
                   "uniqueItems": true
                 },
                 "online_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "expected_online_users": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "excitation_mass": {
                   "type": "number",
@@ -9181,12 +9491,12 @@
                 "new_posts": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "cumulative_posts": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2500
+                  "maximum": 10000
                 },
                 "new_impressions": {
                   "type": "integer",
@@ -9200,6 +9510,22 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "new_completed_views": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "new_likes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "new_collections": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "new_not_interested": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "new_share_contacts": {
                   "type": "integer",
                   "minimum": 0
@@ -9207,12 +9533,12 @@
                 "online_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "expected_online_users": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "circadian_factor": {
                   "type": "number",
@@ -9351,7 +9677,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 500
+            "maxItems": 2000
           },
           "edges": {
             "type": "array",
@@ -9547,7 +9873,7 @@
               ]
             },
             "minItems": 0,
-            "maxItems": 499
+            "maxItems": 1999
           },
           "job_id": {
             "type": "string"
@@ -9749,7 +10075,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 500
+            "maxItems": 2000
           },
           "timeseries": {
             "type": "array",
@@ -9781,17 +10107,16 @@
                 "changed_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "contact_count": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 10000
+                  "minimum": 0
                 },
                 "updates": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 500
+                  "maximum": 2000
                 },
                 "elapsed_minutes": {
                   "type": "number",
@@ -9843,13 +10168,11 @@
                 },
                 "contact_count": {
                   "type": "integer",
-                  "minimum": 1,
-                  "maximum": 500
+                  "minimum": 1
                 },
                 "accepted_message_count": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 500
+                  "minimum": 0
                 },
                 "accepted_mean_stance": {
                   "type": [
@@ -10193,7 +10516,7 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 2500,
+                  "maxItems": 10000,
                   "uniqueItems": true
                 },
                 "shown_posts": {
@@ -10205,9 +10528,14 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 2500,
+                  "maxItems": 10000,
                   "uniqueItems": true,
                   "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
+                },
+                "recommendation_feedback": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "该用户合成私人反馈的正负主题摘要；calibrated固定为false，不是输入画像事实。"
                 },
                 "memories": {
                   "type": "array",
@@ -10399,7 +10727,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 500
+            "maxItems": 2000
           },
           "decisions": {
             "type": "array",
@@ -10829,7 +11157,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 2500
+            "maxItems": 10000
           },
           "edges": {
             "type": "array",
@@ -10906,12 +11234,21 @@
                   "pattern": "^[A-Za-z0-9_-]{1,80}$",
                   "minLength": 1,
                   "maxLength": 80
+                },
+                "feedback_event_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
                 }
               },
               "additionalProperties": false
             },
             "minItems": 0,
-            "maxItems": 2499
+            "maxItems": 9999
           },
           "observations": {
             "type": "array",
@@ -11080,15 +11417,14 @@
                 },
                 "score_components": {
                   "type": "object",
-                  "required": [
-                    "interest_match",
-                    "relation_strength",
-                    "recency",
-                    "prior_engagement",
-                    "author_diversity"
-                  ],
+                  "required": [],
                   "properties": {
                     "interest_match": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "recent_behavior_match": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
@@ -11098,7 +11434,32 @@
                       "minimum": 0,
                       "maximum": 1
                     },
+                    "engagement_quality": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
                     "recency": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "cold_start": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "interest_discovery": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "feedback_positive_match": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "feedback_negative_match": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
@@ -11119,8 +11480,67 @@
                 "selection_mode": {
                   "enum": [
                     "ranked",
-                    "explore"
+                    "explore",
+                    "interest_discovery"
                   ]
+                },
+                "algorithm_version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "recall_sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "minItems": 0,
+                  "maxItems": 10
+                },
+                "base_ranking_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "feedback_adjustment": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "diversity_penalty": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sequence_similarity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "rank_position": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "configured_open_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "score_multiplier": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "position_bias": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "session_fatigue": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
                 },
                 "base_contact_probability": {
                   "type": "number",
@@ -11135,6 +11555,173 @@
                 "opened": {
                   "type": "boolean",
                   "description": "模拟打开后才生成 observation 和个人记忆；展示本身不等于打开。"
+                },
+                "feedback_event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0
+          },
+          "feedback_events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "feedback_event_id",
+                "impression_id",
+                "post_id",
+                "source_user_id",
+                "target_user_id",
+                "step",
+                "elapsed_minutes",
+                "opened",
+                "watch_seconds",
+                "completion_rate",
+                "completed_view",
+                "liked",
+                "collected",
+                "not_interested",
+                "primary_feedback",
+                "public_action",
+                "public_post_id",
+                "topic_labels",
+                "feedback_source",
+                "calibrated",
+                "model_version",
+                "sampled_probabilities"
+              ],
+              "properties": {
+                "feedback_event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "impression_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "post_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "source_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "target_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "opened": {
+                  "type": "boolean"
+                },
+                "watch_seconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "completion_rate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "completed_view": {
+                  "type": "boolean"
+                },
+                "liked": {
+                  "type": "boolean"
+                },
+                "collected": {
+                  "type": "boolean"
+                },
+                "not_interested": {
+                  "type": "boolean"
+                },
+                "primary_feedback": {
+                  "enum": [
+                    "skip",
+                    "watched",
+                    "completed_view",
+                    "like",
+                    "collect",
+                    "not_interested"
+                  ]
+                },
+                "public_action": {
+                  "enum": [
+                    "comment",
+                    "share",
+                    null
+                  ]
+                },
+                "public_post_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "topic_labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "minItems": 0,
+                  "maxItems": 12
+                },
+                "feedback_source": {
+                  "const": "synthetic_rules"
+                },
+                "calibrated": {
+                  "const": false
+                },
+                "model_version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "sampled_probabilities": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "affinity_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "assumed_content_duration_seconds": {
+                  "type": "number",
+                  "minimum": 3,
+                  "maximum": 600
                 }
               },
               "additionalProperties": false
@@ -11626,12 +12213,12 @@
                     "new_posts": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 500
+                      "maximum": 2000
                     },
                     "cumulative_posts": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 2500
+                      "maximum": 10000
                     },
                     "new_impressions": {
                       "type": "integer",
@@ -11645,6 +12232,22 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "new_completed_views": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "new_likes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "new_collections": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "new_not_interested": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
                     "new_share_contacts": {
                       "type": "integer",
                       "minimum": 0
@@ -11652,12 +12255,12 @@
                     "online_users": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 500
+                      "maximum": 2000
                     },
                     "expected_online_users": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 500
+                      "maximum": 2000
                     },
                     "circadian_factor": {
                       "type": "number",
@@ -11788,7 +12391,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 1,
-                "maxItems": 500
+                "maxItems": 2000
               },
               "edges": {
                 "type": "array",
@@ -11984,7 +12587,7 @@
                   ]
                 },
                 "minItems": 0,
-                "maxItems": 499
+                "maxItems": 1999
               }
             },
             "additionalProperties": false
@@ -12170,7 +12773,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 1,
-                "maxItems": 500
+                "maxItems": 2000
               },
               "timeseries": {
                 "type": "array",
@@ -12202,17 +12805,16 @@
                     "changed_users": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 500
+                      "maximum": 2000
                     },
                     "contact_count": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 10000
+                      "minimum": 0
                     },
                     "updates": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 500
+                      "maximum": 2000
                     },
                     "elapsed_minutes": {
                       "type": "number",
@@ -12264,13 +12866,11 @@
                     },
                     "contact_count": {
                       "type": "integer",
-                      "minimum": 1,
-                      "maximum": 500
+                      "minimum": 1
                     },
                     "accepted_message_count": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "minimum": 0
                     },
                     "accepted_mean_stance": {
                       "type": [
@@ -12606,7 +13206,7 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 2500,
+                      "maxItems": 10000,
                       "uniqueItems": true
                     },
                     "shown_posts": {
@@ -12618,9 +13218,14 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 2500,
+                      "maxItems": 10000,
                       "uniqueItems": true,
                       "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
+                    },
+                    "recommendation_feedback": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "该用户合成私人反馈的正负主题摘要；calibrated固定为false，不是输入画像事实。"
                     },
                     "memories": {
                       "type": "array",
@@ -12812,7 +13417,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 1,
-                "maxItems": 500
+                "maxItems": 2000
               },
               "decisions": {
                 "type": "array",
@@ -13234,7 +13839,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 1,
-                "maxItems": 2500
+                "maxItems": 10000
               },
               "edges": {
                 "type": "array",
@@ -13311,12 +13916,21 @@
                       "pattern": "^[A-Za-z0-9_-]{1,80}$",
                       "minLength": 1,
                       "maxLength": 80
+                    },
+                    "feedback_event_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
                     }
                   },
                   "additionalProperties": false
                 },
                 "minItems": 0,
-                "maxItems": 2499
+                "maxItems": 9999
               },
               "observations": {
                 "type": "array",
@@ -13485,15 +14099,14 @@
                     },
                     "score_components": {
                       "type": "object",
-                      "required": [
-                        "interest_match",
-                        "relation_strength",
-                        "recency",
-                        "prior_engagement",
-                        "author_diversity"
-                      ],
+                      "required": [],
                       "properties": {
                         "interest_match": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "recent_behavior_match": {
                           "type": "number",
                           "minimum": 0,
                           "maximum": 1
@@ -13503,7 +14116,32 @@
                           "minimum": 0,
                           "maximum": 1
                         },
+                        "engagement_quality": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
                         "recency": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "cold_start": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "interest_discovery": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "feedback_positive_match": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "feedback_negative_match": {
                           "type": "number",
                           "minimum": 0,
                           "maximum": 1
@@ -13524,8 +14162,67 @@
                     "selection_mode": {
                       "enum": [
                         "ranked",
-                        "explore"
+                        "explore",
+                        "interest_discovery"
                       ]
+                    },
+                    "algorithm_version": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "recall_sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "minItems": 0,
+                      "maxItems": 10
+                    },
+                    "base_ranking_score": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "feedback_adjustment": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "diversity_penalty": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "sequence_similarity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "rank_position": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "configured_open_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "score_multiplier": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "position_bias": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "session_fatigue": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
                     },
                     "base_contact_probability": {
                       "type": "number",
@@ -13540,6 +14237,173 @@
                     "opened": {
                       "type": "boolean",
                       "description": "模拟打开后才生成 observation 和个人记忆；展示本身不等于打开。"
+                    },
+                    "feedback_event_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0
+              },
+              "feedback_events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "feedback_event_id",
+                    "impression_id",
+                    "post_id",
+                    "source_user_id",
+                    "target_user_id",
+                    "step",
+                    "elapsed_minutes",
+                    "opened",
+                    "watch_seconds",
+                    "completion_rate",
+                    "completed_view",
+                    "liked",
+                    "collected",
+                    "not_interested",
+                    "primary_feedback",
+                    "public_action",
+                    "public_post_id",
+                    "topic_labels",
+                    "feedback_source",
+                    "calibrated",
+                    "model_version",
+                    "sampled_probabilities"
+                  ],
+                  "properties": {
+                    "feedback_event_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "impression_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "post_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "source_user_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "target_user_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "step": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "elapsed_minutes": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "opened": {
+                      "type": "boolean"
+                    },
+                    "watch_seconds": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "completion_rate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "completed_view": {
+                      "type": "boolean"
+                    },
+                    "liked": {
+                      "type": "boolean"
+                    },
+                    "collected": {
+                      "type": "boolean"
+                    },
+                    "not_interested": {
+                      "type": "boolean"
+                    },
+                    "primary_feedback": {
+                      "enum": [
+                        "skip",
+                        "watched",
+                        "completed_view",
+                        "like",
+                        "collect",
+                        "not_interested"
+                      ]
+                    },
+                    "public_action": {
+                      "enum": [
+                        "comment",
+                        "share",
+                        null
+                      ]
+                    },
+                    "public_post_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "topic_labels": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "minItems": 0,
+                      "maxItems": 12
+                    },
+                    "feedback_source": {
+                      "const": "synthetic_rules"
+                    },
+                    "calibrated": {
+                      "const": false
+                    },
+                    "model_version": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "sampled_probabilities": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "affinity_score": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "assumed_content_duration_seconds": {
+                      "type": "number",
+                      "minimum": 3,
+                      "maximum": 600
                     }
                   },
                   "additionalProperties": false
@@ -14038,18 +14902,18 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 500,
+                      "maxItems": 2000,
                       "uniqueItems": true
                     },
                     "online_users": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 500
+                      "maximum": 2000
                     },
                     "expected_online_users": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 500
+                      "maximum": 2000
                     },
                     "excitation_mass": {
                       "type": "number",

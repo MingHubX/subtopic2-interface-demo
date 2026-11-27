@@ -14,7 +14,7 @@ from pathlib import Path
 import random
 from statistics import mean
 
-from contracts import validate_dataset, validate_simulation
+from contracts import MAX_REQUEST_BYTES, validate_dataset, validate_simulation
 
 GENERATOR_VERSION = "structured-opinion-demo-2.0"
 DEFAULT_SEED = 20261031
@@ -155,12 +155,13 @@ def build_demo(seed=DEFAULT_SEED, *, population=240):
     """Return independent dataset, request and audit dictionaries for one seed."""
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2**32 - 1:
         raise ValueError("seed must be an integer in 0..4294967295")
-    if type(population) is not int or population not in (240, 500):
-        raise ValueError("supported demo populations are 240 and 500")
+    if type(population) is not int or population not in (240, 500, 2000):
+        raise ValueError("supported demo populations are 240, 500 and 2000")
+    scale = population // 500
     cohort_layout = COHORTS if population == 240 else [
-        (cid, name, size) for (cid, name, _), size in zip(COHORTS, (134, 108, 92, 75, 58, 33))
+        (cid, name, size * scale) for (cid, name, _), size in zip(COHORTS, (134, 108, 92, 75, 58, 33))
     ]
-    generator_version = GENERATOR_VERSION if population == 240 else "structured-opinion-demo-3.0-500"
+    generator_version = GENERATOR_VERSION if population == 240 else f"structured-opinion-demo-3.0-{population}"
     rng = random.Random(seed)
     # Adding descriptive geography must not perturb the graph/opinion stream.
     descriptor_rng = random.Random(seed ^ 0x59554E4E)
@@ -171,10 +172,13 @@ def build_demo(seed=DEFAULT_SEED, *, population=240):
     rng.shuffle(slots)
     local_index = slots.index("public_info")
     slots[0], slots[local_index] = slots[local_index], slots[0]
-    roles = ["media"] * 7 + ["opinion_leader"] * 18 + ["community_organizer"] * 14 + ["audience"] * 200 if population == 240 else (["media"] * 16 + ["opinion_leader"] * 38 + ["community_organizer"] * 29 + ["audience"] * 416)
+    # The first publisher is reserved as a media account below.
+    role_counts = (7, 18, 14, 200) if population == 240 else (17 * scale - 1, 38 * scale, 29 * scale, 416 * scale)
+    roles = [role for role, count in zip(("media", "opinion_leader", "community_organizer", "audience"), role_counts)
+             for _ in range(count)]
     rng.shuffle(roles)
     roles.insert(0, "media")
-    bridge_indices = set(rng.sample(range(population), 16 if population == 240 else 33))
+    bridge_indices = set(rng.sample(range(population), 16 if population == 240 else 33 * scale))
     offsets = {cid: rng.uniform(-.07, .07) for cid, _, _ in cohort_layout}
     interests = {cid: name.removesuffix("圈") for cid, name, _ in cohort_layout}
     role_scale = {"audience": 1.0, "community_organizer": 3.5, "opinion_leader": 5.0, "media": 9.0}
@@ -216,10 +220,10 @@ def build_demo(seed=DEFAULT_SEED, *, population=240):
         if (target, source) not in edges and rng.random() < .08:
             edges[(target, source)] = _edge(rng, user_map[target], user_map[source], reciprocal_strength=edge["metadata"]["relationship_strength"])
     relations = [edges[key] for key in sorted(edges)]
-    dataset_id = f"synthetic-yunnan-opinion-v2-{seed}" if population == 240 else f"synthetic-yunnan-opinion-v3-500-{seed}"
+    dataset_id = f"synthetic-yunnan-opinion-v2-{seed}" if population == 240 else f"synthetic-yunnan-opinion-v3-{population}-{seed}"
     dataset = {
         "schema_version": "1.0", "dataset_id": dataset_id,
-        "data_version": f"structured-synthetic-v2-seed-{seed}" if population == 240 else f"structured-synthetic-v3-500-seed-{seed}",
+        "data_version": f"structured-synthetic-v2-seed-{seed}" if population == 240 else f"structured-synthetic-v3-{population}-seed-{seed}",
         "provenance": {"kind": "synthetic", "source": generator_version,
                        "description": f"云南旅游正负面舆论的结构化合成演示：虚构旅游案例、{population}个虚构账号、6个不等规模讨论圈层。用户属性、地区、评价、关系和概率均由固定规则生成，不是云南真实人群或平台样本，未经实证校准。",
                        "metadata": {"generator_version": generator_version, "generation_seed": seed, "empirically_calibrated": False}},
@@ -289,7 +293,7 @@ def build_demo(seed=DEFAULT_SEED, *, population=240):
                     "default_publisher_out_degree": out_degree["u001"]},
         "contact_probability": _distribution([edge["activation_probability"] for edge in relations]),
         "limits": {"serialized_dataset_bytes": len((json.dumps(dataset, ensure_ascii=False, indent=2) + "\n").encode("utf-8")),
-                   "max_request_bytes": 4 * 1024 * 1024},
+                   "max_request_bytes": MAX_REQUEST_BYTES},
         "interpretation": "这些统计只描述云南背景的合成样例，不是云南行政人群、实际平台或现实社交网络测量值；单次仿真结果与真实传播预测能力无等价关系。",
     }
     return dataset, request, audit

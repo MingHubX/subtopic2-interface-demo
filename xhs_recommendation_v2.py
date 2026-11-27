@@ -18,7 +18,7 @@ import re
 
 
 MODE = "xiaohongshu_public_v2"
-VERSION = "xiaohongshu-public-mechanism-2.0"
+VERSION = "xiaohongshu-public-mechanism-2.1-feedback"
 
 # These are transparent simulation weights, not Xiaohongshu production
 # weights.  The mechanism categories are public; their numerical combination
@@ -32,6 +32,10 @@ WEIGHTS = {
     "cold_start": 0.10,
     "interest_discovery": 0.07,
 }
+
+# Private feedback is an explicit simulation extension.  The signs follow the
+# public mechanism categories, while the numerical values are uncalibrated.
+FEEDBACK_ADJUSTMENT = {"positive_match": 0.12, "negative_match": -0.22}
 
 
 def _clip(value, low=0.0, high=1.0):
@@ -113,7 +117,7 @@ def _recall(candidates, feed_size):
 
 
 def recommend_step_v2(*, posts, users, profiles, relations, content, shown_posts,
-                      observations, elapsed_minutes, step_minutes,
+                      observations, feedback=None, elapsed_minutes, step_minutes,
                       half_life_minutes, parameters, rng, active_user_ids=None):
     """Return ordered displays for the public-mechanism v2 feed."""
     feed_size = parameters["feed_size"]
@@ -146,6 +150,21 @@ def recommend_step_v2(*, posts, users, profiles, relations, content, shown_posts
         post_id = row["post_id"]
         prior_opens[post_id] = prior_opens.get(post_id, 0) + 1
         opened_by_user.setdefault(row["target_user_id"], []).append(post_id)
+    feedback_by_user = {}
+    feedback_by_post = {}
+    for row in feedback or ():
+        if row.get("elapsed_minutes", -math.inf) >= elapsed_minutes:
+            continue
+        post_id = row.get("post_id")
+        target = row.get("target_user_id")
+        if post_id not in posts_by_id or target not in users:
+            continue
+        feedback_by_user.setdefault(target, []).append(row)
+        stats = feedback_by_post.setdefault(post_id, {
+            "liked": 0, "collected": 0, "completed_view": 0, "not_interested": 0,
+        })
+        for key in stats:
+            stats[key] += int(bool(row.get(key)))
     responses = {}
     for post in eligible:
         parent_id = post.get("parent_post_id")
@@ -170,6 +189,15 @@ def recommend_step_v2(*, posts, users, profiles, relations, content, shown_posts
         recent_open_tokens = [token_by_post[post_id] for post_id in opened_by_user.get(uid, ())
                               if post_id in token_by_post][-20:]
         history_tokens = set().union(*recent_open_tokens) if recent_open_tokens else set()
+        user_feedback = feedback_by_user.get(uid, ())[-40:]
+        positive_ids = [row["post_id"] for row in user_feedback
+                        if not row.get("not_interested") and
+                        (row.get("liked") or row.get("collected") or row.get("completed_view"))]
+        negative_ids = [row["post_id"] for row in user_feedback if row.get("not_interested")]
+        positive_sets = [token_by_post[post_id] for post_id in positive_ids if post_id in token_by_post]
+        negative_sets = [token_by_post[post_id] for post_id in negative_ids if post_id in token_by_post]
+        positive_tokens = set().union(*positive_sets) if positive_sets else set()
+        negative_tokens = set().union(*negative_sets) if negative_sets else set()
         history_post_tokens = [token_by_post[post_id] for post_id in already_shown if post_id in token_by_post]
         author_counts = {}
         for post_id in already_shown:
@@ -188,10 +216,21 @@ def recommend_step_v2(*, posts, users, profiles, relations, content, shown_posts
             impressions = impression_count.get(post_id, 0)
             opens = prior_opens.get(post_id, 0)
             response_count = responses.get(post_id, 0)
-            engagement_quality = _clip((1.0 + opens + 1.5 * response_count) /
-                                       (4.0 + impressions + 1.5 * response_count))
-            interest_match = _similarity(user_interest, token_by_post[post_id])
-            recent_match = _similarity(history_tokens, token_by_post[post_id])
+            post_feedback = feedback_by_post.get(post_id, {})
+            positive_engagement = (1.2 * post_feedback.get("liked", 0) +
+                                   1.8 * post_feedback.get("collected", 0) +
+                                   0.5 * post_feedback.get("completed_view", 0))
+            negative_engagement = 2.0 * post_feedback.get("not_interested", 0)
+            engagement_quality = _clip((1.0 + opens + 1.5 * response_count + positive_engagement) /
+                                       (4.0 + impressions + 1.5 * response_count +
+                                        positive_engagement + negative_engagement))
+            base_interest_match = _similarity(user_interest, token_by_post[post_id])
+            positive_match = _similarity(positive_tokens, token_by_post[post_id])
+            negative_match = _similarity(negative_tokens, token_by_post[post_id])
+            interest_match = _clip(0.75 * base_interest_match + 0.35 * positive_match -
+                                   0.45 * negative_match)
+            recent_match = _clip(_similarity(history_tokens, token_by_post[post_id]) +
+                                 0.30 * positive_match - 0.55 * negative_match)
             cold_start = recency / (1.0 + impressions)
             novelty = 1.0 - max(interest_match, recent_match)
             components = {
@@ -202,14 +241,19 @@ def recommend_step_v2(*, posts, users, profiles, relations, content, shown_posts
                 "recency": recency,
                 "cold_start": cold_start,
                 "interest_discovery": novelty * (0.5 * recency + 0.5 * engagement_quality),
+                "feedback_positive_match": positive_match,
+                "feedback_negative_match": negative_match,
             }
+            feedback_adjustment = (FEEDBACK_ADJUSTMENT["positive_match"] * positive_match +
+                                   FEEDBACK_ADJUSTMENT["negative_match"] * negative_match)
             candidates.append({
                 "post_id": post_id,
                 "source_user_id": source_uid,
                 "channel": "recommendation",
                 "is_existing_relation": (source_uid, uid) in relation_strength,
                 "score_components": components,
-                "base_ranking_score": _rank_score(components),
+                "base_ranking_score": _clip(_rank_score(components) + feedback_adjustment),
+                "feedback_adjustment": feedback_adjustment,
                 "recall_sources": set(),
                 "_tokens": token_by_post[post_id],
             })

@@ -1,0 +1,37 @@
+[
+  {
+    "frame_sec": 0.0,
+    "image_uri": "assets/weibo/5352166324701828/frames/f_001.jpg",
+    "text": "济视频 还有一位老船长",
+    "score": 0.881,
+    "status": "generated_unreviewed"
+  },
+  {
+    "frame_sec": 10.0,
+    "image_uri": "assets/weibo/5352166324701828/frames/f_002.jpg",
+    "text": "中视频 声音来源视频拍摄者 他们是台湾的",
+    "score": 0.994,
+    "status": "generated_unreviewed"
+  },
+  {
+    "frame_sec": 20.0,
+    "image_uri": "assets/weibo/5352166324701828/frames/f_003.jpg",
+    "text": "中河视频 就特别激动",
+    "score": 0.915,
+    "status": "generated_unreviewed"
+  },
+  {
+    "frame_sec": 30.0,
+    "image_uri": "assets/weibo/5352166324701828/frames/f_004.jpg",
+    "text": "中视频 老人跟（他）家里人 都是台湾人",
+    "score": 0.997,
+    "status": "generated_unreviewed"
+  },
+  {
+    "frame_sec": 40.0,
+    "image_uri": "assets/weibo/5352166324701828/frames/f_005.jpg",
+    "text": "中视频 这就是两岸同根同源 同文同种的亲情 多多交流 来源@夜宵X 制作方敏周昂煜",
+    "score": 0.985,
+    "status": "generated_unreviewed"
+  }
+]

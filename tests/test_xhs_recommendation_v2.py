@@ -38,7 +38,8 @@ def post(post_id, author, text, minute=0, parent=None):
 
 
 def recommend(posts, *, users=None, profiles=None, shown_posts=None,
-              observations=None, relations=None, rng=None, **changes):
+              observations=None, feedback=None, relations=None, rng=None,
+              content=None, **changes):
     users = users or {uid: {"user_id": uid} for uid in ("u1", "u2", "u3")}
     profiles = profiles or {
         "u1": {"activity_level": 1.0, "interests": ["云南旅行"]},
@@ -50,13 +51,14 @@ def recommend(posts, *, users=None, profiles=None, shown_posts=None,
         users=users,
         profiles=profiles,
         relations=relations or [],
-        content={
+        content=content or {
             "title": "云南婚礼旅行笔记",
             "text": "云南旅行见闻",
             "metadata": {"recommendation_topics": ["云南旅行"], "visual_tags": ["婚礼"]},
         },
         shown_posts=shown_posts or {},
         observations=observations or [],
+        feedback=feedback or [],
         elapsed_minutes=60,
         step_minutes=30,
         half_life_minutes=180,
@@ -121,6 +123,29 @@ class XiaohongshuPublicV2Tests(unittest.TestCase):
         target_rows = {row["post_id"]: row for row in rows if row["target_user_id"] == "u3"}
         self.assertGreater(target_rows["same"]["diversity_penalty"],
                            target_rows["other"]["diversity_penalty"])
+
+    def test_negative_feedback_reduces_matching_candidate_score(self):
+        users = {uid: {"user_id": uid} for uid in ("u1", "u2", "u3", "u4")}
+        profiles = {
+            "u1": {"activity_level": 1.0, "interests": ["人工智能"]},
+            "u2": {"activity_level": 1.0, "interests": ["人工智能"]},
+            "u3": {"activity_level": 1.0, "interests": ["中立主题"]},
+            "u4": {"activity_level": 1.0, "interests": ["鲜花布置"]},
+        }
+        posts = [post("seen-ai", "u1", "人工智能芯片"),
+                 post("new-ai", "u2", "人工智能模型"),
+                 post("flowers", "u4", "鲜花布置教程")]
+        feedback = [{"post_id": "seen-ai", "target_user_id": "u3", "elapsed_minutes": 30,
+                     "liked": False, "collected": False, "completed_view": False,
+                     "not_interested": True}]
+        rows = recommend(posts, users=users, profiles=profiles,
+                         shown_posts={"u3": {"seen-ai"}}, feedback=feedback,
+                         content={"title": "", "text": "", "metadata": {}}, feed_size=2)
+        target = {row["post_id"]: row for row in rows if row["target_user_id"] == "u3"}
+        self.assertGreater(target["new-ai"]["score_components"]["feedback_negative_match"],
+                           target["flowers"]["score_components"]["feedback_negative_match"])
+        self.assertLess(target["new-ai"]["feedback_adjustment"],
+                        target["flowers"]["feedback_adjustment"])
 
     def test_seed_reproducibility_and_input_immutability(self):
         posts = [post("p1", "u1", "云南旅行"), post("p2", "u2", "婚礼布置")]

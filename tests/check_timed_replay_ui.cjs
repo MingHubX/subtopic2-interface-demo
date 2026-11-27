@@ -78,7 +78,7 @@ async function waitTerminal(request,id){for(let i=0;i<100;i++){const state=await
       await page.waitForFunction(()=>!document.querySelector('#llmApiKeyInput').disabled);
       await page.locator('#llmApiKeyInput').fill('sk-browser-test');
       await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
-      await page.locator('#stepMinutesInput').fill('2.5');await page.locator('#halfLifeHoursInput').fill('0.05');await page.locator('#durationDaysInput').fill(String(7/1440));
+      await page.locator('#stepMinutesInput').fill('2.5');await page.locator('#halfLifeValueInput').fill('0.05');await page.locator('#durationDaysInput').fill(String(7/1440));
       await page.locator('#runBtn').click();await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('已达到设定的模拟总时长'),null,{timeout:20000});
       const body=rawRequests.at(-1);assert.equal(body.engine,'ollama_agent_demo');assert.equal(body.run_until_extinct,false);assert.ok(!('steps' in body));assert.deepEqual(body.time_parameters,{step_minutes:2.5,half_life_minutes:3,duration_minutes:7});
       const id=await page.locator('#jobId').textContent(),result=await(await context.request.get(BASE+'/api/v1/simulations/'+id+'/bundle')).json();assert.equal(result.summary.simulated_duration_minutes,7);assert.equal(result.summary.steps_completed,3);assert.equal(result.timeseries.items.at(-1).elapsed_minutes,7);assert.equal(result.metadata.llm_used,false);assert.equal(await page.locator('#replayTimeline').getAttribute('max'),'4');
@@ -86,7 +86,7 @@ async function waitTerminal(request,id){for(let i=0;i<100;i++){const state=await
     });
     await record('day and hour conversions do not create an extra round from floating-point noise',async()=>{
       for(const [days,step,hours,minutes,steps] of [['0.06875','33','0.55',99,3],[String(4.2/1440),'1.4','0.07',4.2,3],[String(1/1440),'1',String(1/60),1,1]]){
-        await page.locator('#durationDaysInput').fill(days);await page.locator('#stepMinutesInput').fill(step);await page.locator('#halfLifeHoursInput').fill(hours);
+        await page.locator('#durationDaysInput').fill(days);await page.locator('#stepMinutesInput').fill(step);await page.locator('#halfLifeValueInput').fill(hours);
         await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled);
         await page.locator('#runBtn').click();await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('已达到设定的模拟总时长'),null,{timeout:20000});
         const body=rawRequests.at(-1);assert.equal(body.time_parameters.duration_minutes,minutes);assert.equal(body.time_parameters.half_life_minutes,minutes===99?33:minutes);
@@ -95,8 +95,8 @@ async function waitTerminal(request,id){for(let i=0;i<100;i++){const state=await
     });
     await record('invalid duration or half-life blocks submission and clears previous replay',async()=>{
       const before=rawRequests.length;
-      for(const [id,value] of [['durationDaysInput',''],['durationDaysInput','0'],['durationDaysInput','30.1'],['halfLifeHoursInput','0']]){
-        await page.locator('#durationDaysInput').fill('3');await page.locator('#halfLifeHoursInput').fill('3');await page.locator('#'+id).fill(value);assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#replayPanel').isHidden());assert.ok(await page.locator('#replayPlay').isDisabled());
+      for(const [id,value] of [['durationDaysInput',''],['durationDaysInput','0'],['durationDaysInput','30.1'],['halfLifeValueInput','0']]){
+        await page.locator('#durationDaysInput').fill('3');await page.locator('#halfLifeValueInput').fill('3');await page.locator('#'+id).fill(value);assert.ok(await page.locator('#runBtn').isDisabled());assert.ok(await page.locator('#replayPanel').isHidden());assert.ok(await page.locator('#replayPlay').isDisabled());
       }
       assert.equal(rawRequests.length,before);
     });
@@ -119,7 +119,7 @@ async function waitTerminal(request,id){for(let i=0;i<100;i++){const state=await
       await frame(page,0);await page.locator('#replayPlay').click();await frame(page,2);assert.equal(await page.locator('#replayPlay').getAttribute('aria-pressed'),'false');assert.equal(await replayTime(page),3);
     });
     await record('history uses its own saved timing and supports short, partial and zero-round runs',async()=>{
-      await page.locator('#halfLifeHoursInput').fill('20');assert.ok(await page.locator('#replayPanel').isHidden());
+      await page.locator('#halfLifeValueInput').fill('20');assert.ok(await page.locator('#replayPanel').isHidden());
       await loadHistory(page,'timed');assert.equal(await page.locator('#replayTimeline').getAttribute('max'),'4');await frame(page,1);assert.equal(await replayTime(page),1);
       await loadHistory(page,'short');assert.equal(await page.locator('#replayTimeline').getAttribute('max'),'2');await frame(page,2);assert.equal(await replayTime(page),2);
       await loadHistory(page,'cancelled');assert.equal(await page.locator('#replayTimeline').getAttribute('max'),'2');await frame(page,2);assert.equal(await replayTime(page),2.5);assert.ok((await page.locator('#resultMeta').textContent()).includes('部分结果'));

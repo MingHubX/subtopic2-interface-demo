@@ -40,8 +40,10 @@ RECOMMENDATION_DEFAULTS = {
     "exploration_rate": 0.15,
     "open_probability": 0.25,
 }
-MAX_USERS = 500
-MAX_RELATIONS = 10000
+MAX_USERS = 2000
+MAX_RELATIONS = 40_000
+MAX_REQUEST_BYTES = 16 * 1024 * 1024
+MAX_POSTS_PER_AGENT = 5
 MAX_STEPS = 100
 MAX_DURATION_MINUTES = 43200
 DEFAULT_SEED = 20261029
@@ -432,7 +434,7 @@ def validate_simulation(payload, dataset):
             raise ValidationError("simulation.agent_parameters", "用户 Agent 参数仅适用于 local_agent_demo 和 ollama_agent_demo")
         parameters = _object(payload.get("agent_parameters", {}), "simulation.agent_parameters", optional=tuple(AGENT_DEFAULTS))
         bounds = {"memory_limit": (5, 100), "retrieval_count": (1, 10),
-                  "max_posts_per_agent": (1, 5), "cooldown_steps": (1, 10),
+                  "max_posts_per_agent": (1, MAX_POSTS_PER_AGENT), "cooldown_steps": (1, 10),
                   "reflection_interval": (1, 20)}
         result["agent_parameters"] = {
             name: _integer(parameters.get(name, default), f"simulation.agent_parameters.{name}", *bounds[name])

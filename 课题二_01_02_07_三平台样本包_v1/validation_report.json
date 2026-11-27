@@ -1,0 +1,49 @@
+{
+  "structure_and_files_valid": true,
+  "request_fields_fully_populated": false,
+  "content_count": 3,
+  "platforms": [
+    "douyin",
+    "weibo",
+    "xhs"
+  ],
+  "pending_required_fields": [
+    {
+      "content_id": "08cb6f7c759f",
+      "field": "event_id"
+    },
+    {
+      "content_id": "08cb6f7c759f",
+      "field": "fact_anchor"
+    },
+    {
+      "content_id": "08cb6f7c759f",
+      "field": "stance"
+    },
+    {
+      "content_id": "df49a860fd4a",
+      "field": "event_id"
+    },
+    {
+      "content_id": "df49a860fd4a",
+      "field": "fact_anchor"
+    },
+    {
+      "content_id": "df49a860fd4a",
+      "field": "stance"
+    },
+    {
+      "content_id": "d26409ad1945",
+      "field": "event_id"
+    },
+    {
+      "content_id": "d26409ad1945",
+      "field": "fact_anchor"
+    },
+    {
+      "content_id": "d26409ad1945",
+      "field": "stance"
+    }
+  ],
+  "validation_scope": "Checks this package schema subset, IDs, references, all file fingerprints; does not certify facts or model semantics."
+}

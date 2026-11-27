@@ -1,6 +1,6 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
-from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_STEPS, MAX_USERS, SCHEMA_VERSION, RECOMMENDATION_MODE, RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
+from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_POSTS_PER_AGENT, MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_STEPS, MAX_USERS, SCHEMA_VERSION, RECOMMENDATION_MODE, RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
 from api_policy import API_ENDPOINTS, PROMPT_VERSION
 from model import AGENT_ENGINE_VERSION, OLLAMA_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
 from agent_model import TIMED_ENGINE_VERSION, TIMED_OLLAMA_ENGINE_VERSION, XHS_ENGINE_VERSION, XHS_OLLAMA_ENGINE_VERSION, XHS_PUBLIC_ENGINE_VERSION, XHS_PUBLIC_OLLAMA_ENGINE_VERSION
@@ -70,7 +70,7 @@ def service_capabilities():
                                  'recommendation_uses_same_online_set': True},
             'platforms_per_dataset': 1, 'events_per_dataset': 1,
             'max_users': MAX_USERS, 'max_relations': MAX_RELATIONS,
-            'max_steps': MAX_STEPS, 'max_request_bytes': 4 * 1024 * 1024,
+            'max_steps': MAX_STEPS, 'max_request_bytes': MAX_REQUEST_BYTES,
             'max_steps_applies_to': 'legacy_fixed_step_requests',
             'time_unit': 'step', 'population_scope': 'imported_users',
             'membership_rule': 'one_primary_cohort_per_user',
@@ -88,7 +88,7 @@ def service_capabilities():
                                   'legacy_engine_versions': {AGENT_ENGINE: AGENT_ENGINE_VERSION,
                                                              OLLAMA_ENGINE: OLLAMA_ENGINE_VERSION}},
             'local_agents': {'policy': 'local_rules', 'default_parameters': dict(AGENT_DEFAULTS),
-                             'max_posts_per_agent': 5, 'memory_limit_per_agent': 100,
+                             'max_posts_per_agent': MAX_POSTS_PER_AGENT, 'memory_limit_per_agent': 100,
                              'future_llm_policy_implemented': True, 'llm_policy_engine': OLLAMA_ENGINE},
             'model_api': {'providers': list(API_ENDPOINTS),
                           'provider_endpoints': dict(API_ENDPOINTS),
@@ -119,8 +119,12 @@ def service_capabilities():
                 'default_parameters': dict(RECOMMENDATION_DEFAULTS),
                 'engine_versions': {AGENT_ENGINE: XHS_PUBLIC_ENGINE_VERSION, OLLAMA_ENGINE: XHS_PUBLIC_OLLAMA_ENGINE_VERSION},
                 'evidence_level': 'public_filing_and_xiaohongshu_authored_research_approximation_uncalibrated',
-                'pipeline': ['multi_source_recall', 'personalized_ranking', 'sequence_diversity_reranking', 'score_aware_opening'],
+                'pipeline': ['multi_source_recall', 'personalized_ranking', 'sequence_diversity_reranking',
+                             'score_aware_opening', 'synthetic_private_feedback', 'next_round_feedback_reranking'],
                 'display_and_open_separately_recorded': True,
+                'private_feedback_recorded': ['watch_seconds', 'completed_view', 'liked', 'collected', 'not_interested'],
+                'private_feedback_calibrated': False,
+                'public_comment_and_share_decided_by_agent': True,
                 'delivery_mode': 'share_plus_recommendation',
                 'existing_relation_sharing_preserved': True,
                 'image_pixels_understood': False,
@@ -164,7 +168,7 @@ def service_capabilities():
             'cohorts': '按唯一主圈层统计；分母为导入人数，空圈层比例为null。',
             'opinions': '态度及两种Agent引擎提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。',
             'agents': '两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与外部 API 决策由元数据区分。',
-            'propagation': '两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；推荐模式另提供模拟展示账本 impressions，打开后才形成 observation。',
+            'propagation': '两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；推荐模式另提供展示账本impressions与反馈账本feedback_events，打开后才形成observation。私人反馈为未校准合成规则。',
             'llm': '仅外部 API Agent（历史引擎名 ollama_agent_demo）提供实际模型请求、原始响应、字段错误、修复／重试／跳过记录、版本、耗时与token统计；不是模型内部思维链。',
             'unavailable_metrics': ['real_exposure_users', 'views'],
             'unavailable_value': None,

@@ -67,7 +67,7 @@ def _ranking_score(components):
 
 
 def recommend_step_v1(*, posts, users, profiles, relations, content, shown_posts,
-                      observations, elapsed_minutes, step_minutes,
+                      observations, feedback=None, elapsed_minutes, step_minutes,
                       half_life_minutes, parameters, rng, active_user_ids=None):
     """Return ordered simulated feed displays for one time step.
 
@@ -199,7 +199,7 @@ def recommend_step_v1(*, posts, users, profiles, relations, content, shown_posts
 
 
 def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
-                   observations, elapsed_minutes, step_minutes,
+                   observations, feedback=None, elapsed_minutes, step_minutes,
                    half_life_minutes, parameters, rng, active_user_ids=None):
     """Dispatch new platform tasks to v2 while preserving v1 history/tests."""
     if parameters.get("mode") == "xiaohongshu_public_v2":
@@ -207,6 +207,7 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
         return recommend_step_v2(
             posts=posts, users=users, profiles=profiles, relations=relations,
             content=content, shown_posts=shown_posts, observations=observations,
+            feedback=feedback,
             elapsed_minutes=elapsed_minutes, step_minutes=step_minutes,
             half_life_minutes=half_life_minutes, parameters=parameters,
             rng=rng, active_user_ids=active_user_ids,
@@ -214,6 +215,7 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
     return recommend_step_v1(
         posts=posts, users=users, profiles=profiles, relations=relations,
         content=content, shown_posts=shown_posts, observations=observations,
+        feedback=feedback,
         elapsed_minutes=elapsed_minutes, step_minutes=step_minutes,
         half_life_minutes=half_life_minutes, parameters=parameters,
         rng=rng, active_user_ids=active_user_ids,

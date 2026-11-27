@@ -1,0 +1,181 @@
+{
+  "dataset_id": "MC_DEMO_0127_20261126",
+  "data_version": "2026-11-26-v1",
+  "files": [
+    {
+      "path": "assets/douyin/7561873549074926874/audio.wav",
+      "bytes": 1399548,
+      "sha256": "c518fd61fb517a9f2647d500b48711eaf4c8b7b7c3897c24a45f52ba834b6316"
+    },
+    {
+      "path": "assets/douyin/7561873549074926874/cover.jpg",
+      "bytes": 218276,
+      "sha256": "1ad48313162800058e0ac5712ea686be393917b6b39aa8d28e25816e15d720b5"
+    },
+    {
+      "path": "assets/douyin/7561873549074926874/frames/f_001.jpg",
+      "bytes": 30947,
+      "sha256": "c3ba8c3468d1dca8b1051f1f06311dd475121be3d4fd6dae90eb4870b735a00a"
+    },
+    {
+      "path": "assets/douyin/7561873549074926874/frames/f_002.jpg",
+      "bytes": 41782,
+      "sha256": "185aa657719bcd915d0b476a46178b430ac8e719e26cf9d3a6bacd90eadb2d12"
+    },
+    {
+      "path": "assets/douyin/7561873549074926874/frames/f_003.jpg",
+      "bytes": 42654,
+      "sha256": "d58cf1cf4f06341ef422460f4baac7c3adfaf536d1b2e55433095a0dcb21e944"
+    },
+    {
+      "path": "assets/douyin/7561873549074926874/frames/f_004.jpg",
+      "bytes": 67055,
+      "sha256": "c62fa6f26e1f0101df2fe2d99a177aac572040f0017b2c745ba230841181073e"
+    },
+    {
+      "path": "assets/douyin/7561873549074926874/video.mp4",
+      "bytes": 5436157,
+      "sha256": "e765de366d485ca0a012a5e618d0b7c2d09dde0c61ce0b2be14b1913f2b60da2"
+    },
+    {
+      "path": "assets/weibo/5352166324701828/audio.wav",
+      "bytes": 1474324,
+      "sha256": "e93349c58629354a52ea20cb1202ddb8527918b4c4aa1b49fd9ff223244dfbea"
+    },
+    {
+      "path": "assets/weibo/5352166324701828/cover.jpg",
+      "bytes": 42202,
+      "sha256": "e6662a4ae95294785203376e7bc368a71f9521d949179b7c35f7d40e1cf0b9b3"
+    },
+    {
+      "path": "assets/weibo/5352166324701828/frames/f_001.jpg",
+      "bytes": 76468,
+      "sha256": "38a679fa80bc40812cbd071cb7bc7b546153479a244b43f6e42d8b4b489dc1b0"
+    },
+    {
+      "path": "assets/weibo/5352166324701828/frames/f_002.jpg",
+      "bytes": 68752,
+      "sha256": "261a94862a39095848faca3ccb6f099ef64e9e00a24636086953e218551b506a"
+    },
+    {
+      "path": "assets/weibo/5352166324701828/frames/f_003.jpg",
+      "bytes": 68037,
+      "sha256": "e06ff031b5e1471d1247f4ae0d126452af375040f1c22562eb6f085536ce640c"
+    },
+    {
+      "path": "assets/weibo/5352166324701828/frames/f_004.jpg",
+      "bytes": 72955,
+      "sha256": "12ec6c1c4bae8dbca867ec0c422e878f7060e14167bd703891b04ba656030931"
+    },
+    {
+      "path": "assets/weibo/5352166324701828/frames/f_005.jpg",
+      "bytes": 91889,
+      "sha256": "90643373e1bd606981e686025d8c8204382a7224dfd0e97e80670d82ef59e17d"
+    },
+    {
+      "path": "assets/weibo/5352166324701828/video.mp4",
+      "bytes": 2885158,
+      "sha256": "5bee9ff4e5929d7af93f11f9d310ac2a57333af1024bce124c359c8405f85107"
+    },
+    {
+      "path": "assets/xhs/6b017c5b000000001802ac15/audio.wav",
+      "bytes": 961524,
+      "sha256": "9ec9235776f05d83c1d14d886074da95d436b435ba9bd49fa05a4f864092d62a"
+    },
+    {
+      "path": "assets/xhs/6b017c5b000000001802ac15/cover.webp",
+      "bytes": 51080,
+      "sha256": "be8880cb954ea78901a105cc39270453c5d88028f000685cb450ae67f9dbe696"
+    },
+    {
+      "path": "assets/xhs/6b017c5b000000001802ac15/frames/f_001.jpg",
+      "bytes": 89310,
+      "sha256": "5f9034799ef22228119bfb1f08b0bdda36e11e49e89d269f27f9d8d63c84ba48"
+    },
+    {
+      "path": "assets/xhs/6b017c5b000000001802ac15/frames/f_002.jpg",
+      "bytes": 134026,
+      "sha256": "a19aaa9425ebb5a43693297fbbe57c53523c82f3af744d9a725b1b591f41af4c"
+    },
+    {
+      "path": "assets/xhs/6b017c5b000000001802ac15/frames/f_003.jpg",
+      "bytes": 147649,
+      "sha256": "97b8f2134a9e0debbf79cbceff1f850b9f3e998b9c95f1af53740db030dc5d9e"
+    },
+    {
+      "path": "assets/xhs/6b017c5b000000001802ac15/video.mp4",
+      "bytes": 2091869,
+      "sha256": "d6fcb29f68399c1a01f80d68314b757888b2b6f7ab42271c8d6926dbefeb767e"
+    },
+    {
+      "path": "field_status.json",
+      "bytes": 1153,
+      "sha256": "be5c22a9908a97c41d86c1d922b01925a2d97d79e09a5ee8326e7269f63196f0"
+    },
+    {
+      "path": "input.json",
+      "bytes": 26073,
+      "sha256": "3e3f212f5068f625b68dc8d980157553f0999fec7f4961a4b5e34eb5e4eec12a"
+    },
+    {
+      "path": "input.schema.json",
+      "bytes": 5386,
+      "sha256": "12dc31d700f51f16f7761f4a5d416b57bb2303cee9d2ba4da4e6d497ccbba405"
+    },
+    {
+      "path": "processing/08cb6f7c759f/asr.json",
+      "bytes": 108,
+      "sha256": "f6ebfe3f6a0cf1c760fdc9fe167121c36723ed21218956f175ebe05574299be9"
+    },
+    {
+      "path": "processing/08cb6f7c759f/ocr.json",
+      "bytes": 730,
+      "sha256": "3692f23ffcc2fd7f34f718bd2b2e7d1c54416eeadeee6b50aced54d54fcbed0c"
+    },
+    {
+      "path": "processing/d26409ad1945/asr.json",
+      "bytes": 250,
+      "sha256": "47c916a83ef9277835a6d5dad40cd63e0840dc062a1d676783fd16d0e9207afa"
+    },
+    {
+      "path": "processing/d26409ad1945/ocr.json",
+      "bytes": 1112,
+      "sha256": "e8d2d9f6ab2119de3b7390aa5c98e2358365468c45d75a7f9ed6f614267b6901"
+    },
+    {
+      "path": "processing/df49a860fd4a/asr.json",
+      "bytes": 1705,
+      "sha256": "1afbfcca64d7b09a0b6710508af85d3033bc24b91c97a4cf0915df7fb7c62504"
+    },
+    {
+      "path": "processing/df49a860fd4a/ocr.json",
+      "bytes": 1174,
+      "sha256": "f15362d04363e25c1b674af7208f82a10da989989618aed5358a028e9fb4ef16"
+    },
+    {
+      "path": "README.txt",
+      "bytes": 870,
+      "sha256": "f2d67839f3029d889f399c20d7a67a9fe08c83e04b107a48b15aba08ada59ad5"
+    },
+    {
+      "path": "source_records/69134f6afa982e78814513bd.json",
+      "bytes": 773,
+      "sha256": "553fc51f23e93ff4633856e1d3d7a3d9da25e892b57b54359bbc9d021dd6de8f"
+    },
+    {
+      "path": "source_records/b4987ff173e6db4ccb2859b5.json",
+      "bytes": 2035,
+      "sha256": "09cf2c62fed1271a2e16b94a99f4d97896f7df29f79e86bd29d81c4b1f37337e"
+    },
+    {
+      "path": "source_records/dc317e757f7f3b7feb13fffe.json",
+      "bytes": 1820,
+      "sha256": "77b3239796b7689e47acbc7f33f8e1d601422d49779f3ed293c9a960f41ac04b"
+    },
+    {
+      "path": "validate_package.py",
+      "bytes": 3961,
+      "sha256": "65a34b82abfd69b81eb8889e92440a9c4d049325521d47655ba52b16c7dd0d3d"
+    }
+  ]
+}

@@ -1,10 +1,13 @@
 """Platform, dataset catalog and fixed recommendation binding checks."""
 
 import copy
+import json
 import unittest
+from collections import Counter
 from pathlib import Path
 
-from contracts import ValidationError, validate_dataset, validate_simulation
+from contracts import MAX_REQUEST_BYTES, ValidationError, validate_dataset, validate_simulation
+from generate_platform_demo_data import SOURCE_PROFILE_FILE, build_xiaohongshu_synthetic
 from platform_registry import platform_config, public_platforms
 from server import platform_catalog, platform_dataset
 
@@ -84,18 +87,51 @@ class PlatformBindingTests(unittest.TestCase):
         self.assertEqual(platform["recommendation_mode"], "xiaohongshu_public_v2")
         self.assertTrue(platform["datasets"])
         self.assertEqual({item["data_kind"] for item in platform["datasets"]}, {"synthetic"})
-        selected = platform["datasets"][0]
-        self.assertIn("-v2-", selected["dataset_id"])
+        mixed_content = next(
+            item for item in platform["datasets"]
+            if item["event_id"] == "xhs-yunnan-travel-outfit-note-6b017c5b"
+        )
+        self.assertEqual(mixed_content["data_kind_name"], "真实内容＋合成用户")
+        selected = next(item for item in platform["datasets"]
+                        if item["event_id"] == "yunnan-zhaotong-wedding-invitation-20261031")
+        self.assertIn("-2000-v3-", selected["dataset_id"])
         loaded = platform_dataset("xiaohongshu", selected["dataset_id"])
+        loaded_mixed = platform_dataset("xiaohongshu", mixed_content["dataset_id"])
         self.assertEqual(loaded["platform"]["platform_id"], "xiaohongshu")
         self.assertEqual(len(loaded["users"]), selected["stats"]["users"])
+        self.assertEqual(selected["stats"]["users"], 2000)
+        self.assertEqual(loaded["users"], loaded_mixed["users"])
+        self.assertEqual(loaded["metadata"]["public_profile_basis"], loaded_mixed["metadata"]["public_profile_basis"])
         self.assertTrue((ROOT / "data" / "real" / "xiaohongshu" / "README.md").exists())
+
+    def test_public_profile_fixture_matches_generator_and_quotas(self):
+        path = ROOT / SOURCE_PROFILE_FILE
+        dataset = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(dataset, build_xiaohongshu_synthetic())
+        self.assertLessEqual(path.stat().st_size, MAX_REQUEST_BYTES)
+        self.assertEqual(len({user['user_id'] for user in dataset['users']}), 2000)
+        profiles = [user["profile"] for user in dataset["users"]]
+        expected = {
+            "gender": {"女性": 1400, "男性": 600},
+            "age_group": {"18–24岁": 914, "25–34岁": 760, "35–44岁": 197, "45岁及以上": 129},
+            "city_tier": {"二线及以上": 1040, "三线及以下": 960},
+        }
+        for field, counts in expected.items():
+            self.assertEqual(Counter(profile[field] for profile in profiles), counts)
+        self.assertEqual(Counter(purpose for profile in profiles for purpose in profile["usage_purposes"]),
+                         {"获取信息": 1102, "学习新知": 847, "购物消费": 836})
+        for profile in profiles:
+            self.assertNotIn("region", profile)
+            self.assertNotIn("occupation_context", profile)
+            self.assertIn(profile["age_group"], profile["identity_description"])
+            self.assertEqual(len(set(profile["interests"])), 3)
 
     def test_web_exposes_linked_platform_and_dataset_controls(self):
         html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="platformSelect"', html)
         self.assertIn('id="platformDatasetSelect"', html)
         self.assertIn('id="platformAlgorithmInput"', html)
+        self.assertIn("真实内容＋合成用户", html)
         self.assertIn("request.recommendation_parameters={mode:platform.recommendation_mode}", html)
 
     def test_synthetic_dataset_cannot_claim_a_real_hotness_reference(self):
