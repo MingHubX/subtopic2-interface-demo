@@ -42,7 +42,7 @@ class ContractDocumentTests(unittest.TestCase):
         self.assertEqual(self.schemas['LlmParameters']['properties']['decision_architecture']['enum'], ['direct', 'posim_bdi'])
 
     def test_version_matches_external_api_contract(self):
-        self.assertEqual(self.spec['info']['version'], '2.6.0')
+        self.assertEqual(self.spec['info']['version'], '2.7.0')
         self.assertEqual(self.spec['openapi'], '3.1.0')
 
     def test_input_schema_still_uses_schema_version_one(self):

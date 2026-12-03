@@ -20,7 +20,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from contracts import AGENT_ENGINE, MAX_REQUEST_BYTES, OLLAMA_ENGINE, OPINION_ENGINE, RECOMMENDATION_MODES, ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
@@ -70,8 +70,8 @@ def read_json(path):
 
 def _platform_dataset_files(platform_id):
     """Yield catalog-owned datasets, keeping synthetic and real roots separate."""
-    for data_kind in DATA_KINDS:
-        folder = ROOT / 'data' / data_kind / platform_id
+    for storage_kind, data_kind in (('synthetic', 'synthetic'), ('real', 'real'), ('local', 'real')):
+        folder = ROOT / 'data' / storage_kind / platform_id
         if not folder.is_dir():
             continue
         for path in sorted(folder.glob('*.json')):
@@ -82,6 +82,8 @@ def _platform_dataset_files(platform_id):
 def _platform_dataset_kind_name(dataset, data_kind):
     """Describe the content/profile composition without changing storage roots."""
     metadata = dataset.get('provenance', {}).get('metadata', {})
+    if metadata.get('synthetic_users') is True and 'evaluation_reference' in dataset:
+        return '观测曲线＋合成用户'
     if metadata.get('real_content') is True and metadata.get('synthetic_users') is True:
         return '真实内容＋合成用户'
     return DATA_KINDS[data_kind]
@@ -178,17 +180,30 @@ class Store:
             except (OSError, ValueError, KeyError):
                 logging.exception('Cannot recover job state: %s', path)
 
-    def dataset_path(self, dataset_id):
+    def dataset_path(self, dataset_id, platform_id=None):
         if not isinstance(dataset_id, str) or not ID_PATTERN.fullmatch(dataset_id):
             raise APIError(422, 'invalid_dataset_id', '数据集编号格式不正确。', field='dataset_id')
-        return self.runtime / 'datasets' / (dataset_id + '.json')
+        if platform_id is not None and (not isinstance(platform_id, str) or not ID_PATTERN.fullmatch(platform_id)):
+            raise APIError(422, 'invalid_platform_id', '平台编号格式不正确。', field='platform_id')
+        root = self.runtime / 'datasets'
+        if platform_config(platform_id) is not None:
+            root = root / platform_id
+        return root / (dataset_id + '.json')
 
     def import_dataset(self, payload):
         dataset = validate_dataset(payload)
-        path = self.dataset_path(dataset['dataset_id'])
+        dataset_id = dataset['dataset_id']
+        platform_id = dataset['platform']['platform_id']
+        path = self.dataset_path(dataset_id, platform_id)
+        legacy = self.dataset_path(dataset_id)
         with self.lock:
-            if path.exists() and content_hash(validate_dataset(read_json(path))) != content_hash(dataset):
-                raise APIError(409, 'dataset_conflict', '该数据集编号已用于不同内容，请修改 dataset_id 后重新导入。', field='dataset_id')
+            for candidate in dict.fromkeys((path, legacy)):
+                if not candidate.is_file():
+                    continue
+                saved = validate_dataset(read_json(candidate))
+                if candidate == path or saved['platform']['platform_id'] == platform_id:
+                    if content_hash(saved) != content_hash(dataset):
+                        raise APIError(409, 'dataset_conflict', '该平台的数据集编号已用于不同内容，请修改 dataset_id 后重新导入。', field='dataset_id')
             write_json(path, dataset)
         return {
             'dataset_id': dataset['dataset_id'], 'data_version': dataset['data_version'],
@@ -200,17 +215,34 @@ class Store:
             ],
         }
 
-    def dataset(self, dataset_id):
-        path = self.dataset_path(dataset_id)
+    def dataset(self, dataset_id, platform_id=None):
+        legacy = self.dataset_path(dataset_id)
+        paths = [self.dataset_path(dataset_id, platform_id)] if platform_id is not None else [
+            self.dataset_path(dataset_id, platform['platform_id']) for platform in public_platforms()
+        ]
+        matches = {}
         with self.lock:
-            if not path.exists():
-                raise APIError(404, 'dataset_not_found', '找不到该数据集，请先导入课题一数据。')
-            return validate_dataset(read_json(path))
+            for path in dict.fromkeys((*paths, legacy)):
+                if not path.is_file():
+                    continue
+                dataset = validate_dataset(read_json(path))
+                saved_platform = dataset['platform']['platform_id']
+                if path != legacy and path.parent.name != saved_platform:
+                    raise APIError(409, 'dataset_platform_conflict', '数据集的平台与存储目录不一致。')
+                if platform_id == saved_platform:
+                    return dataset
+                if platform_id is None:
+                    matches.setdefault(saved_platform, dataset)
+        if not matches:
+            raise APIError(404, 'dataset_not_found', '该平台下找不到该数据集，请先导入。')
+        if len(matches) > 1:
+            raise APIError(409, 'dataset_platform_required', '多个平台使用该数据集编号，请指定 platform_id。', field='platform_id')
+        return next(iter(matches.values()))
 
     def submit(self, payload, *, api_key=None):
         if not isinstance(payload, dict):
             raise APIError(422, 'invalid_request', '请求必须是 JSON 对象。')
-        dataset = self.dataset(payload.get('dataset_id'))
+        dataset = self.dataset(payload.get('dataset_id'), payload.get('platform_id'))
         request = validate_simulation(payload, dataset)
         provider = None
         if request['engine'] == OLLAMA_ENGINE:
@@ -402,18 +434,23 @@ class Store:
                 'code': 'simulation_failed', 'message': '仿真运行失败，详细原因已记录在本地服务日志中。',
             })
 
-    def history(self):
+    def history(self, platform_id=None):
         """List saved task summaries without loading results or starting work."""
         with self.lock:
             rows = []
             for job_id, state in self.jobs.items():
                 request = state.get('request') or {}
+                metadata = state.get('metadata') or {}
+                job_platform = metadata.get('platform_id') or request.get('platform_id')
+                if platform_id is not None and job_platform != platform_id:
+                    continue
                 rows.append({
                     'job_id': job_id, 'status': state['status'],
                     'created_at': state.get('created_at'), 'started_at': state.get('started_at'),
                     'finished_at': state.get('finished_at'),
                     'scenario_name': request.get('scenario_name', ''),
                     'engine': request.get('engine'), 'dataset_id': request.get('dataset_id'),
+                    'platform_id': job_platform,
                     'summary': state.get('summary'), 'error': state.get('error'),
                 })
             rows = json.loads(json.dumps(rows))
@@ -471,6 +508,15 @@ class Store:
 class Handler(BaseHTTPRequestHandler):
     server_version = 'Task2Demo/2.0'
 
+    @staticmethod
+    def _query_platform(query):
+        values = parse_qs(query, keep_blank_values=True).get('platform_id')
+        if values is None:
+            return None
+        if len(values) != 1 or not ID_PATTERN.fullmatch(values[0]):
+            raise APIError(422, 'invalid_platform_id', '请提供一个有效的平台编号。', field='platform_id')
+        return values[0]
+
     def log_message(self, fmt, *args):
         logging.info('%s %s', self.address_string(), fmt % args)
 
@@ -524,7 +570,8 @@ class Handler(BaseHTTPRequestHandler):
             raise APIError(400, 'invalid_json', 'JSON 格式不正确，请检查引号、逗号和数值。')
 
     def _dispatch(self, method):
-        path = urlsplit(self.path).path.rstrip('/') or '/'
+        url = urlsplit(self.path)
+        path = url.path.rstrip('/') or '/'
         store = self.server.store
         if method == 'GET' and path == '/api/v1/health':
             return self._json(200, {
@@ -554,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == 'GET' and path == '/api/v1/input-schema':
             return self._json(200, read_json(ROOT / 'docs' / 'input.schema.json'))
         if method == 'GET' and path == '/api/v1/simulations':
-            return self._json(200, store.history())
+            return self._json(200, store.history(self._query_platform(url.query)))
         if method == 'POST' and path == '/api/v1/datasets':
             return self._json(201, store.import_dataset(self._body()))
         if method == 'POST' and path == '/api/v1/simulations':
@@ -573,7 +620,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, store.delete(match.group(1)))
         match = re.fullmatch(r'/api/v1/datasets/([^/]+)', path)
         if method == 'GET' and match:
-            return self._json(200, store.dataset(match.group(1)))
+            return self._json(200, store.dataset(match.group(1), self._query_platform(url.query)))
         match = re.fullmatch(r'/api/v1/simulations/([^/]+)/dataset', path)
         if method == 'GET' and match:
             return self._json(200, store.job_dataset(match.group(1)))

@@ -2,14 +2,16 @@
 
 import copy
 import json
+import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
 
-from contracts import MAX_REQUEST_BYTES, ValidationError, validate_dataset, validate_simulation
+from contracts import MAX_REQUEST_BYTES, MAX_USERS, MAX_USERS_BY_PLATFORM, ValidationError, validate_dataset, validate_simulation
 from generate_platform_demo_data import SOURCE_PROFILE_FILE, build_xiaohongshu_synthetic
+from generate_weibo_demo_data import build_weibo_profile_dataset
 from platform_registry import platform_config, public_platforms
-from server import platform_catalog, platform_dataset
+from server import APIError, Store, platform_catalog, platform_dataset, write_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,9 +50,94 @@ def request(dataset):
 
 
 class PlatformBindingTests(unittest.TestCase):
-    def test_first_platform_has_one_fixed_recommendation_mode(self):
-        self.assertEqual([item["platform_id"] for item in public_platforms()], ["xiaohongshu"])
+    def test_each_platform_has_one_fixed_recommendation_mode(self):
+        self.assertEqual([item["platform_id"] for item in public_platforms()], ["xiaohongshu", "weibo"])
         self.assertEqual(platform_config("xiaohongshu")["recommendation_mode"], "xiaohongshu_public_v2")
+        self.assertEqual(platform_config("weibo")["recommendation_mode"], "weibo_public_v1")
+
+    def test_weibo_catalog_lists_observed_wedding_version_only(self):
+        catalog = platform_catalog()
+        weibo = next(item for item in catalog["items"] if item["platform_id"] == "weibo")
+        dataset = build_weibo_profile_dataset()
+        wedding_samples = [item for item in weibo["datasets"] if item["event_id"] == dataset["event"]["event_id"]]
+        # The real observation package is local and optional in a fresh checkout.
+        for item in wedding_samples:
+            published = platform_dataset("weibo", item["dataset_id"])
+            self.assertIn("hotness", published["evaluation_reference"])
+            self.assertEqual(published["users"], dataset["users"])
+        with self.assertRaises(APIError) as retired:
+            platform_dataset("weibo", dataset["dataset_id"])
+        self.assertEqual(retired.exception.status, 404)
+        self.assertEqual(len(dataset["users"]), 5000)
+        self.assertEqual(len(dataset["relations"]), 30000)
+        self.assertTrue(all(user["user_id"].startswith("wb5000-") for user in dataset["users"]))
+        self.assertTrue(all(item["stats"]["users"] != 500 for item in weibo["datasets"]))
+        quotas = dataset["metadata"]["public_profile_basis"]["target_counts"]
+        for field, expected in quotas.items():
+            self.assertEqual(Counter(user["profile"][field] for user in dataset["users"]), expected)
+        with self.assertRaises(APIError):
+            platform_dataset("xiaohongshu", dataset["dataset_id"])
+
+    def test_same_dataset_id_keeps_platform_imports_and_job_history_isolated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Path(directory)
+            store = Store(runtime)
+            self.addCleanup(store.executor.shutdown)
+            xhs = xiaohongshu_fixture()
+            weibo = copy.deepcopy(xhs)
+            weibo["platform"] = {"platform_id": "weibo", "name": "微博"}
+            weibo["users"][0]["display_name"] = "微博首发用户"
+            weibo["provenance"]["kind"] = "mixed"
+            weibo["evaluation_reference"] = {"hotness": {
+                "platform_id": "weibo", "event_id": "event-1", "bin_minutes": 30,
+                "source_description": "测试用观测曲线",
+                "points": [
+                    {"elapsed_minutes": 0, "original": 1, "repost": None, "comment": 0},
+                    {"elapsed_minutes": 30, "original": 0, "repost": None, "comment": 1},
+                ],
+            }}
+            dataset_id = xhs["dataset_id"]
+            # Before platform namespacing all imported files were stored here.
+            write_json(runtime / "datasets" / (dataset_id + ".json"), validate_dataset(xhs))
+            store.import_dataset(weibo)
+            self.assertTrue((runtime / "datasets" / "weibo" / (dataset_id + ".json")).is_file())
+            self.assertEqual(store.dataset(dataset_id, "xiaohongshu"), validate_dataset(xhs))
+            self.assertEqual(store.dataset(dataset_id, "weibo"), validate_dataset(weibo))
+            with self.assertRaises(APIError) as ambiguous:
+                store.dataset(dataset_id)
+            self.assertEqual(ambiguous.exception.code, "dataset_platform_required")
+            invalid = dict(request(weibo), platform_id="xiaohongshu",
+                           recommendation_parameters={"mode": "weibo_public_v1"})
+            with self.assertRaises(ValidationError):
+                store.submit(invalid)
+            with self.assertRaises(ValidationError):
+                validate_simulation(invalid, weibo)
+            wrong_reference = copy.deepcopy(weibo)
+            wrong_reference["evaluation_reference"]["hotness"]["platform_id"] = "xiaohongshu"
+            with self.assertRaises(ValidationError):
+                validate_dataset(wrong_reference)
+            requests = {
+                "weibo": dict(invalid, platform_id="weibo",
+                              recommendation_parameters={"mode": "weibo_public_v1",
+                                                         "daily_sessions_at_full_activity": 24}),
+                "xiaohongshu": dict(request(xhs), platform_id="xiaohongshu",
+                                   recommendation_parameters={"mode": "xiaohongshu_public_v2"}),
+            }
+            jobs = {platform: store.submit(plan)["job_id"] for platform, plan in requests.items()}
+            store.executor.shutdown()
+            for platform, job_id in jobs.items():
+                history = store.history(platform)
+                self.assertEqual([row["job_id"] for row in history["items"]], [job_id])
+                self.assertEqual(store.job_dataset(job_id)["platform"]["platform_id"], platform)
+            result = store.result(jobs["weibo"])
+            self.assertEqual(result["metadata"]["recommendation_mode"], "weibo_public_v1")
+            self.assertTrue(result["propagation"]["impressions"])
+            self.assertNotIn("feedback_events", result["propagation"])
+            self.assertNotIn("simulated_likes", result["summary"])
+            reference = result["evaluation"]["hotness"]["reference"]
+            self.assertEqual(reference["available_series"], ["original", "comment"])
+            self.assertIsNone(reference["points"][0]["total"])
+            self.assertFalse(store.result(jobs["xiaohongshu"])["evaluation"]["hotness"]["comparison"]["reference_available"])
 
     def test_xiaohongshu_dataset_requires_bound_algorithm(self):
         dataset = validate_dataset(xiaohongshu_fixture())
@@ -71,6 +158,27 @@ class PlatformBindingTests(unittest.TestCase):
             validate_simulation(valid, dataset)["recommendation_parameters"]["mode"],
             "xiaohongshu_public_v2",
         )
+
+    def test_weibo_user_limit_applies_to_its_dataset_only(self):
+        xhs = xiaohongshu_fixture()
+        weibo_limit = MAX_USERS_BY_PLATFORM["weibo"]
+        users = [dict(xhs["users"][0], user_id=f"u{i}") for i in range(1, weibo_limit + 2)]
+        xhs["users"] = users[:MAX_USERS]
+        self.assertEqual(len(validate_dataset(xhs)["users"]), MAX_USERS)
+        xhs["users"] = users[:MAX_USERS + 1]
+        with self.assertRaisesRegex(ValidationError, str(MAX_USERS)):
+            validate_dataset(xhs)
+
+        weibo = dict(xhs, platform={"platform_id": "weibo", "name": "微博"}, users=users[:weibo_limit])
+        dataset = validate_dataset(weibo)
+        plan = dict(request(dataset), platform_id="weibo",
+                    publisher_ids=[user["user_id"] for user in dataset["users"]],
+                    recommendation_parameters={"mode": "weibo_public_v1"})
+        normalized = validate_simulation(plan, dataset)
+        self.assertEqual(len(normalized["publisher_ids"]), weibo_limit)
+        weibo["users"] = users
+        with self.assertRaisesRegex(ValidationError, str(weibo_limit)):
+            validate_dataset(weibo)
 
     def test_xiaohongshu_dataset_rejects_engine_without_bound_feed(self):
         dataset = validate_dataset(xiaohongshu_fixture())
@@ -131,7 +239,7 @@ class PlatformBindingTests(unittest.TestCase):
         self.assertIn('id="platformSelect"', html)
         self.assertIn('id="platformDatasetSelect"', html)
         self.assertIn('id="platformAlgorithmInput"', html)
-        self.assertIn("真实内容＋合成用户", html)
+        self.assertIn("datasetSourceLabel(isInput?data.provenance.kind:item.provenance_kind)", html)
         self.assertIn("request.recommendation_parameters={mode:platform.recommendation_mode}", html)
 
     def test_synthetic_dataset_cannot_claim_a_real_hotness_reference(self):

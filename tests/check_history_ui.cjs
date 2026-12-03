@@ -39,10 +39,10 @@ print(json.dumps({'data':data,'bundles':bundles},ensure_ascii=False))
 const checks=[];
 async function record(name,fn){await fn();checks.push({name,status:'pass'});console.log('PASS '+name)}
 const complete=fixture.bundles.complete,cancelled=fixture.bundles.cancelled,failedId='e'.repeat(32),missingId='f'.repeat(32);
-const catalogDataset={dataset_id:'current-wedding',data_version:'v2',event_title:'当前昭通婚礼样例',data_kind:'synthetic',data_kind_name:'合成数据',stats:{users:2000}};
+const catalogDataset={dataset_id:'current-wedding',data_version:'v2',event_title:'当前昭通婚礼样例',data_kind:'synthetic',data_kind_name:'合成数据',provenance_kind:'mixed',stats:{users:2000}};
 const platform={platform_id:'xiaohongshu',name:'小红书',recommendation_name:'小红书公开机制近似推荐 · v2',recommendation_mode:'xiaohongshu_public_v2',datasets:[catalogDataset]};
 const olderSnapshot={...fixture.data,platform:{platform_id:platform.platform_id,name:platform.name},event:{...fixture.data.event,title:'历史旅行穿搭样例'},contents:fixture.data.contents.map(content=>({...content,metadata:{...content.metadata,published_at:'2026-10-30T12:30:00+08:00'}}))};
-const currentDataset={...olderSnapshot,dataset_id:catalogDataset.dataset_id,data_version:catalogDataset.data_version,event:{...olderSnapshot.event,title:catalogDataset.event_title},contents:[{...olderSnapshot.contents[0],content_id:'current-story',title:'当前婚礼正文'}]};
+const currentDataset={...olderSnapshot,dataset_id:catalogDataset.dataset_id,data_version:catalogDataset.data_version,provenance:{kind:'mixed',description:'事件与待发布内容参考公开报道，用户与关系为仿真设定。',metadata:{synthetic_users:true}},event:{...olderSnapshot.event,title:catalogDataset.event_title},contents:[{...olderSnapshot.contents[0],content_id:'current-story',title:'当前婚礼正文'}]};
 const states=new Map(Object.entries(fixture.bundles).map(([label,bundle])=>[bundle.job_id,{job_id:bundle.job_id,status:label==='cancelled'?'cancelled':'completed',created_at:label==='cancelled'?'2026-10-31T13:00:00Z':'2026-10-31T12:00:00Z',started_at:'2026-10-31T12:00:00Z',finished_at:label==='cancelled'?'2026-10-31T13:00:01Z':'2026-10-31T12:01:00Z',request:bundle.request,metadata:bundle.metadata,summary:bundle.summary,error:null}]));
 states.set(failedId,{job_id:failedId,status:'failed',created_at:'2026-10-31T11:00:00Z',started_at:'2026-10-31T11:00:00Z',finished_at:'2026-10-31T11:01:00Z',request:complete.request,summary:null,error:{code:'explicit_mock_failure',message:'明确的历史失败夹具'}});
 const bundleMap=new Map(Object.values(fixture.bundles).map(bundle=>[bundle.job_id,bundle]));
@@ -54,7 +54,7 @@ const bundleMap=new Map(Object.values(fixture.bundles).map(bundle=>[bundle.job_i
   const req=route.request(),url=new URL(req.url());requests.push({method:req.method(),path:url.pathname});
   if(req.method()==='POST'&&url.pathname==='/api/v1/datasets'){
    assert.deepEqual(req.postDataJSON(),currentDataset);
-   return route.fulfill({status:201,json:{dataset_id:currentDataset.dataset_id,data_kind:'synthetic',warnings:[]}});
+   return route.fulfill({status:201,json:{dataset_id:currentDataset.dataset_id,data_kind:'mixed',warnings:[]}});
   }
   if(req.method()!=='GET')return route.fulfill({status:500,json:{error:{message:'History must never submit a task'}}});
   if(url.pathname==='/api/v1/platforms')return route.fulfill({json:{items:[platform],errors:[]}});
@@ -77,6 +77,11 @@ const bundleMap=new Map(Object.values(fixture.bundles).map(bundle=>[bundle.job_i
   await record('home automatically loads the selected catalog content',async()=>{
    await page.goto(BASE);await catalogLoaded();
    assert.equal(await page.locator('#platformDatasetSelect').inputValue(),currentDataset.dataset_id);
+   assert.match(await page.locator('#platformDatasetSelect option:checked').textContent(),/^\[真实数据\]/);
+   assert.equal(await page.locator('#sourceBadge').textContent(),'真实数据');
+   assert.match(await page.locator('#platformCatalogStatus').textContent(),/真实数据 1 份/);
+   assert.match(await page.locator('#datasetSource').textContent(),/用户与关系为仿真设定/);
+   assert.ok(await page.locator('#syntheticSummary').isVisible());
    assert.match(await page.locator('#contentSelect option:checked').textContent(),/当前婚礼正文/);
    assert.ok(await page.locator('#downloadInput').isEnabled());
   });
@@ -96,7 +101,8 @@ const bundleMap=new Map(Object.values(fixture.bundles).map(bundle=>[bundle.job_i
    await page.goto(BASE+'/?job='+complete.job_id);await loaded();
    assert.ok(requests.slice(before).every(item=>item.method==='GET'));
    assert.equal(await page.locator('#platformDatasetSelect').inputValue(),olderSnapshot.dataset_id);
-   assert.match(await page.locator('#platformDatasetSelect option:checked').textContent(),/历史快照.*历史旅行穿搭样例/);
+   assert.match(await page.locator('#platformDatasetSelect option:checked').textContent(),/合成数据.*历史快照.*历史旅行穿搭样例/);
+   assert.equal(await page.locator('#sourceBadge').textContent(),'合成数据');
    assert.match(await page.locator('#planSource').textContent(),/历史旅行穿搭样例/);
    const time=await page.locator('#datasetTiming').textContent();
    assert.match(time,/原内容发布时间/);assert.match(time,/任务时间/);

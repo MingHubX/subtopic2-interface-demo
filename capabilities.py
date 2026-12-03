@@ -1,10 +1,11 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
-from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_POSTS_PER_AGENT, MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_STEPS, MAX_USERS, SCHEMA_VERSION, RECOMMENDATION_MODE, RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
+from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_POSTS_PER_AGENT, MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_STEPS, MAX_USERS, MAX_USERS_BY_PLATFORM, SCHEMA_VERSION, RECOMMENDATION_MODE, XHS_RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
 from api_policy import API_ENDPOINTS, PROMPT_VERSION
 from model import AGENT_ENGINE_VERSION, OLLAMA_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
-from agent_model import TIMED_ENGINE_VERSION, TIMED_OLLAMA_ENGINE_VERSION, XHS_ENGINE_VERSION, XHS_OLLAMA_ENGINE_VERSION, XHS_PUBLIC_ENGINE_VERSION, XHS_PUBLIC_OLLAMA_ENGINE_VERSION
-from platform_registry import public_platforms
+from agent_model import TIMED_ENGINE_VERSION, TIMED_OLLAMA_ENGINE_VERSION, XHS_PUBLIC_ENGINE_VERSION, XHS_PUBLIC_OLLAMA_ENGINE_VERSION, WEIBO_ENGINE_VERSION, WEIBO_API_ENGINE_VERSION
+from platform_registry import WEIBO_RECOMMENDATION_MODE, public_platforms
+from weibo_recommendation import WEIGHTS as WEIBO_WEIGHTS
 
 
 def service_capabilities():
@@ -41,7 +42,8 @@ def service_capabilities():
                                      'repeated_publication': True, 'profile_based_decisions': True,
                                      'llm_decisions': False, 'natural_extinction': True,
                                      'cooperative_cancellation': True, 'time_horizon': True,
-                                     'optional_xiaohongshu_like_recommendation': True},
+                                     'optional_xiaohongshu_like_recommendation': True,
+                                     'optional_weibo_recommendation': True},
             },
             {
                 'engine': OLLAMA_ENGINE, 'engine_version': TIMED_OLLAMA_ENGINE_VERSION,
@@ -55,21 +57,24 @@ def service_capabilities():
                                      'llm_generated_reflections': False, 'natural_extinction': True,
                                      'validated_output_correction': True, 'invalid_decision_skip': True,
                                      'cooperative_cancellation': True, 'time_horizon': True,
-                                     'optional_xiaohongshu_like_recommendation': True},
+                                     'optional_xiaohongshu_like_recommendation': True,
+                                     'optional_weibo_recommendation': True},
             },
         ],
         'result_kind': 'simulation',
         'scope': {
             'platform_bundles': public_platforms(),
             'platform_binding': 'one_platform_to_one_recommendation_mode',
-            'dataset_catalog_roots': ['data/synthetic/<platform_id>', 'data/real/<platform_id>'],
+            'dataset_catalog_roots': ['data/synthetic/<platform_id>', 'data/real/<platform_id>', 'data/local/<platform_id>'],
+            'imported_dataset_namespace': 'platform_id_and_dataset_id',
             'dynamic_activity': {'mode': 'hawkes_circadian_v1', 'engines': [AGENT_ENGINE, OLLAMA_ENGINE],
                                  'requires_finite_duration': True, 'default_on_api': False, 'default_on_web': True,
                                  'version': 'hawkes-circadian-online-1', 'online_is_exposure': False,
                                  'offline_shares_queued': True, 'excitation_source': 'executed_publications',
                                  'recommendation_uses_same_online_set': True},
             'platforms_per_dataset': 1, 'events_per_dataset': 1,
-            'max_users': MAX_USERS, 'max_relations': MAX_RELATIONS,
+            'max_users': MAX_USERS, 'max_users_by_platform': dict(MAX_USERS_BY_PLATFORM),
+            'max_relations': MAX_RELATIONS,
             'max_steps': MAX_STEPS, 'max_request_bytes': MAX_REQUEST_BYTES,
             'max_steps_applies_to': 'legacy_fixed_step_requests',
             'time_unit': 'step', 'population_scope': 'imported_users',
@@ -112,7 +117,7 @@ def service_capabilities():
                                                 'raw_responses_preserved': True}},
             'xiaohongshu_like_recommendation': {
                 'mode': RECOMMENDATION_MODE, 'default_on_api': False,
-                'supported_modes': list(RECOMMENDATION_MODES),
+                'supported_modes': list(XHS_RECOMMENDATION_MODES),
                 'legacy_mode': 'xiaohongshu_like_v1',
                 'engines': [AGENT_ENGINE, OLLAMA_ENGINE],
                 'requires_duration_minutes': True,
@@ -128,6 +133,16 @@ def service_capabilities():
                 'delivery_mode': 'share_plus_recommendation',
                 'existing_relation_sharing_preserved': True,
                 'image_pixels_understood': False,
+            },
+            'weibo_recommendation': {
+                'mode': WEIBO_RECOMMENDATION_MODE,
+                'engines': [AGENT_ENGINE, OLLAMA_ENGINE],
+                'requires_duration_minutes': True,
+                'engine_versions': {AGENT_ENGINE: WEIBO_ENGINE_VERSION, OLLAMA_ENGINE: WEIBO_API_ENGINE_VERSION},
+                'weights': dict(WEIBO_WEIGHTS), 'weights_calibrated': False,
+                'delivery_mode': 'share_plus_recommendation',
+                'private_feedback_recorded': [],
+                'observation_binding': ['platform_id', 'event_id'],
             },
             'natural_propagation': {'engines': [AGENT_ENGINE, OLLAMA_ENGINE],
                                     'compatibility_mode': True, 'default_on_web': False,
@@ -161,7 +176,7 @@ def service_capabilities():
         },
         'outputs': {
             'activity': '可选的逐轮Hawkes驱动上线集合、预期上线数、昼夜系数和激励；不表示曝光、接触或发表。',
-            'evaluation': '用户Agent任务提供POSIM口径的原创、转发、评论及总热度曲线；数据集含真实观测对照时计算对齐时间窗上的Pearson热度相关系数，否则系数为null并说明缺少数据。',
+            'evaluation': '用户Agent任务提供POSIM口径的原创、转发、评论及总热度曲线。真实对照在相同时间窗上逐项计算Pearson系数，缺失指标保留为null。',
             'summary': '导入用户中的模拟节点激活规模，包含初始发布节点。',
             'timeseries': '时长模式从第0到设定时间终点，无新传播仍记录零新增；最后不足整步时精确截止。旧固定窗口与自然模式仍兼容，配置分钟是仿真假设。',
             'graph': '全部导入节点及本次模拟的成功激活父边，不是现实因果链。',

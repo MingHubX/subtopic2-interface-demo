@@ -38,6 +38,7 @@
     .api-section{grid-column:1/-1;padding:1.2rem 1.5rem}.api-section>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:1rem;font-weight:650;list-style:none;gap:.75rem}.api-section>summary::-webkit-details-marker{display:none}.api-section>summary>div{min-width:0}.api-section>summary::after{content:"＋";color:#749487;font-size:1.4rem;flex:none}.api-section[open]>summary::after{content:"－"}.api-section>summary span{font-size:.875rem;color:var(--muted);font-weight:400;display:block}.api-intro{font-size:.875rem;color:var(--muted);margin:1rem 0}.jobline{display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap;font-size:.875rem}.jobline code{font-size:.875rem;color:#386250;background:#f2f7f3;padding:.4rem .6rem;border-radius:.4rem;max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-all}.api-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:1.25rem}.api-list{display:flex;flex-direction:column;gap:.6rem;min-width:0}.endpoint{display:flex;align-items:flex-start;gap:.6rem;border:1px solid #dce7e1;border-radius:.5rem;padding:.7rem .8rem;background:#fff;text-align:left;min-width:0;width:100%}.endpoint:hover:not(:disabled){background:#f4f8f5}.endpoint.selected{background:#edf6f1;border-color:#a6cbbb}.method{font:600 .8rem/1.4 ui-monospace,monospace;border-radius:.25rem;padding:.25rem .35rem;color:#236d52;background:#e4f2e8;flex:none;margin-top:.15rem}.method.post{color:#735b24;background:#fff1d5}.endpoint>span:last-child{flex:1;min-width:0}.endpoint .route{font:.875rem/1.6 ui-monospace,monospace;color:#3b5d4d;overflow-wrap:anywhere;word-break:break-word;display:block}.endpoint small{font-size:.875rem;color:var(--muted);display:block;margin-top:.15rem}.json-panel{min-width:0;border:1px solid #dbe5df;border-radius:.6rem;background:#f8faf9;overflow:hidden}.json-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;border-bottom:1px solid #e1e9e3;padding:.6rem .8rem}.json-toolbar span{font-size:.875rem;color:var(--muted);overflow-wrap:anywhere;min-width:0;flex:1 1 12rem}.json-panel pre{margin:0;padding:.9rem;overflow:auto;max-width:100%;max-height:24rem;min-height:16rem;font-size:.875rem;line-height:1.7;white-space:pre;color:#345847}.api-links{display:flex;gap:1rem;margin-top:1rem;font-size:.875rem;flex-wrap:wrap}.api-links>a{max-width:100%;overflow-wrap:anywhere}
     .agent-detail{margin-top:1rem}.agent-detail>p{font-size:.875rem;color:var(--muted);margin-bottom:1rem}.agent-list{margin:.8rem 0 0;padding:0 1rem 1rem 2.3rem;max-height:24rem;overflow:auto;font-size:.875rem;color:#48635b;overflow-wrap:anywhere}.agent-list li{padding:.55rem 0;border-bottom:1px solid #e5ede9}.agent-list li:last-child{border-bottom:0}.agent-list small{display:block;color:var(--muted);margin-top:.25rem;overflow-wrap:anywhere}.agent-list.bordered{border:1px solid #e0e9e5;border-radius:.6rem}.post-node{cursor:pointer}.post-node:focus{outline:none}.post-node:focus circle,.post-node:hover circle{stroke:#17313b;stroke-width:3}
     #llmModelName{font-size:1.25rem;line-height:2.4}
+    .weibo-hotness-comparison{margin:.25rem 1rem 1rem;padding-top:1rem;border-top:1px solid #e0e9e5}.weibo-hotness-comparison p{margin-top:.45rem;font-size:.875rem;color:var(--muted)}.weibo-hotness-comparison table{min-width:30rem}.weibo-hotness-comparison tfoot{background:#f5f9f7;font-weight:650}.weibo-hotness-comparison a{color:var(--blue)}
     .hotness-chart{min-height:20rem}.dot.hotness-total{background:#7b4fa3}.dot.hotness-original{background:#c8842f}.dot.hotness-repost{background:#3e7faa}.dot.hotness-comment{background:#318a67}.dot.hotness-reference{background:#fff;border:.12rem dashed #4c5550;width:.68rem;height:.68rem}.coefficient-pending{font-size:1.2rem!important;line-height:2.5!important}
     .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-top:1.5rem;color:#7c9187;font-size:.875rem}.toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);max-width:calc(100vw - 2rem);width:max-content;background:#1e4939;color:white;border-radius:.6rem;padding:.6rem 1.1rem;font-size:.875rem;z-index:10;text-align:center;overflow-wrap:anywhere;box-shadow:var(--shadow)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     @container workspace (max-width:68rem){.grid{grid-template-columns:minmax(0,1fr)}}
@@ -56,8 +57,8 @@
     <span id="sourceBadge" class="pill wait" role="status">等待导入数据</span>
   </header>
   <section class="hero" aria-labelledby="title">
-    <div><h1 id="title">态度传播仿真</h1><p>将课题一的数据导入模型，运行一个发布方案，再把结果交给课题三。<br>先用一份合成样例，走完输入到输出的全过程。</p></div>
-    <div class="scope"><strong>单平台 · 单事件</strong>本地用户 Agent<br>真实数据来源待接入</div>
+    <div><h1 id="title">态度传播仿真</h1><p>将课题一的数据导入模型，运行一个发布方案，再把结果交给课题三。</p></div>
+    <div class="scope"><strong>单平台 · 单事件</strong>本地用户 Agent</div>
   </section>
   <p class="prototype-note"><strong>当前用途：验证输入输出链路。</strong> 每个用户保留独立记忆，由外部模型 API 选择行为，程序执行传播与态度更新；模拟接触与传播均不代表真实曝光或转发。</p>
   <nav class="flow" aria-label="演示流程">
@@ -76,11 +77,11 @@
         <div class="field wide"><label for="platformAlgorithmInput">平台绑定推荐算法</label><input id="platformAlgorithmInput" type="text" value="—" readonly aria-readonly="true"><p class="sub">推荐算法由平台固定绑定，不能与其他平台的用户画像自由组合。</p></div>
       </div>
       <div class="actions load-actions"><button id="loadPlatformDatasetBtn" class="button primary" disabled>加载所选数据</button><label class="button file-label">导入同平台 JSON<input id="fileInput" type="file" accept="application/json,.json" aria-label="选择课题一 JSON 数据文件"></label></div>
-      <p class="input-note" id="platformCatalogStatus">合成数据与课题一真实数据分别存放；当前正在读取可用数据。</p>
+      <p class="input-note" id="platformCatalogStatus" role="status">正在读取可用数据。</p>
+      <p class="input-note">真实数据有公开报道、调研统计或平台观测等真实材料参考。合成数据基于虚构设定生成。各字段的来源见数据说明。</p>
       <p class="input-note" id="datasetTiming" hidden></p>
       <div id="datasetEmpty" class="empty-dataset"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="5" y="7" width="26" height="22" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="M5 14h26M13 14v15M22 14v15" stroke="currentColor" stroke-width="1.5"/></svg>先导入一份包含内容、用户、关系和圈层的数据。</div>
-      <div id="datasetInfo" hidden><div class="dataset-name" id="datasetName"></div><p class="dataset-source" id="datasetSource"></p><div class="dataset-stats"><div class="stat"><b id="statUsers">—</b><span>用户</span></div><div class="stat"><b id="statRelations">—</b><span>关系</span></div><div class="stat"><b id="statContents">—</b><span>内容版本</span></div><div class="stat"><b id="statCohorts">—</b><span>圈层</span></div></div><details id="syntheticSummary" class="synthetic-summary" hidden><summary>合成数据设定与分布</summary><p id="syntheticPeople"></p><ul id="syntheticDemographics" hidden></ul><p id="syntheticRegions" hidden></p><p id="syntheticOpinions"></p><p id="syntheticNetwork"></p><p class="synthetic-boundary">角色、活跃程度、态度和关系均为生成设定。画像人口分组和使用目的可作为 BDI 身份背景。传播和推荐参数待真实日志校准。</p></details><ul id="warnings" class="warning-list" hidden></ul></div>
-      <p class="input-note">样例中的新闻、用户、关系与概率均为演示设定，不来自真实传播事件。</p>
+      <div id="datasetInfo" hidden><div class="dataset-name" id="datasetName"></div><p class="dataset-source" id="datasetSource"></p><div class="dataset-stats"><div class="stat"><b id="statUsers">—</b><span>用户</span></div><div class="stat"><b id="statRelations">—</b><span>关系</span></div><div class="stat"><b id="statContents">—</b><span>内容版本</span></div><div class="stat"><b id="statCohorts">—</b><span>圈层</span></div></div><details id="syntheticSummary" class="synthetic-summary" hidden><summary>仿真画像与关系设定</summary><p id="syntheticPeople"></p><ul id="syntheticDemographics" hidden></ul><p id="syntheticRegions" hidden></p><p id="syntheticOpinions"></p><p id="syntheticNetwork"></p><p class="synthetic-boundary">角色、活跃程度、态度和关系均为生成设定。画像人口分组和使用目的可作为 BDI 身份背景。传播和推荐参数待真实日志校准。</p></details><ul id="warnings" class="warning-list" hidden></ul></div>
       <details class="detail" id="inputDetails"><summary>查看或编辑输入数据</summary><textarea id="datasetEditor" spellcheck="false" aria-label="课题一数据 JSON" placeholder="可以粘贴符合约定的 JSON 数据，然后点击应用输入。"></textarea><div class="editor-actions"><span id="editorStatus">修改后需重新应用，才会参与下一次仿真。</span><button id="applyInput" class="button small">应用输入</button></div></details>
     </section>
     <section class="card simulation-card" aria-labelledby="simulationTitle">
@@ -141,7 +142,7 @@
         </div>
         <section id="recommendationSettings" class="opinion-settings" aria-labelledby="recommendationSettingsTitle">
           <p id="recommendationSettingsTitle"><strong>平台推荐算法</strong> · 算法随所选平台自动绑定；用户打开推荐内容后，才进入接触记忆、行为决策和态度更新。</p>
-          <div class="form-grid"><div class="field wide"><label for="recommendationModeInput">当前绑定算法</label><select id="recommendationModeInput" disabled aria-readonly="true"><option value="xiaohongshu_public_v2">小红书公开机制近似推荐 · v2</option><option value="xiaohongshu_like_v1">历史任务 · 小红书实验版 v1</option><option value="off">历史任务 · 未启用平台推荐</option></select><p class="sub">新版依据公开备案和小红书团队论文，模拟多路召回、个性化排序、长序列多样性、冷启动与兴趣发现；线上模型和真实权重未公开，本项目数值仍待课题一数据校准。</p></div></div>
+          <div class="form-grid"><div class="field wide"><label for="recommendationModeInput">当前绑定算法</label><select id="recommendationModeInput" disabled aria-readonly="true"><option value="xiaohongshu_public_v2">小红书公开机制近似推荐 · v2</option><option value="weibo_public_v1">微博公开机制近似推荐 · v1</option><option value="xiaohongshu_like_v1">历史任务 · 小红书实验版 v1</option><option value="off">历史任务 · 未启用平台推荐</option></select><p class="sub" id="recommendationScopeNote"></p></div></div>
         </section>
         <section id="agentSettings" class="opinion-settings" aria-labelledby="agentSettingsTitle">
           <p id="agentSettingsTitle"><strong>每个用户都是独立 Agent</strong> · 保存自身接触记忆，检索相关经历，由所选外部模型 API 选择行为。态度更新、反思摘要与发表模板仍由程序执行。</p>
@@ -194,7 +195,21 @@
         <div class="kpis"><div class="kpi"><div class="label">累计激活节点</div><div class="value" id="kpiTotal">—</div><div class="caption">包含初始发布用户</div></div><div class="kpi"><div class="label">新增激活节点</div><div class="value" id="kpiNew">—</div><div class="caption">不含初始发布用户</div></div><div class="kpi"><div class="label">到达圈层</div><div class="value" id="kpiCohorts">—</div><div class="caption">存在已激活节点的圈层</div></div><div class="kpi"><div class="label">完整传播深度</div><div class="value" id="kpiDepth">—</div><div class="caption">按完整帖子路径计算，含再次发表</div></div></div>
         <section id="activityResults" class="visual-panel" style="margin-bottom:1.25rem" hidden><div class="visual-head"><h3>Hawkes 与昼夜活跃记录</h3><p id="activitySummary"></p></div><div class="kpis"><div class="kpi"><div class="label">累计上线人次</div><div class="value" id="onlineSessions">—</div></div><div class="kpi"><div class="label">去重上线人数</div><div class="value" id="uniqueOnlineUsers">—</div></div><div class="kpi"><div class="label">尚未尝试的待收分享</div><div class="value" id="pendingShares">—</div></div></div><div class="table-scroll"><table><thead><tr><th>轮次</th><th>仿真时刻</th><th>上线人数</th><th>预期上线</th><th>平均昼夜系数</th><th>内生激励强度</th></tr></thead><tbody id="activityRows"></tbody></table></div><p class="plot-help">展示最近24轮；完整上线集合在下载结果和activity接口中。上线人数与首次参与人数、推荐展示数分别统计。</p></section>
         <section id="timeResults" class="visual-panel" style="margin-bottom:1.25rem" aria-labelledby="timeResultsTitle" hidden><div class="visual-head"><h3 id="timeResultsTitle">信息新鲜度随时间下降</h3><p id="timeSummary"></p></div><div id="freshnessPlot" class="plot" tabindex="0" role="region" aria-label="信息新鲜度曲线，纵轴零到百分之百，可横向滚动"></div><p class="plot-help" id="timeResultNote">新鲜度乘以基础接触概率；它不是态度分值。横轴为场景中的仿真经过时间，与程序计算耗时不同。</p></section>
-        <section id="hotnessResults" class="visual-panel" style="margin-bottom:1.25rem" aria-labelledby="hotnessResultsTitle" hidden><div class="visual-head"><h3 id="hotnessResultsTitle">POSIM 热度评估</h3><p id="hotnessSummary">按固定时间窗统计原创、转发、评论及总活动量。</p></div><div class="kpis"><div class="kpi"><div class="label">模拟活动总量</div><div class="value" id="hotnessTotal">—</div><div class="caption">原创＋转发＋评论，不含点赞</div></div><div class="kpi"><div class="label">模拟热度峰值</div><div class="value" id="hotnessPeak">—</div><div class="caption" id="hotnessPeakTime">按固定时间窗统计</div></div><div class="kpi"><div class="label">热度相关系数 Activity ρ</div><div class="value" id="hotnessCoefficient">—</div><div class="caption" id="hotnessCoefficientNote">模拟与真实曲线的 Pearson 系数</div></div></div><div id="hotnessPlot" class="plot hotness-chart" tabindex="0" role="region" aria-label="POSIM口径热度时间曲线，可横向滚动"></div><div class="legend"><span><i class="dot hotness-total"></i>模拟总热度</span><span><i class="dot hotness-original"></i>模拟原创</span><span><i class="dot hotness-repost"></i>模拟转发</span><span><i class="dot hotness-comment"></i>模拟评论</span><span id="hotnessReferenceLegend" hidden><i class="dot hotness-reference"></i>真实总热度</span></div><p class="plot-help" id="hotnessNote">没有真实观测序列时只展示模拟曲线，相关系数保持为空。</p></section>
+        <section id="hotnessResults" class="visual-panel" style="margin-bottom:1.25rem" aria-labelledby="hotnessResultsTitle" hidden><div class="visual-head"><h3 id="hotnessResultsTitle">POSIM 热度评估</h3><p id="hotnessSummary">按固定时间窗统计原创、转发、评论及总活动量。</p></div><div class="kpis"><div class="kpi"><div class="label">模拟活动总量</div><div class="value" id="hotnessTotal">—</div><div class="caption">原创＋转发＋评论，不含点赞</div></div><div class="kpi"><div class="label">模拟热度峰值</div><div class="value" id="hotnessPeak">—</div><div class="caption" id="hotnessPeakTime">按固定时间窗统计</div></div><div class="kpi"><div class="label">热度相关系数 Activity ρ</div><div class="value" id="hotnessCoefficient">—</div><div class="caption" id="hotnessCoefficientNote">模拟与真实曲线的 Pearson 系数</div></div></div><div id="hotnessPlot" class="plot hotness-chart" tabindex="0" role="region" aria-label="POSIM口径热度时间曲线，可横向滚动"></div><div class="legend"><span><i class="dot hotness-total"></i>模拟总热度</span><span><i class="dot hotness-original"></i>模拟原创</span><span><i class="dot hotness-repost"></i>模拟转发</span><span><i class="dot hotness-comment"></i>模拟评论</span><span id="hotnessReferenceLegend" hidden></span></div><p class="plot-help" id="hotnessNote">没有真实观测序列时只展示模拟曲线，相关系数保持为空。</p>
+          <section id="weiboHotnessComparison" class="weibo-hotness-comparison" aria-labelledby="weiboHotnessTitle" hidden>
+            <h4 id="weiboHotnessTitle">微博规模折算与真实评论对比</h4>
+            <p id="weiboHotnessBasis"></p>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="微博评论量对比，可横向滚动">
+              <table aria-labelledby="weiboHotnessTitle">
+                <thead><tr><th scope="col">首帖发出后</th><th scope="col">模拟评论</th><th scope="col">按微博月活折算</th><th scope="col">真实样本评论</th></tr></thead>
+                <tbody id="weiboHotnessRows"></tbody>
+                <tfoot id="weiboHotnessTotal"></tfoot>
+              </table>
+            </div>
+            <p id="weiboHotnessSource"></p>
+            <p>折算假设模拟用户的人均评论率可外推至微博月活用户。真实列只覆盖已采集的事件帖子。上方原始曲线可用于查看峰值和走势，乘以固定倍数只会改变评论量。</p>
+          </section>
+        </section>
         <div class="visuals"><section class="visual-panel"><div class="visual-head"><div><h3>时间演化曲线</h3><p id="chartAxisDescription">横轴为仿真经过时间，纵轴为节点数</p></div></div><div id="chartPlot" class="plot chart-plot" tabindex="0" role="region" aria-label="时间曲线，可横向滚动"></div><p class="plot-help">窄屏可在图内左右滚动；数据点提示保留仿真轮次。</p><div class="legend"><span><i class="dot"></i>累计激活</span><span><i class="dot bar"></i>本轮新增激活</span></div></section><section class="visual-panel" id="userGraphPanel"><div class="visual-head user-graph-head"><div><h3 id="userGraphTitle">用户首次参与概览</h3><p>每人仅显示首次参与；完整多次互动见下方帖子路径</p></div><div class="channel-filter" id="graphChannelFilter" role="group" aria-label="用户首次参与概览的渠道筛选"><button class="button small quiet" type="button" data-channel="all" aria-pressed="true">全部</button><button class="button small quiet" type="button" data-channel="share" aria-pressed="false">仅分享</button><button class="button small quiet" type="button" data-channel="recommendation" aria-pressed="false">仅推荐</button><button class="button small quiet" type="button" data-channel="both" aria-pressed="false">分享且推荐</button></div><button id="graphPdfBtn" class="button small quiet" type="button" disabled aria-label="导出用户首次参与概览为 PDF" title="打开完整图打印页，选择另存为 PDF">导出 PDF</button><button id="graphFullscreenBtn" class="button small quiet" type="button" aria-expanded="false" aria-controls="graphFullscreenDialog">全屏查看</button><button id="graphFullscreenClose" class="button small" type="button" hidden>退出全屏</button></div><p id="graphPdfStatus" class="plot-help" role="status" hidden></p><div id="graphZoomControls" class="graph-zoom-controls" hidden><button id="graphZoomOut" class="button small quiet" type="button" aria-label="缩小传播图">−</button><output id="graphZoomLabel" aria-live="polite">100%</output><button id="graphZoomIn" class="button small quiet" type="button" aria-label="放大传播图">＋</button><button id="graphFitBtn" class="button small quiet" type="button">适应窗口</button><button id="graphActualSizeBtn" class="button small quiet" type="button">原始大小</button><span class="graph-gesture-hint">双指捏合或 Ctrl＋滚轮缩放，双指滑动平移。</span></div><div id="graphPlot" class="plot graph-plot" tabindex="0" role="region" aria-label="模拟传播图，可横向或纵向滚动"></div><p id="graphDetail" class="node-detail" role="status">悬停节点查看人员信息；点击节点可保留详情。</p><div class="legend" id="graphLegend"></div></section></div>
         <section id="replayPanel" class="visual-panel replay-panel" aria-labelledby="replayTitle" hidden>
           <div class="visual-head"><h3 id="replayTitle">按时间节点回放传播过程</h3><p id="replayDescription">每个节点代表一名用户的首次参与；按 1 分钟、3 分钟、5 分钟……72 小时的固定时间节点显示节点与来源连接。上方原有节点图保留完整结果。</p></div>
@@ -258,7 +273,10 @@
   const number = n => Number.isFinite(Number(n)) ? Number(n) : 0;
   const format = n => number(n).toLocaleString('zh-CN');
   const percent = n => n===null||n===undefined ? '—' : (number(n)*100).toFixed(1)+'%';
-  const sourceNames = {synthetic:'合成数据演示',observed:'观测数据 · 模型模拟',mixed:'混合来源数据'};
+  function datasetSourceLabel(kind){
+    if(kind==='observed'||kind==='mixed')return '真实数据';
+    return kind==='synthetic'?'合成数据':'来源待确认';
+  }
   const modalityNames = {text:'文本',image_text:'图文',short_video:'短视频'};
   const roleNames = {media:'媒体账号',opinion_leader:'意见节点',community_organizer:'社区组织者',audience:'普通用户'};
   function opinionAxis(){
@@ -355,7 +373,7 @@
   function updateControls(){
     const busy=state.initializing||state.importing||state.running||state.historyLoading||state.historyDeleting,ready=!!state.dataset,opinionIssue=opinionProblem(),timeIssue=timeProblem(),agentIssue=agentProblem(),llmIssue=llmProblem(),problem=platformProblem()||opinionIssue||timeIssue||agentIssue||llmIssue||activityProblem();
     ['fileInput','applyInput','datasetEditor'].forEach(id=>{$(id).disabled=busy});
-    $('platformSelect').disabled=busy||!state.platformCatalog.length;
+    $('platformSelect').disabled=busy||state.historyRefreshing||!state.platformCatalog.length;
     $('platformDatasetSelect').disabled=busy||!selectedPlatform()?.datasets?.length;
     $('loadPlatformDatasetBtn').disabled=busy||!selectedCatalogDataset();
     ['contentSelect','publisherCohort','publisherSearch','seedInput','scenarioInput','clearPublishers'].forEach(id=>{$(id).disabled=busy||!ready});
@@ -404,27 +422,39 @@
     $('platformSelect').value=state.platformId||'';
     $('platformAlgorithmInput').value=platform?platform.recommendation_name+'（'+platform.recommendation_mode+'）':data?'历史平台 · 按已保存任务读取':'—';
     $('recommendationModeInput').value=platform?.recommendation_mode||'off';
+    $('recommendationScopeNote').textContent=platform?.platform_id==='weibo'
+      ?'模拟关系、兴趣、近期互动热度和新鲜度对信息流的影响。推荐权重尚未校准。'
+      :platform?'依据公开备案和小红书团队论文，模拟多路召回、个性化排序、多样性和兴趣发现。推荐权重尚未校准。':'';
     const matches=data&&datasets.some(item=>item.dataset_id===data.dataset_id&&item.data_version===data.data_version);
     const options=datasets.map(item=>{
       const isInput=matches&&item.dataset_id===data.dataset_id&&item.data_version===data.data_version;
-      const label=isInput&&state.datasetFromHistory?'历史快照':item.data_kind_name;
+      const label=datasetSourceLabel(isInput?data.provenance.kind:item.provenance_kind);
+      const qualifiers=[label];
+      if(isInput&&state.datasetFromHistory)qualifiers.push('历史快照');
+      if(isInput?data.evaluation_reference?.hotness:item.data_kind_name?.startsWith('观测曲线'))qualifiers.push('含观测曲线');
       const title=isInput?(data.event.title||data.dataset_id):item.event_title;
-      return new Option('['+label+'] '+title+' · '+(isInput?data.users.length:item.stats.users)+'人',item.dataset_id);
+      return new Option('['+qualifiers.join(' · ')+'] '+title+' · '+(isInput?data.users.length:item.stats.users)+'人',item.dataset_id);
     });
     let inputValue=data?.dataset_id;
     if(data&&!matches){
       if(datasets.some(item=>item.dataset_id===data.dataset_id))inputValue='snapshot:'+data.dataset_id;
-      const label=state.datasetFromHistory?'历史快照':'已导入';
-      options.unshift(new Option('['+label+'] '+(data.event.title||data.dataset_id)+' · '+data.users.length+'人',inputValue));
+      const qualifiers=[datasetSourceLabel(data.provenance.kind),state.datasetFromHistory?'历史快照':'已导入'];
+      if(data.evaluation_reference?.hotness)qualifiers.push('含观测曲线');
+      options.unshift(new Option('['+qualifiers.join(' · ')+'] '+(data.event.title||data.dataset_id)+' · '+data.users.length+'人',inputValue));
     }
     const picker=$('platformDatasetSelect');
     picker.replaceChildren(...(options.length?options:[new Option(platform?'该平台暂无可用数据':'请先选择平台','')]));
     if(inputValue)picker.value=inputValue;
     else if(datasets.some(item=>item.dataset_id===pendingId))picker.value=pendingId;
-    const counts=Object.fromEntries(['synthetic','real'].map(kind=>[kind,datasets.filter(item=>item.data_kind===kind).length]));
-    const mixedContent=datasets.filter(item=>item.data_kind_name==='真实内容＋合成用户').length;
+    const counts=new Map();
+    for(const item of datasets){
+      const label=datasetSourceLabel(item.provenance_kind);
+      counts.set(label,(counts.get(label)||0)+1);
+    }
+    const sources=['真实数据','合成数据','来源待确认'].filter(label=>counts.has(label)).map(label=>label+' '+counts.get(label)+' 份');
+    const errors=state.platformCatalogErrors.filter(error=>error.platform_id===state.platformId).length;
     $('platformCatalogStatus').textContent=platform
-      ?platform.name+'：可选数据 '+datasets.length+' 份，其中真实内容＋合成用户 '+mixedContent+' 份、课题一真实用户数据 '+counts.real+' 份。'+(state.platformCatalogErrors.length?' 有 '+state.platformCatalogErrors.length+' 个文件未通过校验。':'')
+      ?[platform.name+'可选数据 '+datasets.length+' 份',...sources, ...(errors?[errors+' 个文件未通过校验']:[])].join(' · ')
       :data?'当前显示本次任务保存的历史平台与输入。':'请选择仿真平台。';
     updateControls();
   }
@@ -432,7 +462,8 @@
     const response=await api('/api/v1/platforms');
     state.platformCatalog=Array.isArray(response.items)?response.items:[];
     state.platformCatalogErrors=Array.isArray(response.errors)?response.errors:[];
-    state.platformId=state.platformCatalog.some(item=>item.platform_id===state.platformId)?state.platformId:(state.platformCatalog[0]?.platform_id||null);
+    const requested=new URL(location.href).searchParams.get('platform');
+    state.platformId=state.platformCatalog.some(item=>item.platform_id===requested)?requested:(state.platformCatalog[0]?.platform_id||null);
     renderPlatformDatasets();
   }
   function bindDatasetPlatform(dataset,{allowLegacy=false}={}){
@@ -453,6 +484,12 @@
     }
   }
   function historyUrl(jobId){const url=new URL(location.href);if(jobId)url.searchParams.set('job',jobId);else url.searchParams.delete('job');history.replaceState(null,'',url.pathname+url.search+url.hash);}
+  function rememberPlatform(){
+    const url=new URL(location.href);
+    if(state.platformId)url.searchParams.set('platform',state.platformId);
+    else url.searchParams.delete('platform');
+    history.replaceState(null,'',url.pathname+url.search+url.hash);
+  }
   function clearResults(){resetReplay();resetGraphInteraction();clearDeliverySources();historyUrl(null);updateProviderFields();state.cancelRequested=false;state.cancelling=false;$('progressTrack').classList.remove('indeterminate');$('progressTrack').hidden=false;state.pollToken++;state.apiSeq++;state.apiReading=false;state.job=null;state.outputs=null;state.json=null;$('resultEmpty').hidden=false;$('resultBody').hidden=true;$('opinionResults').hidden=true;$('timeResults').hidden=true;$('activityResults').hidden=true;$('hotnessResults').hidden=true;$('recommendationResults').hidden=true;clearLlmResults();clearAgentResults();$('freshnessPlot').replaceChildren();$('hotnessPlot').replaceChildren();$('opinionRows').replaceChildren();$('opinionPlot').replaceChildren();$('jobId').textContent='尚未提交';$('jsonTitle').textContent='接口响应';$('jsonOutput').textContent='运行仿真后，在接口列表中选择一项。';$('copyJson').disabled=true;$('progressBar').style.width='0%';document.querySelectorAll('.endpoint').forEach(b=>b.classList.remove('selected'));}
   function clearDataset({keepDraft=false}={}){
     state.dataset=null;state.datasetFromHistory=false;state.receipt=null;state.publishers.clear();state.dirty=false;
@@ -493,11 +530,19 @@
       $(id).hidden=!labels.length;
     }
   }
+  function clearHistoryOptions(){
+    state.historyItems=[];
+    $('historyJobSelect').replaceChildren(new Option('正在读取历史运行…',''));
+    $('historyStatus').textContent='正在读取当前平台的历史运行…';
+  }
   async function refreshHistory(){
     if(state.historyRefreshing||state.running||state.importing||state.historyLoading||state.historyDeleting)return false;
     state.historyRefreshing=true;const previous=$('historyJobSelect').value;updateControls();
     try{
-      const response=await api('/api/v1/simulations');state.historyItems=Array.isArray(response.items)?response.items.filter(item=>/^[0-9a-f]{32}$/.test(item.job_id)):[];
+      const scope=state.platformId?'?platform_id='+encodeURIComponent(state.platformId):'';
+      const response=await api('/api/v1/simulations'+scope);
+      const items=Array.isArray(response.items)?response.items.filter(item=>/^[0-9a-f]{32}$/.test(item.job_id)):[];
+      state.historyItems=items.filter(item=>!state.platformId||!Object.hasOwn(item,'platform_id')||item.platform_id===state.platformId);
       const choices=state.historyItems.map(item=>new Option(historyTime(item.started_at||item.created_at)+' · '+(item.scenario_name||'演示方案')+' · '+(historyStatusNames[item.status]||item.status)+(typeof item.summary?.total_activated_users==='number'?' · '+format(item.summary.total_activated_users)+'人参与':''),item.job_id));
       $('historyJobSelect').replaceChildren(...(choices.length?choices:[new Option('尚无历史运行','')]));
       const requested=new URL(location.href).searchParams.get('job'),preferred=[state.job?.job_id,requested,previous].find(id=>state.historyItems.some(item=>item.job_id===id))||state.historyItems.find(isActiveJob)?.job_id||state.historyItems.find(item=>item.status==='completed')?.job_id||state.historyItems.find(item=>item.status==='cancelled')?.job_id||state.historyItems[0]?.job_id;
@@ -538,7 +583,9 @@
     if((request.dataset_id&&request.dataset_id!==dataset.dataset_id)||(job.metadata?.data_version&&job.metadata.data_version!==dataset.data_version)||(request.content_id&&!dataset.contents.some(content=>content.content_id===request.content_id))){
       throw new Error('历史输入与发布方案的数据版本或内容不一致，请检查该任务的保存记录。');
     }
+    const previousPlatform=state.platformId;
     bindDatasetPlatform(dataset,{allowLegacy:true});
+    if(previousPlatform!==state.platformId){rememberPlatform();clearHistoryOptions();}
     state.dataset=dataset;state.datasetFromHistory=true;state.receipt={data_kind:dataset.provenance?.kind,stats:Object.fromEntries(['users','relations','contents','cohorts'].map(key=>[key,dataset[key]?.length||0])),warnings:[]};state.dirty=false;state.publishers=new Set(request.publisher_ids||[]);
     $('datasetEditor').value=JSON.stringify(dataset,null,2);$('publisherSearch').value='';renderDataset();
     if(request.content_id)$('contentSelect').value=request.content_id;
@@ -573,6 +620,7 @@
   async function openHistory(jobId){
     if(state.running||state.importing||state.historyLoading||state.historyDeleting)return;
     if(!/^[0-9a-f]{32}$/.test(jobId||'')){showError(new Error('历史任务编号格式不正确，请从历史列表选择运行。'));$('historyStatus').textContent='历史任务编号格式不正确。';return;}
+    const previousPlatform=state.platformId;
     state.historyLoading=true;pauseReplay();clearError();$('historyStatus').textContent='正在读取已保存的结果或运行进度…';updateControls();
     try{
       const base='/api/v1/simulations/'+jobId,job=await readJobForRecovery(jobId);
@@ -597,7 +645,10 @@
       $('runStatus').textContent=job.status==='cancelled'?'已载入历史部分结果（任务已停止）。':'已载入历史完整结果。';$('historyStatus').textContent=historyTime(job.finished_at||job.started_at)+' · '+(historyStatusNames[job.status]||job.status)+' · 任务 '+jobId;
       if(state.historyItems.some(item=>item.job_id===jobId))$('historyJobSelect').value=jobId;historyUrl(jobId);
       $('resultTitle').closest('section').scrollIntoView({block:'start'});
-    }catch(error){showError(error);$('historyStatus').textContent='未能打开历史结果：'+errorMessage(error)}finally{state.historyLoading=false;updateControls()}
+    }catch(error){showError(error);$('historyStatus').textContent='未能打开历史结果：'+errorMessage(error)}finally{
+      state.historyLoading=false;updateControls();
+      if(previousPlatform!==state.platformId&&!state.running)await refreshHistory();
+    }
   }
   async function importDataset(read){
     if(state.importing||state.running||state.historyLoading)return;
@@ -610,7 +661,7 @@
       bindDatasetPlatform(payload);
       const serialized=JSON.stringify(payload);if(new TextEncoder().encode(serialized).length>MAX_DATASET_BYTES)throw new Error(`输入超过 ${MAX_DATASET_MIB} MiB，请缩小数据规模后重试。`);
       const receipt=await api('/api/v1/datasets',{method:'POST',body:serialized});
-      const data=await api('/api/v1/datasets/'+encodeURIComponent(receipt.dataset_id));
+      const data=await api('/api/v1/datasets/'+encodeURIComponent(receipt.dataset_id)+'?platform_id='+encodeURIComponent(payload.platform.platform_id));
       if(token!==state.importToken)return;
       bindDatasetPlatform(data);
       if(fromHistory||previous&&(previous.dataset_id!==data.dataset_id||previous.data_version!==data.data_version)){
@@ -621,26 +672,27 @@
     }catch(e){if(token===state.importToken)clearDataset({keepDraft:true});throw e}finally{if(token===state.importToken){state.importing=false;renderPlatformDatasets($('platformDatasetSelect').value)}}
   }
   function renderDataset(){
-    const d=state.dataset,r=state.receipt,kind=r.data_kind||d.provenance.kind,catalogKind=d.provenance?.metadata?.catalog_data_kind;
+    const d=state.dataset,r=state.receipt,{kind,metadata}=d.provenance;
     renderPlatformDatasets();
     $('datasetEmpty').hidden=true;$('datasetInfo').hidden=false;$('datasetName').textContent=d.event.title||d.dataset_id;
     $('datasetSource').textContent=[d.dataset_id,'版本 '+d.data_version,d.provenance.description].filter(Boolean).join(' · ');
     const stats=r.stats||{};[['statUsers','users'],['statRelations','relations'],['statContents','contents'],['statCohorts','cohorts']].forEach(([id,key])=>{$(id).textContent=format(stats[key]??d[key].length)});
-    $('sourceBadge').textContent=catalogKind==='synthetic'?'合成用户画像':catalogKind==='real'?'课题一真实数据':sourceNames[kind]||'来源待确认';$('sourceBadge').className='pill'+(catalogKind==='synthetic'||kind==='synthetic'?' synthetic':'');
+    $('sourceBadge').textContent=datasetSourceLabel(kind);
+    $('sourceBadge').className='pill'+(kind==='synthetic'?' synthetic':'');
     const warnings=$('warnings');warnings.replaceChildren();(r.warnings||[]).forEach(w=>{const li=document.createElement('li');li.textContent=typeof w==='string'?w:JSON.stringify(w);warnings.append(li)});warnings.hidden=!warnings.childElementCount;
     $('contentSelect').replaceChildren(...d.contents.map(c=>new Option(c.title+' · '+(modalityNames[c.modality]||c.modality),c.content_id)));
-    renderSyntheticSummary(d,catalogKind==='synthetic'?'synthetic':kind);
+    renderSyntheticSummary(d,kind==='synthetic'||metadata?.synthetic_users===true||metadata?.user_profile_source_kind==='synthetic');
     renderPublisherCohortOptions(d);renderPublishers();updateContentHint();
   }
-  function renderSyntheticSummary(data,kind){
-    $('syntheticSummary').hidden=kind!=='synthetic';if(kind!=='synthetic')return;
+  function renderSyntheticSummary(data,hasSimulatedProfiles){
+    $('syntheticSummary').hidden=!hasSimulatedProfiles;if(!hasSimulatedProfiles)return;
     const roles=new Map();data.users.forEach(user=>roles.set(user.role,(roles.get(user.role)||0)+1));
     $('syntheticPeople').textContent='角色设定：'+[...roles].map(([role,count])=>(roleNames[role]||role)+' '+count+' 人').join('、')+'。';
     const scores=data.users.map(user=>user.opinion).filter(value=>typeof value==='number'&&Number.isFinite(value));
     const oppose=scores.filter(value=>value<-.2).length,support=scores.filter(value=>value>.2).length,axis=opinionAxis();
     $('syntheticOpinions').textContent='初始态度（有效 '+scores.length+' 人）：'+axis.negative+' '+oppose+' 人（< −0.2），'+axis.neutral+' '+(scores.length-oppose-support)+' 人（−0.2 至 +0.2），'+axis.positive+' '+support+' 人（> +0.2）。这是本例的分组口径。';
     const demographics=$('syntheticDemographics');demographics.replaceChildren();
-    for(const [field,label] of [['gender','性别'],['age_group','年龄段'],['city_tier','城市层级'],['usage_purposes','使用目的（可多选）']]){
+    for(const [field,label] of [['gender','性别'],['age_group','年龄段'],['education_level','学历'],['occupation','工作或在读类别'],['city_tier','城市层级'],['usage_purposes','使用目的（可多选）']]){
       const counts=new Map();
       for(const {profile} of data.users){
         const value=profile?.[field];
@@ -732,6 +784,7 @@
     const problem=opinionProblem()||llmProblem();if(problem)throw new Error(problem);
     const request={dataset_id:state.dataset.dataset_id,content_id:$('contentSelect').value,publisher_ids:state.dataset.users.filter(u=>state.publishers.has(u.user_id)).map(u=>u.user_id),run_until_extinct:false,random_seed:seed,engine:AGENT_ENGINE,scenario_name:$('scenarioInput').value.trim()||'演示方案'};
     request.opinion_parameters=opinionParameters();request.time_parameters=timeParameters();request.agent_parameters=agentParameters();request.llm_parameters=llmParameters();const activity=activityParameters();if(activity)request.activity_parameters=activity;
+    request.platform_id=platform.platform_id;
     request.recommendation_parameters={mode:platform.recommendation_mode};
     return request;
   }
@@ -821,7 +874,7 @@
       if(active&&!state.running)await openHistory(active.job_id);
     }
   }
-  function renderResults(job){const s=job.summary||{};const cohortItems=state.outputs.cohorts.items||[];$('resultEmpty').hidden=true;$('resultBody').hidden=false;$('kpiTotal').textContent=format(s.total_activated_users);$('kpiNew').textContent=format(s.newly_activated_users);$('kpiCohorts').textContent=cohortItems.filter(c=>number(c.activated_users)>0).length+' / '+cohortItems.length;const postDepths=(state.outputs.propagation?.posts||[]).map(post=>number(post.depth));$('kpiDepth').textContent=format(s.max_post_depth??(postDepths.length?Math.max(...postDepths):s.max_depth));const req=job.request||{},meta=job.metadata||{},recommendationMode=req.recommendation_parameters?.mode||meta.recommendation_mode;$('resultMeta').textContent=[req.scenario_name||'演示方案','数据版本 '+(meta.data_version||state.dataset?.data_version||'—'),'随机种子 '+(req.random_seed??meta.random_seed??'—'),(hasMinutes(req.time_parameters?.duration_minutes)?'按时间结束 · 设定 '+shortElapsed(req.time_parameters.duration_minutes)+' · 实际完成 '+shortElapsed(s.simulated_duration_minutes):req.run_until_extinct?'历史自然传播 · 实际完成 '+format(s.steps_completed)+' 轮':'共 '+format(s.requested_steps??req.steps)+' 个模拟步'),(recommendationMode?.startsWith('xiaohongshu_')?'小红书公开机制推荐':'仅关系传播')+(job.status==='cancelled'||meta.partial_result?' · 已手动停止（部分结果）':'')].join(' · ');const items=state.outputs.timeseries.items||[];renderTimeResults(items,s,meta.time_parameters||req.time_parameters);renderActivityResults(s);renderHotnessResults(state.outputs.evaluation);renderDeliverySources();drawChart(items);drawGraph(state.outputs.graph);renderCohorts(cohortItems);renderOpinions(state.outputs.opinions,s);renderRecommendationResults(s);renderAgentResults(s);renderLlmResults();prepareReplay(job);}
+  function renderResults(job){const s=job.summary||{};const cohortItems=state.outputs.cohorts.items||[];$('resultEmpty').hidden=true;$('resultBody').hidden=false;$('kpiTotal').textContent=format(s.total_activated_users);$('kpiNew').textContent=format(s.newly_activated_users);$('kpiCohorts').textContent=cohortItems.filter(c=>number(c.activated_users)>0).length+' / '+cohortItems.length;const postDepths=(state.outputs.propagation?.posts||[]).map(post=>number(post.depth));$('kpiDepth').textContent=format(s.max_post_depth??(postDepths.length?Math.max(...postDepths):s.max_depth));const req=job.request||{},meta=job.metadata||{},recommendationMode=req.recommendation_parameters?.mode||meta.recommendation_mode;$('resultMeta').textContent=[req.scenario_name||'演示方案','数据版本 '+(meta.data_version||state.dataset?.data_version||'—'),'随机种子 '+(req.random_seed??meta.random_seed??'—'),(hasMinutes(req.time_parameters?.duration_minutes)?'按时间结束 · 设定 '+shortElapsed(req.time_parameters.duration_minutes)+' · 实际完成 '+shortElapsed(s.simulated_duration_minutes):req.run_until_extinct?'历史自然传播 · 实际完成 '+format(s.steps_completed)+' 轮':'共 '+format(s.requested_steps??req.steps)+' 个模拟步'),(recommendationMode==='weibo_public_v1'?'微博公开机制推荐':recommendationMode?.startsWith('xiaohongshu_')?'小红书公开机制推荐':'仅关系传播')+(job.status==='cancelled'||meta.partial_result?' · 已手动停止（部分结果）':'')].join(' · ');const items=state.outputs.timeseries.items||[];renderTimeResults(items,s,meta.time_parameters||req.time_parameters);renderActivityResults(s);renderHotnessResults(state.outputs.evaluation);renderWeiboHotnessComparison(job,state.outputs.evaluation);renderDeliverySources();drawChart(items);drawGraph(state.outputs.graph);renderCohorts(cohortItems);renderOpinions(state.outputs.opinions,s);renderRecommendationResults(s);renderAgentResults(s);renderLlmResults();prepareReplay(job);}
   const NS='http://www.w3.org/2000/svg';
   const uiScale=()=>Math.max(1,parseFloat(getComputedStyle(document.documentElement).fontSize)/16);
   function svgEl(tag,attrs={},text){const node=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));if(text!==undefined)node.textContent=String(text);return node;}
@@ -897,23 +950,115 @@
     $('activitySummary').textContent='基础上线率、历史帖子激励和昼夜系数共同决定本轮上线机会；每个用户每轮最多计一次上线。';
     (data.items||[]).slice(-24).forEach(row=>{const tr=document.createElement('tr'),minute=Math.floor((data.parameters.start_hour*60+row.elapsed_minutes)%1440),day=Math.floor((data.parameters.start_hour*60+row.elapsed_minutes)/1440)+1,clock='第'+day+'天 '+String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');[row.step,clock,row.online_users,compact(row.expected_online_users),compact(row.circadian_factor),compact(row.excitation_hazard)].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);tr.append(td)});$('activityRows').append(tr)});
   }
+  function hotnessReferenceSeries(reference){
+    const points=reference?.points||[];
+    if(points.some(point=>typeof point.total==='number'))return ['total'];
+    return ['original','repost','comment'].filter(key=>points.some(point=>typeof point[key]==='number'));
+  }
+  const hotnessSeriesNames={total:'总热度',original:'原创',repost:'转发',comment:'评论'};
+  const hotnessReferenceColors={total:'#4c5550',original:'#9b531c',repost:'#25577a',comment:'#195739'};
   function renderHotnessResults(evaluation){
     const hotness=evaluation?.hotness,simulation=hotness?.simulation,comparison=hotness?.comparison,enabled=Array.isArray(simulation?.points);$('hotnessResults').hidden=!enabled;if(!enabled){$('hotnessPlot').replaceChildren();return;}
     const stats=simulation.stats||{},bin=evaluation.definition?.bin_minutes,coefficient=comparison?.hotness_correlation_coefficient,hasCoefficient=typeof coefficient==='number'&&Number.isFinite(coefficient),hasReference=!!hotness.reference;
     $('hotnessTotal').textContent=format(stats.total_activity);$('hotnessPeak').textContent=format(stats.peak_activity);$('hotnessPeakTime').textContent=stats.peak_elapsed_minutes===null||stats.peak_elapsed_minutes===undefined?'没有活动峰值':'峰值位于仿真经过 '+elapsedLabel(stats.peak_elapsed_minutes);
     $('hotnessCoefficient').textContent=hasCoefficient?coefficient.toFixed(3):(hasReference?'不可计算':'待真实数据');$('hotnessCoefficient').classList.toggle('coefficient-pending',!hasCoefficient);
-    $('hotnessCoefficientNote').textContent=hasCoefficient?'基于 '+format(comparison.aligned_bins)+' 个对齐时间窗；越接近1，走势越一致':hasReference?'真实曲线无波动或对齐时间窗不足':'需要课题一提供同一事件的真实活动时间序列';
-    $('hotnessSummary').textContent='每 '+elapsedLabel(bin)+' 统计一次；总热度＝原创＋转发＋评论，不含点赞。'+(hasReference?'已加载真实观测对照。':'当前数据只有模拟结果。');$('hotnessReferenceLegend').hidden=!hasReference;
-    $('hotnessNote').textContent=hasCoefficient?'相关系数是模拟与真实总活动量曲线的 Pearson 系数，只评价走势一致性，不等于用户行为或推荐准确率。':comparison?.reason||'没有真实观测序列时只展示模拟曲线，相关系数保持为空。';drawHotnessChart(evaluation);
+    const series=hotnessReferenceSeries(hotness.reference),partial=series.length>0&&!series.includes('total');
+    const availableCoefficients=series.flatMap(key=>{
+      const coefficient=comparison?.pearson_by_series?.[key];
+      return typeof coefficient==='number'?[hotnessSeriesNames[key]+' '+coefficient.toFixed(3)]:[];
+    });
+    $('hotnessCoefficientNote').textContent=hasCoefficient?'基于 '+format(comparison.aligned_bins)+' 个对齐时间窗':partial?'真实活动序列缺少部分指标':hasReference?'真实曲线无波动或对齐时间窗不足':'需要同平台同事件的真实活动序列';
+    $('hotnessSummary').textContent='每 '+elapsedLabel(bin)+' 统计一次。总热度＝原创＋转发＋评论。'+(hasReference?'已加载真实观测对照。':'');
+    const observedLegend=$('hotnessReferenceLegend');
+    observedLegend.hidden=!series.length;
+    observedLegend.replaceChildren(...series.map(key=>{
+      const item=document.createElement('span'),swatch=document.createElement('i');
+      swatch.style.cssText='width:1rem;border-top:2px dashed '+hotnessReferenceColors[key];
+      item.append(swatch,'真实'+hotnessSeriesNames[key]);return item;
+    }));
+    $('hotnessNote').textContent=hasCoefficient?'Pearson 系数衡量模拟与真实总活动量的走势一致性。':partial&&availableCoefficients.length?'按可用分项比较的 Pearson 系数为 '+availableCoefficients.join('、')+'。':comparison?.reason||'没有真实观测序列时只展示模拟曲线。';
+    drawHotnessChart(evaluation);
+  }
+  const weiboMonthlyActiveUsers=551_000_000;
+  function renderWeiboHotnessComparison(job,evaluation){
+    const panel=$('weiboHotnessComparison'),body=$('weiboHotnessRows'),footer=$('weiboHotnessTotal');
+    panel.hidden=true;
+    body.replaceChildren();
+    footer.replaceChildren();
+    const simulation=evaluation?.hotness?.simulation?.points,reference=evaluation?.hotness?.reference;
+    const platformId=job.metadata?.platform_id||job.request?.platform_id;
+    const eventId=job.metadata?.event_id||state.dataset?.event?.event_id;
+    const population=job.summary?.population_users,duration=job.summary?.simulated_duration_minutes;
+    const bin=evaluation?.definition?.bin_minutes;
+    if(platformId!=='weibo'||reference?.platform_id!==platformId||!eventId||reference.event_id!==eventId
+       ||!Array.isArray(simulation)||!Array.isArray(reference.points)
+       ||!Number.isInteger(population)||population<=0||!hasMinutes(duration)||!Number.isFinite(bin)||bin<=0)return;
+
+    // The terminal simulation snapshot can start a bin beyond the observed run.
+    const bins=Math.min(simulation.length,reference.points.length,Math.floor(duration/bin+1e-9));
+    if(bins<1)return;
+    const binsPerPeriod=Math.max(1,Math.floor(1440/bin+1e-9));
+    const useHours=bins*bin>=60,unit=useHours?' 小时':' 分钟';
+    const elapsed=index=>compact(index*bin/(useHours?60:1));
+    const factor=weiboMonthlyActiveUsers/population;
+    const rows=[];
+    let totalSimulated=0,totalObserved=0;
+    for(let start=0;start<bins;start+=binsPerPeriod){
+      const end=Math.min(bins,start+binsPerPeriod);
+      let simulated=0,observed=0;
+      for(let index=start;index<end;index++){
+        const model=simulation[index],actual=reference.points[index];
+        const minute=index*bin;
+        if(!hasMinutes(model.elapsed_minutes)||!hasMinutes(actual.elapsed_minutes)
+           ||Math.abs(model.elapsed_minutes-minute)>1e-6||Math.abs(actual.elapsed_minutes-minute)>1e-6
+           ||!hasMinutes(model.comment)||!hasMinutes(actual.comment))return;
+        simulated+=model.comment;
+        observed+=actual.comment;
+      }
+      const label=elapsed(start)+'–'+elapsed(end)+unit;
+      rows.push([label,simulated,observed]);
+      totalSimulated+=simulated;
+      totalObserved+=observed;
+    }
+    const addRow=(target,label,simulated,observed)=>{
+      const row=document.createElement('tr'),heading=document.createElement('th');
+      heading.scope='row';
+      heading.textContent=label;
+      row.append(heading);
+      [format(simulated),compact(simulated*factor),format(observed)].forEach(value=>{
+        const cell=document.createElement('td');
+        cell.textContent=value;
+        row.append(cell);
+      });
+      target.append(row);
+    };
+    rows.forEach(row=>addRow(body,...row));
+    addRow(footer,'前 '+elapsed(bins)+unit+'合计',totalSimulated,totalObserved);
+    const source=document.createElement('a');
+    source.href='https://www.hkexnews.hk/listedco/listconews/sehk/2026/1117/2026111700533_c.pdf#page=2';
+    source.target='_blank';
+    source.rel='noopener';
+    source.textContent='微博 2026 年第三季度财报';
+    $('weiboHotnessBasis').replaceChildren(
+      '2026 年 9 月微博月活 '+format(weiboMonthlyActiveUsers)+' ÷ 本次仿真 '+format(population)+' 人＝ '+compact(factor)+' 倍。',source
+    );
+    $('weiboHotnessSource').textContent=reference.source_description||'观测范围以导入的同事件微博样本为准。';
+    panel.hidden=false;
   }
   function drawHotnessChart(evaluation){
-    const target=$('hotnessPlot');target.replaceChildren();if($('hotnessResults').hidden)return;const hotness=evaluation?.hotness,sim=hotness?.simulation?.points||[],real=hotness?.reference?.points||[];if(!sim.length)return;
-    const scale=uiScale(),W=Math.max(560,Math.round(target.clientWidth/scale-20)),H=330,pad={l:58,r:28,t:24,b:49},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b,maxTime=Math.max(1,...sim.map(row=>number(row.elapsed_minutes)),...real.map(row=>number(row.elapsed_minutes))),maxCount=Math.max(1,...sim.flatMap(row=>['total','original','repost','comment'].map(key=>number(row[key]))),...real.map(row=>number(row.total))),tick=Math.max(1,Math.ceil(maxCount/4)),ymax=Math.ceil(maxCount/tick)*tick,x=row=>pad.l+iw*number(row.elapsed_minutes)/maxTime,y=value=>H-pad.b-ih*number(value)/ymax;
-    const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'POSIM口径热度时间曲线，包含模拟原创、转发、评论、总热度'+(real.length?'及真实总热度对照':'')});svg.style.width=W*scale+'px';svg.style.height=H*scale+'px';target.append(svg);
+    const target=$('hotnessPlot');target.replaceChildren();if($('hotnessResults').hidden)return;const hotness=evaluation?.hotness,sim=hotness?.simulation?.points||[];if(!sim.length)return;
+    const series=hotnessReferenceSeries(hotness?.reference);
+    const lastMinute=sim.at(-1).elapsed_minutes;
+    const real=(hotness?.reference?.points||[]).filter(row=>row.elapsed_minutes<=lastMinute);
+    const observed=series.map(key=>({key,rows:real.filter(row=>typeof row[key]==='number')}));
+    const maxSimulated=sim.reduce((max,row)=>Math.max(max,row.total,row.original,row.repost,row.comment),1);
+    const maxObserved=observed.reduce((max,{key,rows})=>rows.reduce((peak,row)=>Math.max(peak,row[key]),max),1);
+    const scale=uiScale(),W=Math.max(560,Math.round(target.clientWidth/scale-20)),H=330,pad={l:58,r:28,t:24,b:49},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b,maxTime=Math.max(1,lastMinute),maxCount=Math.max(maxSimulated,maxObserved),tick=Math.max(1,Math.ceil(maxCount/4)),ymax=Math.ceil(maxCount/tick)*tick,x=row=>pad.l+iw*number(row.elapsed_minutes)/maxTime,y=value=>H-pad.b-ih*number(value)/ymax;
+    const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'POSIM口径热度时间曲线，包含模拟原创、转发、评论、总热度'+(real.length?'及真实'+series.map(key=>hotnessSeriesNames[key]).join('、')+'对照':'')});svg.style.width=W*scale+'px';svg.style.height=H*scale+'px';target.append(svg);
     for(let value=0;value<=ymax;value+=tick){const yy=y(value);svg.append(svgEl('line',{x1:pad.l,y1:yy,x2:W-pad.r,y2:yy,stroke:'#e4ece8'}));svg.append(svgEl('text',{x:pad.l-10,y:yy+5,'text-anchor':'end',fill:'#667e72','font-size':13},format(value)))}
     const draw=(rows,key,color,width,dash)=>{if(!rows.length)return;const path=svgEl('path',{d:rows.map((row,index)=>(index?'L':'M')+x(row)+','+y(row[key])).join(' '),fill:'none',stroke:color,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round'});if(dash)path.setAttribute('stroke-dasharray',dash);svg.append(path)};
-    draw(sim,'original','#c8842f',1.8);draw(sim,'repost','#3e7faa',1.8);draw(sim,'comment','#318a67',1.8);draw(sim,'total','#7b4fa3',3);draw(real,'total','#4c5550',2.5,'7 5');
-    const skip=Math.max(1,Math.ceil(sim.length/7));sim.forEach((row,index)=>{if(index%skip===0||index===sim.length-1)svg.append(svgEl('text',{x:x(row),y:H-pad.b+24,'text-anchor':'middle',fill:'#667e72','font-size':13},compact(row.elapsed_minutes>=60?row.elapsed_minutes/60:row.elapsed_minutes)));const point=svgEl('circle',{cx:x(row),cy:y(row.total),r:sim.length>60?1.5:3,fill:'#fff',stroke:'#7b4fa3','stroke-width':1.5});point.append(svgEl('title',{},'仿真经过 '+elapsedLabel(row.elapsed_minutes)+' · 总热度 '+row.total+'（原创 '+row.original+'，转发 '+row.repost+'，评论 '+row.comment+'）'));svg.append(point)});
+    draw(sim,'original','#c8842f',1.8);draw(sim,'repost','#3e7faa',1.8);draw(sim,'comment','#318a67',1.8);draw(sim,'total','#7b4fa3',3);observed.forEach(({key,rows})=>draw(rows,key,hotnessReferenceColors[key],2.5,'7 5'));
+    const skip=Math.max(1,Math.ceil(sim.length/7));sim.forEach((row,index)=>{if(index%skip===0||index===sim.length-1)svg.append(svgEl('text',{x:x(row),y:H-pad.b+24,'text-anchor':'middle',fill:'#667e72','font-size':13},compact(maxTime>=60?row.elapsed_minutes/60:row.elapsed_minutes)));const point=svgEl('circle',{cx:x(row),cy:y(row.total),r:sim.length>60?1.5:3,fill:'#fff',stroke:'#7b4fa3','stroke-width':1.5});point.append(svgEl('title',{},'仿真经过 '+elapsedLabel(row.elapsed_minutes)+' · 总热度 '+row.total+'（原创 '+row.original+'，转发 '+row.repost+'，评论 '+row.comment+'）'));svg.append(point)});
     svg.append(svgEl('text',{x:W-pad.r,y:H-3,'text-anchor':'end',fill:'#667e72','font-size':12},'仿真经过时间（'+(maxTime>=60?'小时':'分钟')+'）'));svg.append(svgEl('text',{x:14,y:pad.t+ih/2,transform:`rotate(-90 14 ${pad.t+ih/2})`,'text-anchor':'middle',fill:'#667e72','font-size':12},'时间窗内活动量'));
   }
   function renderTimeResults(items,summary,parameters){
@@ -1047,7 +1192,8 @@
   function deliveryContext(){
     const meta=state.job?.metadata||{},parallel=meta.delivery_mode==='share_plus_recommendation';
     const mode=state.job?.request?.recommendation_parameters?.mode||meta.recommendation_mode;
-    return {parallel,recommended:parallel||mode?.startsWith('xiaohongshu_')};
+    const weibo=mode==='weibo_public_v1';
+    return {parallel,weibo,recommended:parallel||weibo||mode?.startsWith('xiaohongshu_')};
   }
   const channelLabels={all:'全部',share:'仅分享',recommendation:'仅推荐',both:'分享且推荐'};
   const channelKeys=new Set(['all','share','recommendation','both']);
@@ -1158,7 +1304,7 @@
     }
     if(typeof profile.region==='string'&&profile.region.trim())fields.push(['地区背景',profile.region]);
     if(typeof profile.occupation_context==='string'&&profile.occupation_context.trim())fields.push(['职业背景',profile.occupation_context]);
-    if(typeof profile.activity_level==='number'&&Number.isFinite(profile.activity_level))fields.push(['合成活跃度',compact(profile.activity_level)]);
+    if(typeof profile.activity_level==='number'&&Number.isFinite(profile.activity_level))fields.push(['画像活跃度',compact(profile.activity_level)]);
     if(Array.isArray(profile.interests)&&profile.interests.length)fields.push(['兴趣',profile.interests.filter(item=>typeof item==='string').join('、')]);
     if(typeof node.initial_opinion==='number'||typeof node.final_opinion==='number')fields.push(['数值态度',signed(node.initial_opinion)+' → '+signed(node.final_opinion)]);
     return {name:name+'（'+node.id+'）',fields,full:[name+'（'+node.id+'）',...fields.map(([label,value])=>label+' '+value)].join(' · ')};
@@ -1242,7 +1388,7 @@
     $('llmResultNote').textContent=legacyLocal?'这是历史本机模型结果；当前版本已移除本机 Ollama 调用，旧记录仅用于查看。':number(summary.call_count)>0?'本次由'+(llmProviderNames[report.provider]||'外部')+' API 根据用户已见信息选择行为；内容已发送给该服务商，可能产生费用。规则反思和发表模板仍由程序执行，本记录不表示已验证的人类心理或传播效果。':'本次未触发模型行为决策，实际调用为0。';if(report.cognitive_architecture==='posim_bdi')$('llmResultNote').textContent='本次使用POSIM启发的三阶段BDI适配；按用户保存信念与动机，每阶段请求和响应可追溯。帖子仍由模板生成，数值态度仍由环境更新；未复现POSIM整套平台或验证真实心理。';$('llmAuditNote').textContent='提示词版本 '+(report.prompt_version||'—')+(report.model_digest?' · 模型摘要 '+report.model_digest:'')+'。可通过模型调用接口查看请求与响应；API 密钥不保存。';
   }
   function renderRecommendationResults(summary){
-    const enabled=deliveryContext().recommended;
+    const {recommended:enabled,weibo,parallel}=deliveryContext();
     $('recommendationResults').hidden=!enabled;
     if(!enabled)return;
     $('recommendationImpressions').textContent=format(summary.simulated_impressions);
@@ -1253,8 +1399,11 @@
     $('recommendationNotInterested').textContent=format(summary.simulated_not_interested);
     $('recommendationPublicActions').textContent=format(number(summary.recommendation_comments)+number(summary.recommendation_shares));
     $('recommendationOutside').textContent=format(summary.recommended_impressions);
-    $('recommendationResultsTitle').textContent=deliveryContext().parallel?'分享、推荐与反馈闭环':'小红书式推荐仿真（历史）';
-    $('recommendationResultNote').textContent=deliveryContext().parallel?'关系分享和信息流推荐并行运行。观看、点赞、收藏和不感兴趣是未校准的合成私人反馈，从下一轮影响相似内容排序；评论与转发继续由用户 Agent 决策。所有数值均为模拟记录，不是真实小红书数据。':'本次历史任务只通过推荐信息流送达；旧结果可能没有观看、点赞、收藏和不感兴趣字段，缺失时显示为0。';
+    for(const id of ['recommendationCompletedViews','recommendationLikes','recommendationCollections','recommendationNotInterested']){
+      $(id).closest('.kpi').hidden=weibo;
+    }
+    $('recommendationResultsTitle').textContent=weibo?'微博分享与信息流推荐':parallel?'分享、推荐与反馈闭环':'小红书式推荐仿真（历史）';
+    $('recommendationResultNote').textContent=weibo?'关系分享与微博信息流并行。展示和打开为仿真记录，评论和转发由用户 Agent 决策。':parallel?'关系分享和信息流推荐并行运行。观看、点赞、收藏和不感兴趣是未校准的合成私人反馈，从下一轮影响相似内容排序；评论与转发继续由用户 Agent 决策。所有数值均为模拟记录，不是真实小红书数据。':'本次历史任务只通过推荐信息流送达；旧结果可能没有观看、点赞、收藏和不感兴趣字段，缺失时显示为0。';
   }
   const actionNames={seed:'初始发布',endorse:'赞同式转发',criticize:'反驳式表达',comment:'评论',read:'阅读',ignore:'忽略'};
   function clearAgentResults(){
@@ -1420,11 +1569,14 @@
   async function copyText(value){try{await navigator.clipboard.writeText(value)}catch(e){const temp=document.createElement('textarea');temp.value=value;temp.style.position='fixed';temp.style.opacity='0';document.body.append(temp);temp.select();const copied=document.execCommand('copy');temp.remove();if(!copied)throw new Error('浏览器未允许复制，请手动选择文本。')}notify('已复制')}
   function downloadJSON(name,payload){const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   $('loadPlatformDatasetBtn').addEventListener('click',loadSelectedPlatformDataset);
-  $('platformSelect').addEventListener('change',()=>{
-    if(state.dataset)clearDataset();
+  $('platformSelect').addEventListener('change',async()=>{
+    clearDataset();
     state.platformId=$('platformSelect').value||null;
+    rememberPlatform();
+    clearHistoryOptions();
     renderPlatformDatasets();
-    loadSelectedPlatformDataset();
+    await loadSelectedPlatformDataset();
+    await refreshHistory();
   });
   $('platformDatasetSelect').addEventListener('change',()=>{
     if(state.dataset)clearDataset();

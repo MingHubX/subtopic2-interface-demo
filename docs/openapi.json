@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "2.6.0",
+    "version": "2.7.0",
     "description": "课题一标准JSON输入，课题三候选方案与结果接口。网页按平台注册表选择数据：平台用户画像数据和推荐算法固定绑定，首版只支持小红书；合成数据与课题一真实数据使用独立目录。当前页面以2,000名合成用户、外部模型 API（OpenAI/DeepSeek/通义）和可设置的模拟总时长运行，默认3天；本机 Ollama 调用已移除，POST /simulations 必须提供 X-Model-Api-Key。小红书式推荐是公开研究启发的实验近似，模拟展示、打开、合成观看／点赞／收藏／不感兴趣和后续Agent发表分开记录；权重与反馈概率未经校准，不是平台私有算法或真实行为。历史固定步数、自然模式和旧数据请求继续兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
   },
   "servers": [
@@ -775,6 +775,17 @@
               "minLength": 1,
               "maxLength": 80
             }
+          },
+          {
+            "in": "query",
+            "name": "platform_id",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "minLength": 1,
+              "maxLength": 80
+            }
           }
         ]
       }
@@ -1234,7 +1245,7 @@
         "tags": [
           "课题三输出"
         ],
-        "summary": "只读列出已保存的历史任务及摘要，不触发推理",
+        "summary": "按可选平台筛选已保存的任务与摘要",
         "responses": {
           "200": {
             "description": "成功",
@@ -1316,7 +1327,20 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "platform_id",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -3209,7 +3233,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 2000
+            "maxItems": 5000
           },
           "relations": {
             "type": "array",
@@ -3282,6 +3306,20 @@
                     "minLength": 1,
                     "maxLength": 1000
                   },
+                  "platform_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "须与数据集平台匹配。微博对照必填。"
+                  },
+                  "event_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "须与数据集事件匹配。微博对照必填。"
+                  },
                   "points": {
                     "type": "array",
                     "items": {
@@ -3299,17 +3337,26 @@
                           "maximum": 43200
                         },
                         "original": {
-                          "type": "integer",
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
                           "minimum": 0,
                           "maximum": 2147483647
                         },
                         "repost": {
-                          "type": "integer",
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
                           "minimum": 0,
                           "maximum": 2147483647
                         },
                         "comment": {
-                          "type": "integer",
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
                           "minimum": 0,
                           "maximum": 2147483647
                         }
@@ -3341,7 +3388,53 @@
         },
         "additionalProperties": false,
         "title": "课题一输入课题二的数据结构 v1.0",
-        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。"
+        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。",
+        "allOf": [
+          {
+            "if": {
+              "not": {
+                "properties": {
+                  "platform": {
+                    "properties": {
+                      "platform_id": {
+                        "enum": [
+                          "weibo"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "users": {
+                  "maxItems": 2000
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "platform": {
+                  "properties": {
+                    "platform_id": {
+                      "const": "weibo"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "users": {
+                  "maxItems": 5000
+                }
+              }
+            }
+          }
+        ]
       },
       "SimulationRequest": {
         "type": "object",
@@ -3363,6 +3456,13 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "platform_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "指定数据集所属平台。同编号跨平台存在时必须提供。"
+          },
           "publisher_ids": {
             "type": "array",
             "items": {
@@ -3372,8 +3472,9 @@
               "maxLength": 80
             },
             "minItems": 1,
-            "maxItems": 2000,
-            "uniqueItems": true
+            "maxItems": 5000,
+            "uniqueItems": true,
+            "description": "发布用户必须存在于本次数据集，数量不得超过该数据集的用户数。"
           },
           "steps": {
             "type": [
@@ -3615,10 +3716,11 @@
                 "enum": [
                   "off",
                   "xiaohongshu_like_v1",
-                  "xiaohongshu_public_v2"
+                  "xiaohongshu_public_v2",
+                  "weibo_public_v1"
                 ],
                 "default": "off",
-                "description": "已注册的小红书平台数据固定要求xiaohongshu_public_v2；xiaohongshu_like_v1仅用于历史兼容。新版依据公开备案及小红书团队论文实现机制近似，不是平台私有代码或真实权重。"
+                "description": "微博绑定 weibo_public_v1，小红书绑定 xiaohongshu_public_v2。两种算法均依据公开资料近似实现，权重尚未校准。"
               },
               "feed_size": {
                 "type": "integer",
@@ -3639,7 +3741,7 @@
                 "minimum": 0,
                 "maximum": 24,
                 "default": 2,
-                "description": "活跃度为1时每日平均上线次数的合成设定；不是小红书用户实测频率。"
+                "description": "活跃度为1时每日平均上线次数的合成设定。"
               },
               "exploration_rate": {
                 "type": "number",
@@ -3978,7 +4080,8 @@
                     "mode": {
                       "enum": [
                         "xiaohongshu_like_v1",
-                        "xiaohongshu_public_v2"
+                        "xiaohongshu_public_v2",
+                        "weibo_public_v1"
                       ]
                     }
                   },
@@ -4012,7 +4115,7 @@
                   "const": false
                 }
               },
-              "description": "小红书式推荐首版要求按模拟总时长结束；推荐展示、打开及后续行为分别记录。"
+              "description": "平台推荐要求按模拟总时长结束。推荐展示、打开和后续行为分别记录。"
             }
           },
           {
@@ -4383,10 +4486,11 @@
                 "enum": [
                   "off",
                   "xiaohongshu_like_v1",
-                  "xiaohongshu_public_v2"
+                  "xiaohongshu_public_v2",
+                  "weibo_public_v1"
                 ],
                 "default": "off",
-                "description": "已注册的小红书平台数据固定要求xiaohongshu_public_v2；xiaohongshu_like_v1仅用于历史兼容。新版依据公开备案及小红书团队论文实现机制近似，不是平台私有代码或真实权重。"
+                "description": "微博绑定 weibo_public_v1，小红书绑定 xiaohongshu_public_v2。两种算法均依据公开资料近似实现，权重尚未校准。"
               },
               "feed_size": {
                 "type": "integer",
@@ -4407,7 +4511,7 @@
                 "minimum": 0,
                 "maximum": 24,
                 "default": 2,
-                "description": "活跃度为1时每日平均上线次数的合成设定；不是小红书用户实测频率。"
+                "description": "活跃度为1时每日平均上线次数的合成设定。"
               },
               "exploration_rate": {
                 "type": "number",
@@ -4429,7 +4533,8 @@
           "recommendation_mode": {
             "enum": [
               "xiaohongshu_like_v1",
-              "xiaohongshu_public_v2"
+              "xiaohongshu_public_v2",
+              "weibo_public_v1"
             ]
           },
           "delivery_mode": {
@@ -4807,32 +4912,32 @@
           "simulated_impressions": {
             "type": "integer",
             "minimum": 0,
-            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+            "description": "平台推荐模式的模拟展示与打开统计。"
           },
           "simulated_opens": {
             "type": "integer",
             "minimum": 0,
-            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+            "description": "平台推荐模式的模拟展示与打开统计。"
           },
           "recommended_impressions": {
             "type": "integer",
             "minimum": 0,
-            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+            "description": "平台推荐模式的模拟展示与打开统计。"
           },
           "relation_impressions": {
             "type": "integer",
             "minimum": 0,
-            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+            "description": "平台推荐模式的模拟展示与打开统计。"
           },
           "recommendation_opens": {
             "type": "integer",
             "minimum": 0,
-            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+            "description": "平台推荐模式的模拟展示与打开统计。"
           },
           "nonrelation_recommendation_opens": {
             "type": "integer",
             "minimum": 0,
-            "description": "仅小红书式推荐模式提供的模拟展示／打开统计，不代表真实平台计数。"
+            "description": "平台推荐模式的模拟展示与打开统计。"
           },
           "simulated_completed_views": {
             "type": "integer",
@@ -5195,7 +5300,8 @@
                 "natural_extinction": true,
                 "cooperative_cancellation": true,
                 "time_horizon": true,
-                "optional_xiaohongshu_like_recommendation": true
+                "optional_xiaohongshu_like_recommendation": true,
+                "optional_weibo_recommendation": true
               }
             },
             {
@@ -5228,7 +5334,8 @@
                 "invalid_decision_skip": true,
                 "cooperative_cancellation": true,
                 "time_horizon": true,
-                "optional_xiaohongshu_like_recommendation": true
+                "optional_xiaohongshu_like_recommendation": true,
+                "optional_weibo_recommendation": true
               }
             }
           ],
@@ -5240,13 +5347,21 @@
                 "name": "小红书",
                 "recommendation_mode": "xiaohongshu_public_v2",
                 "recommendation_name": "小红书公开机制近似推荐 · v2"
+              },
+              {
+                "platform_id": "weibo",
+                "name": "微博",
+                "recommendation_mode": "weibo_public_v1",
+                "recommendation_name": "微博公开机制近似推荐 · v1"
               }
             ],
             "platform_binding": "one_platform_to_one_recommendation_mode",
             "dataset_catalog_roots": [
               "data/synthetic/<platform_id>",
-              "data/real/<platform_id>"
+              "data/real/<platform_id>",
+              "data/local/<platform_id>"
             ],
+            "imported_dataset_namespace": "platform_id_and_dataset_id",
             "dynamic_activity": {
               "mode": "hawkes_circadian_v1",
               "engines": [
@@ -5265,6 +5380,9 @@
             "platforms_per_dataset": 1,
             "events_per_dataset": 1,
             "max_users": 2000,
+            "max_users_by_platform": {
+              "weibo": 5000
+            },
             "max_relations": 40000,
             "max_steps": 100,
             "max_request_bytes": 16777216,
@@ -5423,6 +5541,31 @@
               "existing_relation_sharing_preserved": true,
               "image_pixels_understood": false
             },
+            "weibo_recommendation": {
+              "mode": "weibo_public_v1",
+              "engines": [
+                "local_agent_demo",
+                "ollama_agent_demo"
+              ],
+              "requires_duration_minutes": true,
+              "engine_versions": {
+                "local_agent_demo": "local-agent-demo-1.0-weibo",
+                "ollama_agent_demo": "api-agent-demo-1.0-weibo"
+              },
+              "weights": {
+                "relation_strength": 0.35,
+                "topic_interest": 0.3,
+                "recent_heat": 0.2,
+                "recency": 0.15
+              },
+              "weights_calibrated": false,
+              "delivery_mode": "share_plus_recommendation",
+              "private_feedback_recorded": [],
+              "observation_binding": [
+                "platform_id",
+                "event_id"
+              ]
+            },
             "natural_propagation": {
               "engines": [
                 "local_agent_demo",
@@ -5491,7 +5634,7 @@
           },
           "outputs": {
             "activity": "可选的逐轮Hawkes驱动上线集合、预期上线数、昼夜系数和激励；不表示曝光、接触或发表。",
-            "evaluation": "用户Agent任务提供POSIM口径的原创、转发、评论及总热度曲线；数据集含真实观测对照时计算对齐时间窗上的Pearson热度相关系数，否则系数为null并说明缺少数据。",
+            "evaluation": "用户Agent任务提供POSIM口径的原创、转发、评论及总热度曲线。真实对照在相同时间窗上逐项计算Pearson系数，缺失指标保留为null。",
             "summary": "导入用户中的模拟节点激活规模，包含初始发布节点。",
             "timeseries": "时长模式从第0到设定时间终点，无新传播仍记录零新增；最后不足整步时精确截止。旧固定窗口与自然模式仍兼容，配置分钟是仿真假设。",
             "graph": "全部导入节点及本次模拟的成功激活父边，不是现实因果链。",
@@ -5834,7 +5977,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 2000
+            "maxItems": 5000
           },
           "timeseries": {
             "type": "array",
@@ -5866,7 +6009,7 @@
                 "changed_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "contact_count": {
                   "type": "integer",
@@ -5875,7 +6018,7 @@
                 "updates": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "elapsed_minutes": {
                   "type": "number",
@@ -6004,10 +6147,11 @@
             "enum": [
               "off",
               "xiaohongshu_like_v1",
-              "xiaohongshu_public_v2"
+              "xiaohongshu_public_v2",
+              "weibo_public_v1"
             ],
             "default": "off",
-            "description": "已注册的小红书平台数据固定要求xiaohongshu_public_v2；xiaohongshu_like_v1仅用于历史兼容。新版依据公开备案及小红书团队论文实现机制近似，不是平台私有代码或真实权重。"
+            "description": "微博绑定 weibo_public_v1，小红书绑定 xiaohongshu_public_v2。两种算法均依据公开资料近似实现，权重尚未校准。"
           },
           "feed_size": {
             "type": "integer",
@@ -6028,7 +6172,7 @@
             "minimum": 0,
             "maximum": 24,
             "default": 2,
-            "description": "活跃度为1时每日平均上线次数的合成设定；不是小红书用户实测频率。"
+            "description": "活跃度为1时每日平均上线次数的合成设定。"
           },
           "exploration_rate": {
             "type": "number",
@@ -6501,7 +6645,7 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 10000,
+                  "maxItems": 25000,
                   "uniqueItems": true
                 },
                 "shown_posts": {
@@ -6513,7 +6657,7 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 10000,
+                  "maxItems": 25000,
                   "uniqueItems": true,
                   "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                 },
@@ -6712,7 +6856,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 2000
+            "maxItems": 5000
           },
           "decisions": {
             "type": "array",
@@ -7134,7 +7278,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 10000
+            "maxItems": 25000
           },
           "edges": {
             "type": "array",
@@ -7225,7 +7369,7 @@
               "additionalProperties": false
             },
             "minItems": 0,
-            "maxItems": 9999
+            "maxItems": 24999
           },
           "observations": {
             "type": "array",
@@ -7447,6 +7591,16 @@
                       "maximum": 1
                     },
                     "author_diversity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "topic_interest": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "recent_heat": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
@@ -7852,18 +8006,18 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 2000,
+                  "maxItems": 5000,
                   "uniqueItems": true
                 },
                 "online_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "expected_online_users": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "excitation_mass": {
                   "type": "number",
@@ -7991,18 +8145,18 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 2000,
+                  "maxItems": 5000,
                   "uniqueItems": true
                 },
                 "online_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "expected_online_users": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "excitation_mass": {
                   "type": "number",
@@ -8064,6 +8218,20 @@
                 "minLength": 1,
                 "maxLength": 1000
               },
+              "platform_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "须与数据集平台匹配。微博对照必填。"
+              },
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "须与数据集事件匹配。微博对照必填。"
+              },
               "points": {
                 "type": "array",
                 "items": {
@@ -8081,17 +8249,26 @@
                       "maximum": 43200
                     },
                     "original": {
-                      "type": "integer",
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 2147483647
                     },
                     "repost": {
-                      "type": "integer",
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 2147483647
                     },
                     "comment": {
-                      "type": "integer",
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 2147483647
                     }
@@ -8241,6 +8418,31 @@
                         ],
                         "maxLength": 1000
                       },
+                      "platform_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "event_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "available_series": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "total",
+                            "original",
+                            "repost",
+                            "comment"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 4
+                      },
                       "points": {
                         "type": "array",
                         "items": {
@@ -8258,19 +8460,31 @@
                               "minimum": 0
                             },
                             "total": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "minimum": 0
                             },
                             "original": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "minimum": 0
                             },
                             "repost": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "minimum": 0
                             },
                             "comment": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "minimum": 0
                             }
                           },
@@ -8279,30 +8493,37 @@
                         "minItems": 2
                       },
                       "stats": {
-                        "type": "object",
-                        "required": [
-                          "total_activity",
-                          "peak_activity",
-                          "peak_elapsed_minutes"
-                        ],
-                        "properties": {
-                          "total_activity": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "peak_activity": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "peak_elapsed_minutes": {
-                            "type": [
-                              "number",
-                              "null"
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "total_activity",
+                              "peak_activity",
+                              "peak_elapsed_minutes"
                             ],
-                            "minimum": 0
+                            "properties": {
+                              "total_activity": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "peak_activity": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "peak_elapsed_minutes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "minimum": 0
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
                           }
-                        },
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "additionalProperties": false
@@ -8536,6 +8757,31 @@
                         ],
                         "maxLength": 1000
                       },
+                      "platform_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "event_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "available_series": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "total",
+                            "original",
+                            "repost",
+                            "comment"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 4
+                      },
                       "points": {
                         "type": "array",
                         "items": {
@@ -8553,19 +8799,31 @@
                               "minimum": 0
                             },
                             "total": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "minimum": 0
                             },
                             "original": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "minimum": 0
                             },
                             "repost": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "minimum": 0
                             },
                             "comment": {
-                              "type": "integer",
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
                               "minimum": 0
                             }
                           },
@@ -8574,30 +8832,37 @@
                         "minItems": 2
                       },
                       "stats": {
-                        "type": "object",
-                        "required": [
-                          "total_activity",
-                          "peak_activity",
-                          "peak_elapsed_minutes"
-                        ],
-                        "properties": {
-                          "total_activity": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "peak_activity": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "peak_elapsed_minutes": {
-                            "type": [
-                              "number",
-                              "null"
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "total_activity",
+                              "peak_activity",
+                              "peak_elapsed_minutes"
                             ],
-                            "minimum": 0
+                            "properties": {
+                              "total_activity": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "peak_activity": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "peak_elapsed_minutes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "minimum": 0
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
                           }
-                        },
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "additionalProperties": false
@@ -9372,6 +9637,15 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "platform_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "minLength": 1,
+            "maxLength": 80
+          },
           "summary": {
             "anyOf": [
               {
@@ -9491,12 +9765,12 @@
                 "new_posts": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "cumulative_posts": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 10000
+                  "maximum": 25000
                 },
                 "new_impressions": {
                   "type": "integer",
@@ -9533,12 +9807,12 @@
                 "online_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "expected_online_users": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "circadian_factor": {
                   "type": "number",
@@ -9677,7 +9951,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 2000
+            "maxItems": 5000
           },
           "edges": {
             "type": "array",
@@ -9873,7 +10147,7 @@
               ]
             },
             "minItems": 0,
-            "maxItems": 1999
+            "maxItems": 4999
           },
           "job_id": {
             "type": "string"
@@ -10075,7 +10349,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 2000
+            "maxItems": 5000
           },
           "timeseries": {
             "type": "array",
@@ -10107,7 +10381,7 @@
                 "changed_users": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "contact_count": {
                   "type": "integer",
@@ -10116,7 +10390,7 @@
                 "updates": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2000
+                  "maximum": 5000
                 },
                 "elapsed_minutes": {
                   "type": "number",
@@ -10516,7 +10790,7 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 10000,
+                  "maxItems": 25000,
                   "uniqueItems": true
                 },
                 "shown_posts": {
@@ -10528,7 +10802,7 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 10000,
+                  "maxItems": 25000,
                   "uniqueItems": true,
                   "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                 },
@@ -10727,7 +11001,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 2000
+            "maxItems": 5000
           },
           "decisions": {
             "type": "array",
@@ -11157,7 +11431,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "maxItems": 10000
+            "maxItems": 25000
           },
           "edges": {
             "type": "array",
@@ -11248,7 +11522,7 @@
               "additionalProperties": false
             },
             "minItems": 0,
-            "maxItems": 9999
+            "maxItems": 24999
           },
           "observations": {
             "type": "array",
@@ -11470,6 +11744,16 @@
                       "maximum": 1
                     },
                     "author_diversity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "topic_interest": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "recent_heat": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
@@ -12213,12 +12497,12 @@
                     "new_posts": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 2000
+                      "maximum": 5000
                     },
                     "cumulative_posts": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 10000
+                      "maximum": 25000
                     },
                     "new_impressions": {
                       "type": "integer",
@@ -12255,12 +12539,12 @@
                     "online_users": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 2000
+                      "maximum": 5000
                     },
                     "expected_online_users": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 2000
+                      "maximum": 5000
                     },
                     "circadian_factor": {
                       "type": "number",
@@ -12391,7 +12675,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 1,
-                "maxItems": 2000
+                "maxItems": 5000
               },
               "edges": {
                 "type": "array",
@@ -12587,7 +12871,7 @@
                   ]
                 },
                 "minItems": 0,
-                "maxItems": 1999
+                "maxItems": 4999
               }
             },
             "additionalProperties": false
@@ -12773,7 +13057,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 1,
-                "maxItems": 2000
+                "maxItems": 5000
               },
               "timeseries": {
                 "type": "array",
@@ -12805,7 +13089,7 @@
                     "changed_users": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 2000
+                      "maximum": 5000
                     },
                     "contact_count": {
                       "type": "integer",
@@ -12814,7 +13098,7 @@
                     "updates": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 2000
+                      "maximum": 5000
                     },
                     "elapsed_minutes": {
                       "type": "number",
@@ -13206,7 +13490,7 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 10000,
+                      "maxItems": 25000,
                       "uniqueItems": true
                     },
                     "shown_posts": {
@@ -13218,7 +13502,7 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 10000,
+                      "maxItems": 25000,
                       "uniqueItems": true,
                       "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                     },
@@ -13417,7 +13701,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 1,
-                "maxItems": 2000
+                "maxItems": 5000
               },
               "decisions": {
                 "type": "array",
@@ -13839,7 +14123,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 1,
-                "maxItems": 10000
+                "maxItems": 25000
               },
               "edges": {
                 "type": "array",
@@ -13930,7 +14214,7 @@
                   "additionalProperties": false
                 },
                 "minItems": 0,
-                "maxItems": 9999
+                "maxItems": 24999
               },
               "observations": {
                 "type": "array",
@@ -14152,6 +14436,16 @@
                           "maximum": 1
                         },
                         "author_diversity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "topic_interest": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "recent_heat": {
                           "type": "number",
                           "minimum": 0,
                           "maximum": 1
@@ -14902,18 +15196,18 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 2000,
+                      "maxItems": 5000,
                       "uniqueItems": true
                     },
                     "online_users": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 2000
+                      "maximum": 5000
                     },
                     "expected_online_users": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 2000
+                      "maximum": 5000
                     },
                     "excitation_mass": {
                       "type": "number",
@@ -15065,6 +15359,31 @@
                             ],
                             "maxLength": 1000
                           },
+                          "platform_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "event_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "available_series": {
+                            "type": "array",
+                            "items": {
+                              "enum": [
+                                "total",
+                                "original",
+                                "repost",
+                                "comment"
+                              ]
+                            },
+                            "minItems": 1,
+                            "maxItems": 4
+                          },
                           "points": {
                             "type": "array",
                             "items": {
@@ -15082,19 +15401,31 @@
                                   "minimum": 0
                                 },
                                 "total": {
-                                  "type": "integer",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
                                   "minimum": 0
                                 },
                                 "original": {
-                                  "type": "integer",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
                                   "minimum": 0
                                 },
                                 "repost": {
-                                  "type": "integer",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
                                   "minimum": 0
                                 },
                                 "comment": {
-                                  "type": "integer",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
                                   "minimum": 0
                                 }
                               },
@@ -15103,30 +15434,37 @@
                             "minItems": 2
                           },
                           "stats": {
-                            "type": "object",
-                            "required": [
-                              "total_activity",
-                              "peak_activity",
-                              "peak_elapsed_minutes"
-                            ],
-                            "properties": {
-                              "total_activity": {
-                                "type": "integer",
-                                "minimum": 0
-                              },
-                              "peak_activity": {
-                                "type": "integer",
-                                "minimum": 0
-                              },
-                              "peak_elapsed_minutes": {
-                                "type": [
-                                  "number",
-                                  "null"
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "total_activity",
+                                  "peak_activity",
+                                  "peak_elapsed_minutes"
                                 ],
-                                "minimum": 0
+                                "properties": {
+                                  "total_activity": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "peak_activity": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "peak_elapsed_minutes": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ],
+                                    "minimum": 0
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
                               }
-                            },
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "additionalProperties": false

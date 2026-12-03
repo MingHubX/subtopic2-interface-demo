@@ -334,7 +334,7 @@
         "additionalProperties": false
       },
       "minItems": 1,
-      "maxItems": 2000
+      "maxItems": 5000
     },
     "relations": {
       "type": "array",
@@ -407,6 +407,20 @@
               "minLength": 1,
               "maxLength": 1000
             },
+            "platform_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "须与数据集平台匹配。微博对照必填。"
+            },
+            "event_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "须与数据集事件匹配。微博对照必填。"
+            },
             "points": {
               "type": "array",
               "items": {
@@ -424,17 +438,26 @@
                     "maximum": 43200
                   },
                   "original": {
-                    "type": "integer",
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
                     "minimum": 0,
                     "maximum": 2147483647
                   },
                   "repost": {
-                    "type": "integer",
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
                     "minimum": 0,
                     "maximum": 2147483647
                   },
                   "comment": {
-                    "type": "integer",
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
                     "minimum": 0,
                     "maximum": 2147483647
                   }
@@ -467,5 +490,51 @@
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "课题一输入课题二的数据结构 v1.0",
-  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。"
+  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。",
+  "allOf": [
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "platform": {
+              "properties": {
+                "platform_id": {
+                  "enum": [
+                    "weibo"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "users": {
+            "maxItems": 2000
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "platform": {
+            "properties": {
+              "platform_id": {
+                "const": "weibo"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "users": {
+            "maxItems": 5000
+          }
+        }
+      }
+    }
+  ]
 }

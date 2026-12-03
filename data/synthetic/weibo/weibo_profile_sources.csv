@@ -1,0 +1,15 @@
+profile_field,category,weight,denominator,source_year,source_scope,source_url
+gender,女性,55,100,2024Q3,微博数据中心平台汇总,https://data.weibo.com/report/reportDetail?id=473
+gender,男性,45,100,2024Q3,微博数据中心平台汇总,https://data.weibo.com/report/reportDetail?id=473
+age_group,22岁及以下,21,100,2026Q2,克劳锐转述微博V影响力大会平台年龄统计,https://www.sohu.com/a/1089619295_100186192
+age_group,23–30岁,46,100,2026Q2,原文称中间年龄段,https://www.sohu.com/a/1089619295_100186192
+age_group,31岁及以上,33,100,2026Q2,按原文30岁以上解释为大于30岁,https://www.sohu.com/a/1089619295_100186192
+education_level,高中及以下,39,206,2024,北航学报论文表2线上微博用户问卷,https://doi.org/10.13766/j.bhsk.1008-2204.2024.0610
+education_level,大专,29,206,2024,北航学报论文表2线上微博用户问卷,https://doi.org/10.13766/j.bhsk.1008-2204.2024.0610
+education_level,本科,112,206,2024,北航学报论文表2线上微博用户问卷,https://doi.org/10.13766/j.bhsk.1008-2204.2024.0610
+education_level,硕士及以上,26,206,2024,北航学报论文表2线上微博用户问卷,https://doi.org/10.13766/j.bhsk.1008-2204.2024.0610
+occupation,在校学生,39,250,2016,Siam University硕士研究表4.7探索性问卷,https://e-research.siam.edu/wp-content/uploads/2022/08/IMBA-2016-IS-Customers-Satisfaction-with-Weibo.pdf#page=53
+occupation,国企／事业单位／政府机关,81,250,2016,Siam University硕士研究表4.7探索性问卷,https://e-research.siam.edu/wp-content/uploads/2022/08/IMBA-2016-IS-Customers-Satisfaction-with-Weibo.pdf#page=53
+occupation,民营企业,57,250,2016,Siam University硕士研究表4.7探索性问卷,https://e-research.siam.edu/wp-content/uploads/2022/08/IMBA-2016-IS-Customers-Satisfaction-with-Weibo.pdf#page=53
+occupation,外资／合资企业,23,250,2016,Siam University硕士研究表4.7探索性问卷,https://e-research.siam.edu/wp-content/uploads/2022/08/IMBA-2016-IS-Customers-Satisfaction-with-Weibo.pdf#page=53
+occupation,其他,50,250,2016,Siam University硕士研究表4.7探索性问卷,https://e-research.siam.edu/wp-content/uploads/2022/08/IMBA-2016-IS-Customers-Satisfaction-with-Weibo.pdf#page=53

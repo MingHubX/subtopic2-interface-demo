@@ -10,12 +10,21 @@ profiles or recommendation implementation.
 from copy import deepcopy
 
 
+WEIBO_RECOMMENDATION_MODE = "weibo_public_v1"
+
+
 PLATFORMS = {
     "xiaohongshu": {
         "platform_id": "xiaohongshu",
         "name": "小红书",
         "recommendation_mode": "xiaohongshu_public_v2",
         "recommendation_name": "小红书公开机制近似推荐 · v2",
+    },
+    "weibo": {
+        "platform_id": "weibo",
+        "name": "微博",
+        "recommendation_mode": WEIBO_RECOMMENDATION_MODE,
+        "recommendation_name": "微博公开机制近似推荐 · v1",
     },
 }
 
@@ -40,4 +49,4 @@ def platform_for_dataset(dataset):
 
 def public_platforms():
     """Return the stable public registry without exposing mutable globals."""
-    return [deepcopy(PLATFORMS[key]) for key in sorted(PLATFORMS)]
+    return [deepcopy(value) for value in PLATFORMS.values()]

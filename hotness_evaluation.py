@@ -70,9 +70,7 @@ def build_hotness_evaluation(dataset, result):
     if not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration < 0:
         elapsed_values = [post.get("elapsed_minutes", 0) for post in posts]
         duration = max((value for value in elapsed_values if isinstance(value, (int, float))), default=0)
-    reference_end = reference["points"][-1]["elapsed_minutes"] if reference else 0
-    end = max(float(duration), float(reference_end))
-    bins = max(1, int(math.floor((end + 1e-9) / bin_minutes)) + 1)
+    bins = max(1, int(math.floor((float(duration) + 1e-9) / bin_minutes)) + 1)
     simulated = [_point(index * bin_minutes) for index in range(bins)]
 
     action_bucket = {
@@ -107,13 +105,14 @@ def build_hotness_evaluation(dataset, result):
     }
     reference_output = None
     if reference is not None:
+        available = [key for key in SERIES[1:] if reference["points"][0][key] is not None]
+        has_total = len(available) == len(SERIES) - 1
+        comparable = set(available) | ({"total"} if has_total else set())
         reference_points = [
             {
                 "elapsed_minutes": point["elapsed_minutes"],
-                "original": point["original"],
-                "repost": point["repost"],
-                "comment": point["comment"],
-                "total": point["original"] + point["repost"] + point["comment"],
+                **{key: point[key] for key in SERIES[1:]},
+                "total": sum(point[key] for key in available) if has_total else None,
             }
             for point in reference["points"]
         ]
@@ -122,7 +121,7 @@ def build_hotness_evaluation(dataset, result):
             name: _pearson(
                 [point[name] for point in simulated[:aligned]],
                 [point[name] for point in reference_points[:aligned]],
-            )
+            ) if name in comparable else None
             for name in SERIES
         }
         total = coefficients["total"]
@@ -130,18 +129,18 @@ def build_hotness_evaluation(dataset, result):
             aligned_bins=aligned,
             hotness_correlation_coefficient=total,
             pearson_by_series=coefficients,
-            reason=(
-                None
-                if total is not None
-                else "已提供真实热度序列，但总热度曲线长度不足或至少一条曲线没有波动，Pearson 系数不可定义。"
-            ),
+            reason=(None if total is not None else
+                    "观测缺少部分行为，只比较可用分项，未计算总热度相关系数。" if not has_total else
+                    "已提供真实热度序列，但总热度曲线长度不足或至少一条曲线没有波动，Pearson 系数不可定义。"),
         )
         reference_output = {
             "source_description": reference["source_description"],
             "source": reference.get("source"),
             "points": reference_points,
-            "stats": _stats(reference_points),
+            "stats": _stats(reference_points) if has_total else None,
+            "available_series": [name for name in SERIES if name in comparable],
         }
+        reference_output.update({key: reference[key] for key in ("platform_id", "event_id") if key in reference})
 
     return {
         "model": MODEL,

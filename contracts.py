@@ -4,7 +4,7 @@ import math
 import re
 from decimal import Decimal, ROUND_CEILING
 
-from platform_registry import platform_for_dataset
+from platform_registry import WEIBO_RECOMMENDATION_MODE, platform_for_dataset
 
 SCHEMA_VERSION = "1.0"
 ENGINE = "ic_demo"
@@ -32,7 +32,8 @@ OPINION_DEFAULTS = {
 TIME_DEFAULTS = {"step_minutes": 30.0, "half_life_minutes": 180.0}
 LEGACY_RECOMMENDATION_MODE = "xiaohongshu_like_v1"
 RECOMMENDATION_MODE = "xiaohongshu_public_v2"
-RECOMMENDATION_MODES = (LEGACY_RECOMMENDATION_MODE, RECOMMENDATION_MODE)
+XHS_RECOMMENDATION_MODES = (LEGACY_RECOMMENDATION_MODE, RECOMMENDATION_MODE)
+RECOMMENDATION_MODES = (*XHS_RECOMMENDATION_MODES, WEIBO_RECOMMENDATION_MODE)
 RECOMMENDATION_DEFAULTS = {
     "feed_size": 2,
     "max_impressions_per_step": 12,
@@ -41,6 +42,8 @@ RECOMMENDATION_DEFAULTS = {
     "open_probability": 0.25,
 }
 MAX_USERS = 2000
+MAX_USERS_BY_PLATFORM = {"weibo": 5000}
+MAX_SUPPORTED_USERS = max(MAX_USERS, *MAX_USERS_BY_PLATFORM.values())
 MAX_RELATIONS = 40_000
 MAX_REQUEST_BYTES = 16 * 1024 * 1024
 MAX_POSTS_PER_AGENT = 5
@@ -221,7 +224,8 @@ def validate_dataset(payload):
 
     out["users"] = []
     user_ids = set()
-    for i, p in enumerate(_list(payload["users"], "dataset.users", 1, MAX_USERS)):
+    max_users = MAX_USERS_BY_PLATFORM.get(out["platform"]["platform_id"], MAX_USERS)
+    for i, p in enumerate(_list(payload["users"], "dataset.users", 1, max_users)):
         f = f"dataset.users[{i}]"
         _object(p, f, ("user_id", "display_name", "cohort_id", "role"), ("opinion", "profile", "metadata"))
         uid = _id(p["user_id"], f + ".user_id")
@@ -282,7 +286,7 @@ def validate_dataset(payload):
             reference["hotness"],
             "dataset.evaluation_reference.hotness",
             ("bin_minutes", "source_description", "points"),
-            ("source", "metadata"),
+            ("source", "metadata", "platform_id", "event_id"),
         )
         bin_minutes = _bounded_number(
             hotness["bin_minutes"],
@@ -303,6 +307,14 @@ def validate_dataset(payload):
             normalized_hotness["source"] = _text(
                 hotness["source"], "dataset.evaluation_reference.hotness.source", 1000
             )
+        for key, expected in (("platform_id", out["platform"]["platform_id"]),
+                              ("event_id", out["event"]["event_id"])):
+            field = f"dataset.evaluation_reference.hotness.{key}"
+            if key in hotness or out["platform"]["platform_id"] == "weibo":
+                if hotness.get(key) != expected:
+                    raise ValidationError(field, "真实观测须与数据集的平台和事件一致")
+                normalized_hotness[key] = expected
+        available = None
         for i, point in enumerate(_list(
             hotness["points"], "dataset.evaluation_reference.hotness.points", 2, 43201
         )):
@@ -315,12 +327,13 @@ def validate_dataset(payload):
                     field + ".elapsed_minutes",
                     "须从0开始并按 bin_minutes 连续递增",
                 )
-            normalized_hotness["points"].append({
-                "elapsed_minutes": elapsed,
-                "original": _integer(point["original"], field + ".original", 0, 2**31 - 1),
-                "repost": _integer(point["repost"], field + ".repost", 0, 2**31 - 1),
-                "comment": _integer(point["comment"], field + ".comment", 0, 2**31 - 1),
-            })
+            counts = {key: None if point[key] is None else _integer(point[key], f"{field}.{key}", 0, 2**31 - 1)
+                      for key in ("original", "repost", "comment")}
+            observed = {key for key, value in counts.items() if value is not None}
+            if not observed or (available is not None and observed != available):
+                raise ValidationError(field, "须提供至少一项观测且各时间格的已观测指标一致")
+            available = observed
+            normalized_hotness["points"].append({"elapsed_minutes": elapsed, **counts})
         _optional_metadata(hotness, normalized_hotness, "dataset.evaluation_reference.hotness")
         out["evaluation_reference"] = {"hotness": normalized_hotness}
         _optional_metadata(reference, out["evaluation_reference"], "dataset.evaluation_reference")
@@ -329,10 +342,12 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct", "recommendation_parameters", "activity_parameters"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("platform_id", "steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct", "recommendation_parameters", "activity_parameters"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
+    if "platform_id" in payload and _id(payload["platform_id"], "simulation.platform_id") != dataset["platform"]["platform_id"]:
+        raise ValidationError("simulation.platform_id", "所选平台与数据集的平台不一致")
     cid = _id(payload["content_id"], "simulation.content_id")
     if cid not in {x["content_id"] for x in dataset["contents"]}:
         raise ValidationError("simulation.content_id", "引用的内容不存在")
@@ -423,6 +438,8 @@ def validate_simulation(payload, dataset):
         "engine": engine,
         "scenario_name": _text(payload.get("scenario_name", "演示发布方案"), "simulation.scenario_name", 200),
     }
+    if "platform_id" in payload:
+        result["platform_id"] = payload["platform_id"]
     if "run_until_extinct" in payload:
         result["run_until_extinct"] = natural
     if opinion_parameters is not None:
@@ -444,14 +461,16 @@ def validate_simulation(payload, dataset):
             raise ValidationError("simulation.agent_parameters.retrieval_count", "检索条数不能大于每人记忆容量")
     if "recommendation_parameters" in payload:
         if engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
-            raise ValidationError("simulation.recommendation_parameters", "小红书式推荐仅适用于用户 Agent 引擎")
+            raise ValidationError("simulation.recommendation_parameters", "平台推荐仅适用于用户 Agent 引擎")
         p = _object(payload["recommendation_parameters"], "simulation.recommendation_parameters",
                     optional=("mode", *RECOMMENDATION_DEFAULTS))
         mode = p.get("mode", "off")
         if mode not in ("off", *RECOMMENDATION_MODES):
-            raise ValidationError("simulation.recommendation_parameters.mode", "须为 off、xiaohongshu_like_v1 或 xiaohongshu_public_v2")
+            raise ValidationError("simulation.recommendation_parameters.mode", "不支持该推荐算法，允许 off、" + "、".join(RECOMMENDATION_MODES))
         if mode in RECOMMENDATION_MODES and duration is None:
-            raise ValidationError("simulation.time_parameters.duration_minutes", "小红书式推荐须设置模拟总时长")
+            raise ValidationError("simulation.time_parameters.duration_minutes", "平台推荐须设置模拟总时长")
+        if mode == WEIBO_RECOMMENDATION_MODE and dataset["platform"]["platform_id"] != "weibo":
+            raise ValidationError("simulation.recommendation_parameters.mode", "微博推荐要求微博平台数据集")
         result["recommendation_parameters"] = {
             "mode": mode,
             "feed_size": _integer(p.get("feed_size", RECOMMENDATION_DEFAULTS["feed_size"]),

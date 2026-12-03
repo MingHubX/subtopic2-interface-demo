@@ -90,6 +90,24 @@ class HotnessEvaluationTests(unittest.TestCase):
         self.assertIsNone(comparison["hotness_correlation_coefficient"])
         self.assertIn("不可定义", comparison["reason"])
 
+    def test_missing_repost_keeps_total_unknown_and_compares_observed_series_on_overlap(self):
+        reference = {
+            "bin_minutes": 30,
+            "source_description": "观测样本缺少转发时间",
+            "points": [
+                {"elapsed_minutes": minute, "original": original, "repost": None, "comment": comment}
+                for minute, original, comment in ((0, 1, 0), (30, 0, 0), (60, 0, 1), (90, 0, 9))
+            ],
+        }
+        result = build_hotness_evaluation({"evaluation_reference": {"hotness": reference}}, result_fixture())["hotness"]
+        self.assertEqual(len(result["simulation"]["points"]), 3)
+        self.assertEqual(result["reference"]["available_series"], ["original", "comment"])
+        self.assertIsNone(result["reference"]["stats"])
+        self.assertTrue(all(point["total"] is None for point in result["reference"]["points"]))
+        self.assertEqual(result["comparison"]["aligned_bins"], 3)
+        self.assertIsNone(result["comparison"]["hotness_correlation_coefficient"])
+        self.assertAlmostEqual(result["comparison"]["pearson_by_series"]["comment"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
