@@ -6,12 +6,14 @@ import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 from contracts import MAX_REQUEST_BYTES, MAX_USERS, MAX_USERS_BY_PLATFORM, ValidationError, validate_dataset, validate_simulation
 from generate_platform_demo_data import SOURCE_PROFILE_FILE, build_xiaohongshu_synthetic
 from generate_weibo_demo_data import build_weibo_profile_dataset
 from platform_registry import platform_config, public_platforms
 from server import APIError, Store, platform_catalog, platform_dataset, write_json
+from weibo_engagement import count_engagement, sample_engagement
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +52,29 @@ def request(dataset):
 
 
 class PlatformBindingTests(unittest.TestCase):
+    def test_weibo_engagement_counts_once_per_user_and_post_and_plays_video_only(self):
+        posts = [
+            {'post_id': 'p1', 'action': 'seed', 'parent_post_id': None},
+            {'post_id': 'p2', 'action': 'endorse', 'parent_post_id': 'p1'},
+            {'post_id': 'p3', 'action': 'comment', 'parent_post_id': 'p1'},
+            {'post_id': 'p4', 'action': 'endorse', 'parent_post_id': 'p3'},
+        ]
+        observations = [
+            dict(observation_id=f'o{i}', post_id=post_id, target_user_id='u1', step=i, elapsed_minutes=i * 30,
+                 delivery_channel='recommendation' if i < 3 else 'share')
+            for i, post_id in enumerate(('p1', 'p1', 'p2', 'p3', 'p4'), 1)
+        ]
+        profiles = {'u1': {'interests': ['科技'], 'activity_level': 0.6}}
+        content = {'modality': 'short_video', 'metadata': {'weibo_topics': ['科技']}}
+        rng = SimpleNamespace(random=lambda: 0.0)
+        events = sample_engagement(content, posts, observations, profiles, rng)
+        self.assertEqual([event['observation_id'] for event in events], ['o1', 'o3', 'o4', 'o5'])
+        self.assertEqual([event['played'] for event in events], [True, True, False, False])
+        self.assertEqual(count_engagement(events), {'likes': 4, 'collections': 4, 'plays': 2})
+        content['modality'] = 'text'
+        self.assertEqual(count_engagement(sample_engagement(content, posts, observations, profiles, rng)),
+                         {'likes': 4, 'collections': 4, 'plays': 0})
+
     def test_each_platform_has_one_fixed_recommendation_mode(self):
         self.assertEqual([item["platform_id"] for item in public_platforms()], ["xiaohongshu", "weibo"])
         self.assertEqual(platform_config("xiaohongshu")["recommendation_mode"], "xiaohongshu_public_v2")
@@ -133,7 +158,14 @@ class PlatformBindingTests(unittest.TestCase):
             self.assertEqual(result["metadata"]["recommendation_mode"], "weibo_public_v1")
             self.assertTrue(result["propagation"]["impressions"])
             self.assertNotIn("feedback_events", result["propagation"])
-            self.assertNotIn("simulated_likes", result["summary"])
+            engagement = result["propagation"]["engagement_events"]
+            self.assertEqual({event['observation_id'] for event in engagement},
+                             {row['observation_id'] for row in result['propagation']['observations']})
+            for metric, count in count_engagement(engagement).items():
+                self.assertEqual(result['summary']['simulated_' + metric], count)
+                self.assertEqual(sum(row['new_' + metric] for row in result['timeseries']['items']), count)
+            self.assertEqual(result['summary']['simulated_plays'], 0)
+            self.assertEqual(result['summary']['seed_post_interactions']['plays'], 0)
             reference = result["evaluation"]["hotness"]["reference"]
             self.assertEqual(reference["available_series"], ["original", "comment"])
             self.assertIsNone(reference["points"][0]["total"])

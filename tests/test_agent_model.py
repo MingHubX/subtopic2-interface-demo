@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from agent_model import run_agent_simulation, validate_decision
 from agent_policy import RulePolicy
+from contracts import validate_simulation
 
 
 def fixture(values=(0.8, 0.2, -0.2), edges=None):
@@ -32,7 +33,7 @@ def request(data, steps=8, **agent_parameters):
             "opinion_parameters": {"confidence_threshold": 2, "convergence_rate": 0.25,
                                    "endorse_probability": 1, "criticize_probability": 1},
             "time_parameters": {"step_minutes": 1, "half_life_minutes": 43200},
-            "agent_parameters": {"memory_limit": 40, "retrieval_count": 5, "max_posts_per_agent": 3,
+            "agent_parameters": {"memory_limit": 40, "retrieval_count": 5,
                                  "cooldown_steps": 2, "reflection_interval": 3, **agent_parameters}}
 
 
@@ -50,10 +51,11 @@ class ConstantRandom:
 
 
 class EagerPolicy:
-    """Deterministic test policy respecting explicit limits and deferred plans."""
-    def __init__(self, action="endorse", publish=True):
+    """Deterministic test policy that can choose to stop publishing."""
+    def __init__(self, action="endorse", publish=True, stop_after=None):
         self.action = action
         self.publish = publish
+        self.stop_after = stop_after
         self.contexts = []
 
     def decide(self, context, rng):
@@ -64,7 +66,7 @@ class EagerPolicy:
         decision = {"action": "read", "source_post_id": source["post_id"], "observation_id": source["observation_id"],
                     "evidence_memory_ids": [item["memory_id"] for item in context["memories"]],
                     "scheduled_step": None, "reason": "受控测试策略", "_publication_probability": 1.0}
-        if not self.publish or context["post_count"] >= context["agent_parameters"]["max_posts_per_agent"]:
+        if not self.publish or (self.stop_after is not None and context["post_count"] >= self.stop_after):
             return decision
         if context["step"] < context["next_allowed_step"]:
             decision.update(scheduled_step=context["next_allowed_step"], _planned_action=self.action)
@@ -102,15 +104,16 @@ class AgentModelTests(unittest.TestCase):
 
     def test_repeated_publications_are_posts_not_duplicate_first_participation(self):
         data = fixture(edges=[(1, 2), (2, 3), (3, 1)])
-        result = run(data, request(data, steps=12), EagerPolicy())
+        body = validate_simulation(request(data, steps=18, cooldown_steps=1, max_posts_per_agent=1), data)
+        self.assertNotIn("max_posts_per_agent", body["agent_parameters"])
+        result = run(data, body, EagerPolicy())
         self.assertEqual(result["summary"]["total_activated_users"], 3)
-        self.assertEqual(result["summary"]["total_posts"], 9)
-        self.assertEqual(result["summary"]["repeated_publications"], 6)
+        self.assertEqual(result["summary"]["total_posts"], 19)
+        self.assertEqual(result["summary"]["repeated_publications"], 16)
         self.assertEqual(len(result["graph"]["edges"]), 2)
-        self.assertEqual(len(result["propagation"]["edges"]), 8)
-        self.assertEqual(result["summary"]["endorse_transmissions"], 8)
-        for item in result["agents"]["items"]:
-            self.assertEqual(item["post_count"], 3)
+        self.assertEqual(len(result["propagation"]["edges"]), 18)
+        self.assertEqual(result["summary"]["endorse_transmissions"], 18)
+        self.assertEqual(sorted(item["post_count"] for item in result["agents"]["items"]), [6, 6, 7])
 
     def test_cooldown_creates_a_plan_and_executes_without_new_contact(self):
         data = fixture((0.8, 0.2), edges=[(1, 2), (2, 1)])
@@ -140,7 +143,6 @@ class AgentModelTests(unittest.TestCase):
             steps = [post["step"] for post in result["propagation"]["posts"] if post["author_id"] == uid]
             self.assertEqual(len(steps), len(set(steps)))
             self.assertTrue(all(b - a >= 4 for a, b in zip(steps, steps[1:])))
-            self.assertLessEqual(len(steps), 3)
 
     def test_memory_and_observed_text_are_private_even_for_multiple_sources(self):
         data = fixture((0.8, 0.8, 0.2, -0.2), edges=[(1, 3), (2, 4)])
@@ -339,17 +341,15 @@ class AgentModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "another agent"):
             run(data, policy=ImpersonatingPolicy())
 
-    def test_policy_cannot_raise_its_own_post_cap_or_remove_cooldown(self):
+    def test_policy_cannot_remove_its_own_cooldown(self):
         data = fixture((0.8, 0.2), edges=[(1, 2), (2, 1)])
         class OverpostingPolicy(EagerPolicy):
             def decide(self, context, rng):
-                context["post_count"] = 0
                 context["next_allowed_step"] = 0
-                context["agent_parameters"]["max_posts_per_agent"] = 1000
                 context["plan"] = None
                 return super().decide(context, rng)
-        with self.assertRaisesRegex(ValueError, "limit|cooldown"):
-            run(data, request(data, max_posts_per_agent=1), OverpostingPolicy())
+        with self.assertRaisesRegex(ValueError, "publication violates cooldown"):
+            run(data, request(data, cooldown_steps=3), OverpostingPolicy())
 
     def test_invalid_policy_action_and_fabricated_source_fail_explicitly(self):
         data = fixture((0.8, 0.2))
@@ -395,7 +395,7 @@ class RulePolicyTests(unittest.TestCase):
         return {"user_id": "u2", "role": "audience", "profile_used": {"activity_level": 1, "interests": ["文旅"]},
                 "opinion": 1.0, "step": 2, "post_count": 0, "next_allowed_step": 0,
                 "opinion_parameters": {"endorse_probability": 1, "criticize_probability": 0},
-                "agent_parameters": {"max_posts_per_agent": 3}, "plan": None,
+                "agent_parameters": {"cooldown_steps": 2}, "plan": None,
                 "memories": [{"memory_id": "m-o1", "post_id": "p1", "observation_id": "o1", "stance": 1, "relevance": 1}],
                 "reflections": []}
 

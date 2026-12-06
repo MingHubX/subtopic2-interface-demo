@@ -153,8 +153,8 @@ class DurationModelTests(unittest.TestCase):
     def test_waiting_plan_executes_within_horizon_and_idle_tail_keeps_running(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
         body = duration_request(data, duration=10, step_minutes=1, half_life=43200,
-                                cooldown_steps=4, max_posts_per_agent=2)
-        result = simulate(data, body)
+                                cooldown_steps=4)
+        result = simulate(data, body, policy=EagerPolicy(stop_after=2))
         self.assertEqual([row['step'] for row in result['propagation']['posts']], [0, 1, 4, 5])
         self.assertEqual(result['summary']['steps_completed'], 10)
         self.assertEqual(result['summary']['finished_reason'], 'horizon_reached')

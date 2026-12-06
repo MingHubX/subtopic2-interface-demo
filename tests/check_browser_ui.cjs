@@ -40,7 +40,7 @@ async function importFile(page,name,data){await page.locator('#fileInput').setIn
         }
         return original(url,options);
       };
-      window.addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('#stepsInput')){const field=document.createElement('div');field.className='field';field.innerHTML='<label for="stepsInput">历史固定窗口测试步数</label><input id="stepsInput" type="number" min="1" max="100" value="12">';document.querySelector('#naturalStopInfo').after(field)}document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
+      window.addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('#stepsInput')){const field=document.createElement('div');field.className='field';field.innerHTML='<label for="stepsInput">历史固定窗口测试步数</label><input id="stepsInput" type="number" min="1" max="100" value="12">';document.querySelector('#naturalStopInfo').after(field)}document.querySelector('#stepsInput').value='12'});
     });
 await page.goto(BASE);await page.locator('#opinionExampleBtn').waitFor();
   await record('initial state disables simulation',async()=>{assert.ok(await page.locator('#runBtn').isDisabled());return {}});

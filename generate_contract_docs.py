@@ -4,7 +4,7 @@ from pathlib import Path
 from capabilities import service_capabilities
 from api_policy import API_ENDPOINTS, PROMPT_VERSION
 from bdi_policy import BDI_PROMPT_VERSION, EMOTIONS
-from contracts import MAX_POSTS_PER_AGENT, MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_SUPPORTED_USERS, MAX_USERS, MAX_USERS_BY_PLATFORM, RECOMMENDATION_MODES
+from contracts import MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_SUPPORTED_USERS, MAX_USERS, MAX_USERS_BY_PLATFORM, RECOMMENDATION_MODES
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / 'docs'
@@ -14,7 +14,6 @@ IDENTIFIER = {'type': 'string', 'pattern': '^[A-Za-z0-9_-]{1,80}$', 'minLength':
 ENGINES = ['ic_demo', 'ic_deffuant_demo', 'local_agent_demo', 'ollama_agent_demo']
 OPINION = {'type': 'number', 'minimum': -1, 'maximum': 1}
 PROBABILITY = {'type': 'number', 'minimum': 0, 'maximum': 1}
-MAX_POSTS = MAX_SUPPORTED_USERS * MAX_POSTS_PER_AGENT
 
 
 def text(length=200, minimum=1):
@@ -133,15 +132,17 @@ agent_parameter_properties = {
                      'description': '每个用户保留的外部接触记忆上限；完整接触账本另行保存。'},
     'retrieval_count': {'type': 'integer', 'minimum': 1, 'maximum': 10, 'default': 5,
                         'description': '一次决策最多检索的记忆数，不得大于memory_limit。'},
-    'max_posts_per_agent': {'type': 'integer', 'minimum': 1, 'maximum': MAX_POSTS_PER_AGENT, 'default': 3,
-                            'description': '每位用户在本次任务中的发帖总上限，包含种子帖。'},
     'cooldown_steps': {'type': 'integer', 'minimum': 1, 'maximum': 10, 'default': 2,
                        'description': '同一用户两次发表之间的最小轮次间隔。'},
     'reflection_interval': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 3,
                             'description': '规则反思的轮次间隔；需要至少两条已接触消息作为依据。'},
 }
-agent_parameters = obj(agent_parameter_properties, [])
-normalized_agent_parameters = obj(agent_parameter_properties, agent_parameter_properties)
+compatible_agent_parameters = {
+    **agent_parameter_properties,
+    'max_posts_per_agent': {'deprecated': True, 'description': '供旧请求和历史结果兼容，新任务提交时忽略此字段。'},
+}
+agent_parameters = obj(compatible_agent_parameters, [])
+normalized_agent_parameters = obj(compatible_agent_parameters, agent_parameter_properties)
 # There are only five valid memory limits below the retrieval maximum.
 agent_parameter_constraints = [{
     'if': {'properties': {'memory_limit': {'const': limit}}, 'required': ['memory_limit']},
@@ -292,6 +293,7 @@ metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version
                            'evaluation_model': {'const': 'posim_hotness_calibration_v1'},
                            'evaluation_version': text(80),
                            'hotness_reference_available': {'type': 'boolean'},
+                           'weibo_engagement_model': text(100),
                            'elapsed_time_unit': {'const': 'minute'},
                            'limitations': array({'type': 'string'}, 0, 30)},
             'additionalProperties': True}
@@ -309,9 +311,13 @@ summary = {'type': 'object', 'properties': {
     **{k: {'type': 'integer', 'minimum': 0, 'description': '平台推荐模式的模拟展示与打开统计。'}
        for k in ['simulated_impressions', 'simulated_opens', 'recommended_impressions',
                  'relation_impressions', 'recommendation_opens', 'nonrelation_recommendation_opens']},
-    **{k: {'type': 'integer', 'minimum': 0, 'description': '推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。'}
+    **{k: {'type': 'integer', 'minimum': 0, 'description': '整场仿真的行为计数，尚未经真实行为日志校准。'}
        for k in ['simulated_completed_views', 'simulated_likes', 'simulated_collections',
                  'simulated_not_interested', 'recommendation_comments', 'recommendation_shares']},
+    'simulated_plays': {'type': 'integer', 'minimum': 0, 'description': '微博仿真中成功开始播放的视频次数，每个用户每条帖子最多一次。'},
+    'seed_post_interactions': obj({
+        key: {'type': 'integer', 'minimum': 0} for key in ['likes', 'collections', 'plays', 'reposts', 'comments']
+    }, ['likes', 'collections', 'plays', 'reposts', 'comments']),
     'simulated_watch_seconds': {'type': 'number', 'minimum': 0,
                                 'description': '合成观看／阅读秒数总和，不是平台实测时长。'},
     **{k: {'type': 'integer', 'minimum': 0} for k in ['share_contacts', 'recommendation_reached_users',
@@ -330,13 +336,14 @@ time_item = obj({
     'activation_rate': {'type': 'number', 'minimum': 0, 'maximum': 1},
     'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
     'new_posts': {'type': 'integer', 'minimum': 0, 'maximum': MAX_SUPPORTED_USERS},
-    'cumulative_posts': {'type': 'integer', 'minimum': 0, 'maximum': MAX_POSTS},
+    'cumulative_posts': {'type': 'integer', 'minimum': 0},
     'new_impressions': {'type': 'integer', 'minimum': 0},
     'cumulative_impressions': {'type': 'integer', 'minimum': 0},
     'new_opens': {'type': 'integer', 'minimum': 0},
     'new_completed_views': {'type': 'integer', 'minimum': 0},
     'new_likes': {'type': 'integer', 'minimum': 0},
     'new_collections': {'type': 'integer', 'minimum': 0},
+    'new_plays': {'type': 'integer', 'minimum': 0},
     'new_not_interested': {'type': 'integer', 'minimum': 0},
     'new_share_contacts': {'type': 'integer', 'minimum': 0},
 }, ['step', 'new_activated_users', 'cumulative_activated_users', 'active_spreaders', 'activation_rate'])
@@ -450,9 +457,9 @@ agent_item = obj({
                          'initial_emotions': obj({key: PROBABILITY for key in EMOTIONS}, [])}, ['activity_level', 'interests']),
     'bdi_state': {'type': ['object', 'null'], 'additionalProperties': True, 'description': '完成三阶段后的本人认知状态，尚未触发时为null。'},
     'opinion': OPINION, 'memory_count': {'type': 'integer', 'minimum': 0, 'maximum': 100},
-    'post_count': {'type': 'integer', 'minimum': 0, 'maximum': 5},
-    'seen_posts': {**array(IDENTIFIER, 0, MAX_POSTS), 'uniqueItems': True},
-    'shown_posts': {**array(IDENTIFIER, 0, MAX_POSTS), 'uniqueItems': True,
+    'post_count': {'type': 'integer', 'minimum': 0},
+    'seen_posts': {**array(IDENTIFIER, 0, None), 'uniqueItems': True},
+    'shown_posts': {**array(IDENTIFIER, 0, None), 'uniqueItems': True,
                     'description': '推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。'},
     'recommendation_feedback': {'type': 'object', 'additionalProperties': True,
                                 'description': '该用户合成私人反馈的正负主题摘要；calibrated固定为false，不是输入画像事实。'},
@@ -555,11 +562,20 @@ feedback_event = obj({
     'elapsed_minutes', 'opened', 'watch_seconds', 'completion_rate', 'completed_view', 'liked',
     'collected', 'not_interested', 'primary_feedback', 'public_action', 'public_post_id',
     'topic_labels', 'feedback_source', 'calibrated', 'model_version', 'sampled_probabilities'])
+engagement_event = obj({
+    'observation_id': IDENTIFIER, 'post_id': IDENTIFIER, 'target_user_id': IDENTIFIER,
+    'delivery_channel': {'enum': ['share', 'recommendation']}, 'step': STEP, 'elapsed_minutes': MINUTES,
+    **{key: {'type': 'boolean'} for key in ['liked', 'collected', 'played', 'video_eligible']},
+    'sampled_probabilities': obj({key: PROBABILITY for key in ['liked', 'collected', 'played']},
+                                ['liked', 'collected', 'played']),
+}, ['observation_id', 'post_id', 'target_user_id', 'delivery_channel', 'step', 'elapsed_minutes',
+    'video_eligible', 'liked', 'collected', 'played', 'sampled_probabilities'])
 propagation = obj({
-    'graph_type': {'const': 'simulated_post_forest'}, 'posts': array(post, 1, MAX_POSTS),
-    'edges': array(post_edge, 0, MAX_POSTS - 1), 'observations': array(observation, 0, None),
+    'graph_type': {'const': 'simulated_post_forest'}, 'posts': array(post, 1, None),
+    'edges': array(post_edge, 0, None), 'observations': array(observation, 0, None),
     'impressions': array(recommendation_impression, 0, None),
     'feedback_events': array(feedback_event, 0, None),
+    'engagement_events': array(engagement_event, 0, None),
 }, ['graph_type', 'posts', 'edges', 'observations'])
 
 agents['properties']['cognitive_architecture'] = {'enum': ['direct', 'posim_bdi']}

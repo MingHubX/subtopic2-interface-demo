@@ -3586,13 +3586,6 @@
                 "default": 5,
                 "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
               },
-              "max_posts_per_agent": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5,
-                "default": 3,
-                "description": "每位用户在本次任务中的发帖总上限，包含种子帖。"
-              },
               "cooldown_steps": {
                 "type": "integer",
                 "minimum": 1,
@@ -3606,6 +3599,10 @@
                 "maximum": 20,
                 "default": 3,
                 "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+              },
+              "max_posts_per_agent": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
               }
             },
             "additionalProperties": false,
@@ -4330,7 +4327,6 @@
             "required": [
               "memory_limit",
               "retrieval_count",
-              "max_posts_per_agent",
               "cooldown_steps",
               "reflection_interval"
             ],
@@ -4349,13 +4345,6 @@
                 "default": 5,
                 "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
               },
-              "max_posts_per_agent": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5,
-                "default": 3,
-                "description": "每位用户在本次任务中的发帖总上限，包含种子帖。"
-              },
               "cooldown_steps": {
                 "type": "integer",
                 "minimum": 1,
@@ -4369,6 +4358,10 @@
                 "maximum": 20,
                 "default": 3,
                 "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+              },
+              "max_posts_per_agent": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
               }
             },
             "additionalProperties": false,
@@ -4728,6 +4721,11 @@
           "hotness_reference_available": {
             "type": "boolean"
           },
+          "weibo_engagement_model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
           "elapsed_time_unit": {
             "const": "minute"
           },
@@ -4942,32 +4940,70 @@
           "simulated_completed_views": {
             "type": "integer",
             "minimum": 0,
-            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+            "description": "整场仿真的行为计数，尚未经真实行为日志校准。"
           },
           "simulated_likes": {
             "type": "integer",
             "minimum": 0,
-            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+            "description": "整场仿真的行为计数，尚未经真实行为日志校准。"
           },
           "simulated_collections": {
             "type": "integer",
             "minimum": 0,
-            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+            "description": "整场仿真的行为计数，尚未经真实行为日志校准。"
           },
           "simulated_not_interested": {
             "type": "integer",
             "minimum": 0,
-            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+            "description": "整场仿真的行为计数，尚未经真实行为日志校准。"
           },
           "recommendation_comments": {
             "type": "integer",
             "minimum": 0,
-            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+            "description": "整场仿真的行为计数，尚未经真实行为日志校准。"
           },
           "recommendation_shares": {
             "type": "integer",
             "minimum": 0,
-            "description": "推荐反馈闭环的合成计数，尚未用课题一真实行为日志校准。"
+            "description": "整场仿真的行为计数，尚未经真实行为日志校准。"
+          },
+          "simulated_plays": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "微博仿真中成功开始播放的视频次数，每个用户每条帖子最多一次。"
+          },
+          "seed_post_interactions": {
+            "type": "object",
+            "required": [
+              "likes",
+              "collections",
+              "plays",
+              "reposts",
+              "comments"
+            ],
+            "properties": {
+              "likes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "collections": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "plays": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reposts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "comments": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
           },
           "simulated_watch_seconds": {
             "type": "number",
@@ -5435,11 +5471,10 @@
               "default_parameters": {
                 "memory_limit": 40,
                 "retrieval_count": 5,
-                "max_posts_per_agent": 3,
                 "cooldown_steps": 2,
                 "reflection_interval": 3
               },
-              "max_posts_per_agent": 5,
+              "max_posts_per_agent": null,
               "memory_limit_per_agent": 100,
               "future_llm_policy_implemented": true,
               "llm_policy_engine": "ollama_agent_demo"
@@ -5458,6 +5493,7 @@
               "api_key_header": "X-Model-Api-Key",
               "api_key_required": true,
               "max_concurrent_jobs": 1,
+              "weibo_deepseek_direct_max_concurrent_calls": 16,
               "default_parameters": {
                 "max_calls": 80,
                 "timeout_seconds": 60,
@@ -5549,8 +5585,8 @@
               ],
               "requires_duration_minutes": true,
               "engine_versions": {
-                "local_agent_demo": "local-agent-demo-1.0-weibo",
-                "ollama_agent_demo": "api-agent-demo-1.0-weibo"
+                "local_agent_demo": "local-agent-demo-1.2-weibo",
+                "ollama_agent_demo": "api-agent-demo-1.2-weibo"
               },
               "weights": {
                 "relation_strength": 0.35,
@@ -5560,7 +5596,13 @@
               },
               "weights_calibrated": false,
               "delivery_mode": "share_plus_recommendation",
-              "private_feedback_recorded": [],
+              "private_feedback_recorded": [
+                "liked",
+                "collected",
+                "played"
+              ],
+              "private_feedback_calibrated": false,
+              "engagement_ledger": "engagement_events",
               "observation_binding": [
                 "platform_id",
                 "event_id"
@@ -5641,7 +5683,7 @@
             "cohorts": "按唯一主圈层统计；分母为导入人数，空圈层比例为null。",
             "opinions": "态度及两种Agent引擎提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。",
             "agents": "两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与外部 API 决策由元数据区分。",
-            "propagation": "两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；推荐模式另提供展示账本impressions与反馈账本feedback_events，打开后才形成observation。私人反馈为未校准合成规则。",
+            "propagation": "两种 Agent 引擎提供模拟接触、帖子与传播边。推荐模式提供展示记录 impressions。小红书提供 feedback_events，微博提供 engagement_events。私人反馈由未校准规则抽样。",
             "llm": "仅外部 API Agent（历史引擎名 ollama_agent_demo）提供实际模型请求、原始响应、字段错误、修复／重试／跳过记录、版本、耗时与token统计；不是模型内部思维链。",
             "unavailable_metrics": [
               "real_exposure_users",
@@ -6196,7 +6238,6 @@
         "required": [
           "memory_limit",
           "retrieval_count",
-          "max_posts_per_agent",
           "cooldown_steps",
           "reflection_interval"
         ],
@@ -6215,13 +6256,6 @@
             "default": 5,
             "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
           },
-          "max_posts_per_agent": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5,
-            "default": 3,
-            "description": "每位用户在本次任务中的发帖总上限，包含种子帖。"
-          },
           "cooldown_steps": {
             "type": "integer",
             "minimum": 1,
@@ -6235,6 +6269,10 @@
             "maximum": 20,
             "default": 3,
             "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+          },
+          "max_posts_per_agent": {
+            "deprecated": true,
+            "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
           }
         },
         "additionalProperties": false,
@@ -6357,7 +6395,6 @@
             "required": [
               "memory_limit",
               "retrieval_count",
-              "max_posts_per_agent",
               "cooldown_steps",
               "reflection_interval"
             ],
@@ -6376,13 +6413,6 @@
                 "default": 5,
                 "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
               },
-              "max_posts_per_agent": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5,
-                "default": 3,
-                "description": "每位用户在本次任务中的发帖总上限，包含种子帖。"
-              },
               "cooldown_steps": {
                 "type": "integer",
                 "minimum": 1,
@@ -6396,6 +6426,10 @@
                 "maximum": 20,
                 "default": 3,
                 "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+              },
+              "max_posts_per_agent": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
               }
             },
             "additionalProperties": false,
@@ -6633,8 +6667,7 @@
                 },
                 "post_count": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5
+                  "minimum": 0
                 },
                 "seen_posts": {
                   "type": "array",
@@ -6645,7 +6678,6 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 25000,
                   "uniqueItems": true
                 },
                 "shown_posts": {
@@ -6657,7 +6689,6 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 25000,
                   "uniqueItems": true,
                   "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                 },
@@ -7277,8 +7308,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 1,
-            "maxItems": 25000
+            "minItems": 1
           },
           "edges": {
             "type": "array",
@@ -7368,8 +7398,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 24999
+            "minItems": 0
           },
           "observations": {
             "type": "array",
@@ -7853,6 +7882,99 @@
                   "type": "number",
                   "minimum": 3,
                   "maximum": 600
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0
+          },
+          "engagement_events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "observation_id",
+                "post_id",
+                "target_user_id",
+                "delivery_channel",
+                "step",
+                "elapsed_minutes",
+                "video_eligible",
+                "liked",
+                "collected",
+                "played",
+                "sampled_probabilities"
+              ],
+              "properties": {
+                "observation_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "post_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "target_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "delivery_channel": {
+                  "enum": [
+                    "share",
+                    "recommendation"
+                  ]
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "liked": {
+                  "type": "boolean"
+                },
+                "collected": {
+                  "type": "boolean"
+                },
+                "played": {
+                  "type": "boolean"
+                },
+                "video_eligible": {
+                  "type": "boolean"
+                },
+                "sampled_probabilities": {
+                  "type": "object",
+                  "required": [
+                    "liked",
+                    "collected",
+                    "played"
+                  ],
+                  "properties": {
+                    "liked": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "collected": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "played": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "additionalProperties": false
@@ -9769,8 +9891,7 @@
                 },
                 "cumulative_posts": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 25000
+                  "minimum": 0
                 },
                 "new_impressions": {
                   "type": "integer",
@@ -9793,6 +9914,10 @@
                   "minimum": 0
                 },
                 "new_collections": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "new_plays": {
                   "type": "integer",
                   "minimum": 0
                 },
@@ -10502,7 +10627,6 @@
             "required": [
               "memory_limit",
               "retrieval_count",
-              "max_posts_per_agent",
               "cooldown_steps",
               "reflection_interval"
             ],
@@ -10521,13 +10645,6 @@
                 "default": 5,
                 "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
               },
-              "max_posts_per_agent": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5,
-                "default": 3,
-                "description": "每位用户在本次任务中的发帖总上限，包含种子帖。"
-              },
               "cooldown_steps": {
                 "type": "integer",
                 "minimum": 1,
@@ -10541,6 +10658,10 @@
                 "maximum": 20,
                 "default": 3,
                 "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+              },
+              "max_posts_per_agent": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
               }
             },
             "additionalProperties": false,
@@ -10778,8 +10899,7 @@
                 },
                 "post_count": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5
+                  "minimum": 0
                 },
                 "seen_posts": {
                   "type": "array",
@@ -10790,7 +10910,6 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 25000,
                   "uniqueItems": true
                 },
                 "shown_posts": {
@@ -10802,7 +10921,6 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 25000,
                   "uniqueItems": true,
                   "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                 },
@@ -11430,8 +11548,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 1,
-            "maxItems": 25000
+            "minItems": 1
           },
           "edges": {
             "type": "array",
@@ -11521,8 +11638,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 24999
+            "minItems": 0
           },
           "observations": {
             "type": "array",
@@ -12006,6 +12122,99 @@
                   "type": "number",
                   "minimum": 3,
                   "maximum": 600
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 0
+          },
+          "engagement_events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "observation_id",
+                "post_id",
+                "target_user_id",
+                "delivery_channel",
+                "step",
+                "elapsed_minutes",
+                "video_eligible",
+                "liked",
+                "collected",
+                "played",
+                "sampled_probabilities"
+              ],
+              "properties": {
+                "observation_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "post_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "target_user_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "delivery_channel": {
+                  "enum": [
+                    "share",
+                    "recommendation"
+                  ]
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "elapsed_minutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "liked": {
+                  "type": "boolean"
+                },
+                "collected": {
+                  "type": "boolean"
+                },
+                "played": {
+                  "type": "boolean"
+                },
+                "video_eligible": {
+                  "type": "boolean"
+                },
+                "sampled_probabilities": {
+                  "type": "object",
+                  "required": [
+                    "liked",
+                    "collected",
+                    "played"
+                  ],
+                  "properties": {
+                    "liked": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "collected": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "played": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "additionalProperties": false
@@ -12501,8 +12710,7 @@
                     },
                     "cumulative_posts": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 25000
+                      "minimum": 0
                     },
                     "new_impressions": {
                       "type": "integer",
@@ -12525,6 +12733,10 @@
                       "minimum": 0
                     },
                     "new_collections": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "new_plays": {
                       "type": "integer",
                       "minimum": 0
                     },
@@ -13202,7 +13414,6 @@
                 "required": [
                   "memory_limit",
                   "retrieval_count",
-                  "max_posts_per_agent",
                   "cooldown_steps",
                   "reflection_interval"
                 ],
@@ -13221,13 +13432,6 @@
                     "default": 5,
                     "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
                   },
-                  "max_posts_per_agent": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 5,
-                    "default": 3,
-                    "description": "每位用户在本次任务中的发帖总上限，包含种子帖。"
-                  },
                   "cooldown_steps": {
                     "type": "integer",
                     "minimum": 1,
@@ -13241,6 +13445,10 @@
                     "maximum": 20,
                     "default": 3,
                     "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+                  },
+                  "max_posts_per_agent": {
+                    "deprecated": true,
+                    "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
                   }
                 },
                 "additionalProperties": false,
@@ -13478,8 +13686,7 @@
                     },
                     "post_count": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 5
+                      "minimum": 0
                     },
                     "seen_posts": {
                       "type": "array",
@@ -13490,7 +13697,6 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 25000,
                       "uniqueItems": true
                     },
                     "shown_posts": {
@@ -13502,7 +13708,6 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 25000,
                       "uniqueItems": true,
                       "description": "推荐模式中该用户已被模拟展示的帖子，不等同于实际打开。"
                     },
@@ -14122,8 +14327,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 1,
-                "maxItems": 25000
+                "minItems": 1
               },
               "edges": {
                 "type": "array",
@@ -14213,8 +14417,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 0,
-                "maxItems": 24999
+                "minItems": 0
               },
               "observations": {
                 "type": "array",
@@ -14698,6 +14901,99 @@
                       "type": "number",
                       "minimum": 3,
                       "maximum": 600
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0
+              },
+              "engagement_events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "observation_id",
+                    "post_id",
+                    "target_user_id",
+                    "delivery_channel",
+                    "step",
+                    "elapsed_minutes",
+                    "video_eligible",
+                    "liked",
+                    "collected",
+                    "played",
+                    "sampled_probabilities"
+                  ],
+                  "properties": {
+                    "observation_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "post_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "target_user_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "delivery_channel": {
+                      "enum": [
+                        "share",
+                        "recommendation"
+                      ]
+                    },
+                    "step": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "elapsed_minutes": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "liked": {
+                      "type": "boolean"
+                    },
+                    "collected": {
+                      "type": "boolean"
+                    },
+                    "played": {
+                      "type": "boolean"
+                    },
+                    "video_eligible": {
+                      "type": "boolean"
+                    },
+                    "sampled_probabilities": {
+                      "type": "object",
+                      "required": [
+                        "liked",
+                        "collected",
+                        "played"
+                      ],
+                      "properties": {
+                        "liked": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "collected": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "played": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false

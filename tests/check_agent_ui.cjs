@@ -6,7 +6,7 @@ const path=require('node:path');
 const BASE=process.env.DEMO_TEST_URL||'http://127.0.0.1:8765';
 const OUT=path.resolve(__dirname,'../output/playwright/agents');
 const checks=[];
-const defaults={memory_limit:40,retrieval_count:5,max_posts_per_agent:3,cooldown_steps:2,reflection_interval:3};
+const defaults={memory_limit:40,retrieval_count:5,cooldown_steps:2,reflection_interval:3};
 async function record(name,fn){await fn();checks.push({name,status:'pass'});console.log('PASS '+name);}
 async function ready(page){await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
 async function done(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:30000});}
@@ -34,7 +34,7 @@ async function choose(page,user){await page.locator('#agentSelect').selectOption
         }
         return original(url,options);
       };
-      window.addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('#stepsInput')){const field=document.createElement('div');field.className='field';field.innerHTML='<label for="stepsInput">历史固定窗口测试步数</label><input id="stepsInput" type="number" min="1" max="100" value="12">';document.querySelector('#naturalStopInfo').after(field)}document.querySelector('#stepsInput').value='12';document.querySelector('#maxPostsInput').value='3'});
+      window.addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('#stepsInput')){const field=document.createElement('div');field.className='field';field.innerHTML='<label for="stepsInput">历史固定窗口测试步数</label><input id="stepsInput" type="number" min="1" max="100" value="12">';document.querySelector('#naturalStopInfo').after(field)}document.querySelector('#stepsInput').value='12'});
     });
 await page.goto(BASE);
     await record('one local Agent example exposes bounded local settings',async()=>{
@@ -42,17 +42,17 @@ await page.goto(BASE);
       assert.equal(await page.locator('.load-actions .button.primary').count(),1);
       assert.equal(await page.locator('#opinionExampleBtn').textContent(),'加载 Agent 示例');
       assert.ok((await page.locator('#agentSettingsTitle').textContent()).includes('外部模型 API'));
-      assert.ok(await page.locator('#maxPostsInput').isDisabled());
+      assert.equal(await page.locator('#maxPostsInput').count(),0);
       await page.locator('#opinionExampleBtn').click();await ready(page);
       assert.ok((await page.locator('#datasetSource').textContent()).includes('synthetic-yunnan-agents-'));
-      assert.equal(await page.locator('#maxPostsInput').inputValue(),'3');assert.equal(await page.locator('#cooldownInput').inputValue(),'2');
+      assert.equal(await page.locator('#cooldownInput').inputValue(),'2');
       assert.equal(await page.locator('a[href="/api/v1/example-dataset"]').count(),0);
     });
     let result;
     await record('real requests carry Agent, opinion and time parameters and controls lock while busy',async()=>{
       let release;const gate=new Promise(resolve=>{release=resolve});const hold=async route=>{await gate;await route.continue()};await page.route('**/api/v1/simulations',hold);
       const pending=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/v1/simulations'&&response.request().method()==='POST');
-      try{await page.locator('#runBtn').click();await page.waitForFunction(()=>document.querySelector('#simulationForm').getAttribute('aria-busy')==='true');for(const id of ['maxPostsInput','cooldownInput','memoryLimitInput','retrievalCountInput','reflectionIntervalInput'])assert.ok(await page.locator('#'+id).isDisabled());}finally{release()}
+      try{await page.locator('#runBtn').click();await page.waitForFunction(()=>document.querySelector('#simulationForm').getAttribute('aria-busy')==='true');for(const id of ['cooldownInput','memoryLimitInput','retrievalCountInput','reflectionIntervalInput'])assert.ok(await page.locator('#'+id).isDisabled());}finally{release()}
       const response=await pending;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.equal(request.engine,'local_agent_demo');assert.deepEqual(request.agent_parameters,defaults);assert.equal(Object.keys(request.opinion_parameters).length,4);assert.deepEqual(request.time_parameters,{step_minutes:30,half_life_minutes:180});
       await done(page);await page.unroute('**/api/v1/simulations',hold);result=await bundle(page,context);
       assert.equal(result.metadata.engine,'local_agent_demo');assert.equal(result.agents.policy,'local_rules');assert.equal(result.agents.items.length,Number((await page.locator('#statUsers').textContent()).replaceAll(',','')));
@@ -88,17 +88,17 @@ await page.goto(BASE);
     });
     await record('all Agent settings reject empty, fractional and out of range values before submission',async()=>{
       const count=requests.length;await page.locator('#agentSettings details summary').click();
-      const values={maxPostsInput:'3',cooldownInput:'2',memoryLimitInput:'40',retrievalCountInput:'5',reflectionIntervalInput:'3'};
-      for(const [id,value] of [['maxPostsInput',''],['maxPostsInput','0'],['maxPostsInput','6'],['maxPostsInput','1.5'],['cooldownInput','11'],['memoryLimitInput','4'],['retrievalCountInput','11'],['reflectionIntervalInput','0']]){for(const [field,valid]of Object.entries(values))await page.locator('#'+field).fill(valid);await page.locator('#'+id).fill(value);assert.ok(await page.locator('#runBtn').isDisabled(),id+' '+value);assert.ok(await page.locator('#apiSubmit').isDisabled());assert.ok(await page.locator('#agentReadiness').isVisible());}
+      const values={cooldownInput:'2',memoryLimitInput:'40',retrievalCountInput:'5',reflectionIntervalInput:'3'};
+      for(const [id,value] of [['cooldownInput','11'],['memoryLimitInput','4'],['retrievalCountInput','11'],['reflectionIntervalInput','0']]){for(const [field,valid]of Object.entries(values))await page.locator('#'+field).fill(valid);await page.locator('#'+id).fill(value);assert.ok(await page.locator('#runBtn').isDisabled(),id+' '+value);assert.ok(await page.locator('#apiSubmit').isDisabled());assert.ok(await page.locator('#agentReadiness').isVisible());}
       for(const [field,valid]of Object.entries(values))await page.locator('#'+field).fill(valid);await page.locator('#memoryLimitInput').fill('5');await page.locator('#retrievalCountInput').fill('6');assert.ok(await page.locator('#runBtn').isDisabled());assert.ok((await page.locator('#agentReadiness').textContent()).includes('不能超过'));assert.equal(requests.length,count);
       for(const [field,valid]of Object.entries(values))await page.locator('#'+field).fill(valid);await ready(page);
     });
     await record('editing an Agent setting clears all old records and the new value reaches the API',async()=>{
-      await page.locator('#maxPostsInput').fill('2');assert.ok(await page.locator('#agentResults').isHidden());assert.equal(await page.locator('#postGraphPlot .post-node').count(),0);assert.equal(await page.locator('#agentMemories li').count(),0);assert.equal(await page.locator('#jobId').textContent(),'尚未提交');assert.ok(await page.locator('#apiAgents').isDisabled());
-      const request=await run(page);assert.equal(request.agent_parameters.max_posts_per_agent,2);result=await bundle(page,context);assert.ok(result.agents.items.every(user=>user.post_count<=2));
+      await page.locator('#cooldownInput').fill('3');assert.ok(await page.locator('#agentResults').isHidden());assert.equal(await page.locator('#postGraphPlot .post-node').count(),0);assert.equal(await page.locator('#agentMemories li').count(),0);assert.equal(await page.locator('#jobId').textContent(),'尚未提交');assert.ok(await page.locator('#apiAgents').isDisabled());
+      const request=await run(page);assert.equal(request.agent_parameters.cooldown_steps,3);assert.ok(!('max_posts_per_agent' in request.agent_parameters));result=await bundle(page,context);assert.equal(result.agents.parameters.cooldown_steps,3);
     });
     await record('local Agent views remain contained at phone, desktop and enlarged content widths',async()=>{
-      await page.locator('#maxPostsInput').fill('3');await run(page);assert.ok(await page.locator('#agentReflections li[data-reflection-id]').count()>0,'default detail should show a user with evidence-backed reflection');
+      await page.locator('#cooldownInput').fill('2');await run(page);assert.ok(await page.locator('#agentReflections li[data-reflection-id]').count()>0,'default detail should show a user with evidence-backed reflection');
       for(const width of [320,390,768,1440,2560])for(const zoom of [1,2]){await page.setViewportSize({width,height:1100});await page.evaluate(value=>{document.documentElement.style.zoom=String(value)},zoom);await page.waitForTimeout(180);const size=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(size.document<=size.viewport+1,'overflow '+width+' zoom '+zoom);}
       await page.evaluate(()=>{document.documentElement.style.zoom=''});await page.setViewportSize({width:1440,height:1100});await page.screenshot({path:path.join(OUT,'agents-desktop.png'),fullPage:true});await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(OUT,'agents-mobile.png'),fullPage:true});await page.locator('#agentSettings').screenshot({path:path.join(OUT,'agent-settings-mobile.png')});await page.locator('#agentResults > .visual-panel').screenshot({path:path.join(OUT,'post-path-mobile.png')});await page.locator('#agentDetail').screenshot({path:path.join(OUT,'agent-detail-mobile.png')});
     });

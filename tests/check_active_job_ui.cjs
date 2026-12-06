@@ -115,7 +115,7 @@ async function restoredForm(page,recommendationMode='off'){
  assert.equal(await page.locator('#stepMinutesInput').inputValue(),'30');
  assert.equal(await page.locator('#halfLifeValueInput').inputValue(),'3');
  assert.equal(await page.locator('#durationDaysInput').inputValue(),'0.25');
- assert.equal(await page.locator('#maxPostsInput').inputValue(),'2');
+ assert.equal(await page.locator('#maxPostsInput').count(),0);
  assert.equal(await page.locator('#cooldownInput').inputValue(),'3');
  assert.equal(await page.locator('#recommendationModeInput').inputValue(),recommendationMode);
  assert.ok(await page.locator('#publisherList input[value="u1"]').isChecked());

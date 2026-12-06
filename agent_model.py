@@ -13,7 +13,7 @@ import hashlib
 import json
 import math
 import random
-from collections import Counter
+from collections import Counter, defaultdict
 
 from agent_policy import ACTIONS, PUBLICATION_ACTIONS, RulePolicy
 from contracts import XHS_RECOMMENDATION_MODES
@@ -27,8 +27,8 @@ XHS_ENGINE_VERSION = "local-agent-demo-1.4-xhs-additive"
 XHS_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.2-api-xhs-additive"
 XHS_PUBLIC_ENGINE_VERSION = "local-agent-demo-1.6-xhs-feedback"
 XHS_PUBLIC_OLLAMA_ENGINE_VERSION = "ollama-agent-demo-2.4-api-xhs-feedback"
-WEIBO_ENGINE_VERSION = "local-agent-demo-1.0-weibo"
-WEIBO_API_ENGINE_VERSION = "api-agent-demo-1.0-weibo"
+WEIBO_ENGINE_VERSION = "local-agent-demo-1.2-weibo"
+WEIBO_API_ENGINE_VERSION = "api-agent-demo-1.2-weibo"
 MEMORY_KEYS = ("memory_id", "post_id", "observation_id", "source_user_id", "step",
                "stance", "importance", "summary")
 
@@ -103,8 +103,6 @@ def validate_decision(decision, context, observations_by_id, posts_by_id):
         require(decision["action"] == "read", "only reading may defer a publication")
         require(scheduled == context["next_allowed_step"], "plan must wait until the actual cooldown boundary")
         require(isinstance(decision.get("_planned_action"), str) and decision["_planned_action"] in PUBLICATION_ACTIONS, "deferred publication needs a valid planned action")
-    if decision["action"] in PUBLICATION_ACTIONS or scheduled is not None:
-        require(context["post_count"] < context["agent_parameters"]["max_posts_per_agent"], "personal post limit reached")
     if decision["action"] in PUBLICATION_ACTIONS:
         require(context["step"] >= context["next_allowed_step"], "publication violates cooldown")
     probability = decision.get("_publication_probability", 1.0 if decision["action"] in PUBLICATION_ACTIONS else 0.0)
@@ -350,7 +348,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                         step_shares += 1
         if recommendation_enabled:
             if weibo_recommendation:
-                from weibo_recommendation import recommend_step
+                from weibo_recommendation import post_freshness, recommend_step
             else:
                 from xhs_recommendation import recommend_step
             displayed = recommend_step(posts=posts, users=users, profiles=profiles,
@@ -383,15 +381,19 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                 step_impressions += 1
                 if opened:
                     step_opens += 1
+                    contact_time = step_time
+                    if weibo_recommendation:
+                        contact_time = {**step_time, "freshness_factor": post_freshness(
+                            post, step_time["elapsed_minutes"], half_life)}
                     record_contact(post, target, candidate["base_contact_probability"],
-                                   candidate["contact_probability"], step, step_time, incoming, impression)
+                                   candidate["contact_probability"], step, contact_time, incoming, impression)
         new_frontier = []
         new_users = 0
         step_updates = 0
-        for uid in ordered:
+        round_users = ordered if active_users is None else sorted(active_users)
+        contexts = {}
+        for uid in round_users:
             item = state[uid]
-            if active_users is not None and uid not in active_users:
-                continue
             item["memories"] = item["memories"][-agent_parameters["memory_limit"]:]
             retrieved = _retrieve(item["memories"], opinions_before[uid], profiles[uid]["interests"], step,
                                   agent_parameters["retrieval_count"])
@@ -407,7 +409,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             due = item["plan"] is not None and item["plan"]["scheduled_step"] <= step
             if cancellation_requested():
                 cancelled = True
-            if not cancelled and (incoming[uid] or due or (scheduler is not None and retrieved)):
+            idle_reconsideration = scheduler is not None and retrieved and not (is_api and weibo_recommendation)
+            if not cancelled and (incoming[uid] or due or idle_reconsideration):
                 next_allowed = 0 if item["last_post_step"] is None else item["last_post_step"] + agent_parameters["cooldown_steps"]
                 context = {"user_id": uid, "role": users[uid]["role"], "profile_used": profiles[uid],
                            "opinion": opinions_before[uid], "step": step, "elapsed_minutes": step_time["elapsed_minutes"],
@@ -436,9 +439,20 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                             }
                 if is_api:
                     context["decision_mode"] = "api"
-                proposal = None
+                contexts[uid] = context
+
+        parallel = is_api and getattr(policy, "max_concurrent_calls", 1) > 1
+        proposals = policy.decide_batch(contexts) if parallel else {}
+        for uid in round_users:
+            item = state[uid]
+            context = contexts.get(uid)
+            if context is not None:
+                proposal = proposals.get(uid)
+                if cancellation_requested():
+                    cancelled = True
                 try:
-                    proposal = policy.decide(copy.deepcopy(context), rng)
+                    if not parallel and not cancelled:
+                        proposal = policy.decide(copy.deepcopy(context), rng)
                 except Exception as exc:
                     # A currently executing model request may fail after the
                     # user asked to stop. Preserve its audit, finish the round's
@@ -644,16 +658,39 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             delivery_channel_definitions={"share": "沿输入有向关系成功接触", "recommendation": "推荐信息流展示后打开，包括关系内外用户"},
         )
     if weibo_recommendation:
+        from weibo_engagement import VERSION as ENGAGEMENT_VERSION, count_engagement, sample_engagement
+
         recommended_posts = Counter(edge["action"] for edge in post_edges
                                     if edge["delivery_channel"] == "recommendation")
+        engagement = sample_engagement(content, posts, observations, profiles,
+                                       random.Random(str(request["random_seed"]) + ":weibo-engagement"))
+        seed_posts = {post["post_id"] for post in posts if post["action"] == "seed"}
+        seed_responses = Counter(edge["action"] for edge in post_edges if edge["source_post_id"] in seed_posts)
+        seed_interactions = count_engagement([event for event in engagement if event["post_id"] in seed_posts])
+        seed_interactions.update(reposts=seed_responses["endorse"] + seed_responses["criticize"],
+                                 comments=seed_responses["comment"])
+        by_step = defaultdict(list)
+        for event in engagement:
+            by_step[event["step"]].append(event)
+        for row in times:
+            row.update({"new_" + key: value for key, value in count_engagement(by_step.get(row["step"], ())).items()})
+        result["propagation"]["engagement_events"] = engagement
         result["summary"].update(
             recommendation_comments=recommended_posts["comment"],
             recommendation_shares=recommended_posts["endorse"] + recommended_posts["criticize"],
+            seed_post_interactions=seed_interactions,
+            **{"simulated_" + key: value for key, value in count_engagement(engagement).items()},
         )
-        result["metadata"].update(engine_version=WEIBO_API_ENGINE_VERSION if is_api else WEIBO_ENGINE_VERSION)
+        result["metadata"].update(engine_version=WEIBO_API_ENGINE_VERSION if is_api else WEIBO_ENGINE_VERSION,
+                                  weibo_engagement_model=ENGAGEMENT_VERSION)
         result["metadata"]["limitations"][7] = (
             "微博推荐采用关系、话题兴趣、近期互动和新鲜度的公开机制近似。"
-            "排序和打开概率为仿真设定，互动热度仅来自该任务的模拟行为。"
+            "展示配额优先给高分匹配，推荐打开概率按被展示帖子的年龄衰减。"
+            "互动热度来自任务内的近期模拟行为。"
+        )
+        result["metadata"]["limitations"].append(
+            "微博点赞、收藏和播放由未校准规则在成功接触后抽样，每个用户对同一帖子各计至多一次；"
+            "播放只统计视频开始播放。三项互动不参与本轮的传播决策、推荐排序或 POSIM 热度计算。"
         )
     if xhs_recommendation:
         result["summary"].update(
@@ -715,6 +752,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             result["metadata"].update(cognitive_architecture=architecture, cognitive_version=BDI_VERSION)
             report["cognitive_architecture"] = architecture
         result["llm"] = report
+        result["metadata"]["llm_max_concurrent_calls"] = getattr(policy, "max_concurrent_calls", 1)
         result["summary"]["llm_calls"] = report["summary"]["call_count"]
         correction_counts = {"llm_" + name: report["summary"].get(name, 0) for name in (
             "corrected_decisions", "retried_calls", "skipped_decisions", "invalid_calls")}
@@ -734,7 +772,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         result["metadata"]["limitations"] = (["Hawkes及昼夜参数未经校准；上线不是展示或发表，离线分享排队，仅实际发表驱动后续激励。"] if scheduler is not None else []) + [
             "本引擎通过用户为本次任务提供的外部模型 API 选择行为；每位用户独立记忆，共享所选模型。",
             ("本次使用POSIM启发的三阶段认知适配，保存信念、动机与意图；不是原论文整套仿真复现。" if architecture == "posim_bdi" else "大模型仅输出行为及简短依据。") + "帖子正文仍是模板，记忆检索和反思仍为规则实现。",
-            "模型只能引用本人已接触的来源和证据；环境独立核验来源、时间、发帖上限与冷却计划。",
+            "模型只能引用本人已接触的来源和证据；环境独立核验来源、时间与冷却计划。",
             "大模型对正文的解释未经行为准确性验证；不代表真实心理或经过校准的云南人群行为。",
             "大模型行为选择不是发表概率估计，成功父边probability和action_probability为null，接触概率仍是模拟参数。",
             "仅缺所选合法来源的证据列表可机械补齐并记录；其他无效输出最多尝试三次，仍无效则明确跳过本次决策，不发表或创建计划。",
@@ -743,6 +781,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             "同一随机种子不足以保证大模型重新推理结果完全一致；完整请求、响应与动作记录用于审计和重放依据。",
             *result["metadata"]["limitations"][3:9],
         ]
+        if weibo_recommendation:
+            result["metadata"]["limitations"].append("微博模型决策由新接触或冷却待办到期触发。")
         result["metadata"]["limitations"].append(
             "API 密钥不保存在任务及审计文件中；请求文本和合成用户画像会发送给所选第三方服务，可能产生费用，需依据该服务的隐私与计费条款使用。"
         )

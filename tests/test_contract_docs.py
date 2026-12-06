@@ -67,6 +67,10 @@ class ContractDocumentTests(unittest.TestCase):
         for key in ('watch_seconds', 'completed_view', 'liked', 'collected', 'not_interested'):
             self.assertIn(key, event)
         self.assertEqual(event['calibrated']['const'], False)
+        self.assertIn('played', propagation['engagement_events']['items']['properties'])
+        summary = self.schemas['Summary']['properties']
+        self.assertIn('simulated_plays', summary)
+        self.assertIn('seed_post_interactions', summary)
 
 
 if __name__ == '__main__':

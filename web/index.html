@@ -39,6 +39,10 @@
     .agent-detail{margin-top:1rem}.agent-detail>p{font-size:.875rem;color:var(--muted);margin-bottom:1rem}.agent-list{margin:.8rem 0 0;padding:0 1rem 1rem 2.3rem;max-height:24rem;overflow:auto;font-size:.875rem;color:#48635b;overflow-wrap:anywhere}.agent-list li{padding:.55rem 0;border-bottom:1px solid #e5ede9}.agent-list li:last-child{border-bottom:0}.agent-list small{display:block;color:var(--muted);margin-top:.25rem;overflow-wrap:anywhere}.agent-list.bordered{border:1px solid #e0e9e5;border-radius:.6rem}.post-node{cursor:pointer}.post-node:focus{outline:none}.post-node:focus circle,.post-node:hover circle{stroke:#17313b;stroke-width:3}
     #llmModelName{font-size:1.25rem;line-height:2.4}
     .weibo-hotness-comparison{margin:.25rem 1rem 1rem;padding-top:1rem;border-top:1px solid #e0e9e5}.weibo-hotness-comparison p{margin-top:.45rem;font-size:.875rem;color:var(--muted)}.weibo-hotness-comparison table{min-width:30rem}.weibo-hotness-comparison tfoot{background:#f5f9f7;font-weight:650}.weibo-hotness-comparison a{color:var(--blue)}
+    .weibo-daily{margin-bottom:1.5rem}.weibo-daily>summary{cursor:pointer;color:var(--teal-dark);font-weight:650}.weibo-daily[open]>summary{margin-bottom:.75rem}
+    .weibo-daily-form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.65rem;margin:.8rem 0}.weibo-daily-form .field{flex:0 1 12rem}.weibo-daily-form .button{min-height:3rem}
+    .weibo-daily p{margin-top:.5rem}.weibo-daily .legend{padding:.4rem 0}.weibo-daily .dot.baseline-posts{background:#3e7faa}.weibo-daily .dot.baseline-comments{background:#318a67}
+    .weibo-daily .daily-chart{display:block;width:100%;height:auto;min-width:24rem;max-height:17rem}.weibo-daily h3{margin-top:1rem}.weibo-daily a{color:var(--blue)}
     .hotness-chart{min-height:20rem}.dot.hotness-total{background:#7b4fa3}.dot.hotness-original{background:#c8842f}.dot.hotness-repost{background:#3e7faa}.dot.hotness-comment{background:#318a67}.dot.hotness-reference{background:#fff;border:.12rem dashed #4c5550;width:.68rem;height:.68rem}.coefficient-pending{font-size:1.2rem!important;line-height:2.5!important}
     .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-top:1.5rem;color:#7c9187;font-size:.875rem}.toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);max-width:calc(100vw - 2rem);width:max-content;background:#1e4939;color:white;border-radius:.6rem;padding:.6rem 1.1rem;font-size:.875rem;z-index:10;text-align:center;overflow-wrap:anywhere;box-shadow:var(--shadow)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     @container workspace (max-width:68rem){.grid{grid-template-columns:minmax(0,1fr)}}
@@ -67,6 +71,38 @@
     <div class="flow-item" id="flow3"><span class="flow-num">3</span><div><strong>获取课题三结果</strong><small>曲线 · 传播图 · 圈层 · 接口</small></div></div>
   </nav>
   <div id="alert" class="alert" role="alert" hidden></div>
+  <details id="weiboDailyPanel" class="card weibo-daily" hidden>
+    <summary>微博日常行为基准 · 5,000 人</summary>
+    <p class="sub">模拟微博在普通一天里的多主题信息流。使用本机规则运行，按当天实际活跃人数与平台公开数据对照。</p>
+    <form id="weiboDailyForm" class="weibo-daily-form">
+      <div class="field"><label for="weiboDailySeed">复跑随机种子</label><input id="weiboDailySeed" type="number" min="0" max="4294967295" step="1" value="20261203" required></div>
+      <button class="button primary" type="submit">运行日常基准</button>
+      <button class="button quiet" type="button" id="weiboDailyDownload" disabled>下载基准 JSON</button>
+    </form>
+    <p id="weiboDailyStatus" class="sub" role="status"></p>
+    <div id="weiboDailyResults" hidden>
+      <p id="weiboDailySource" class="sub"></p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="发博和评论量对比，可横向滚动">
+        <table aria-label="日常行为与真实日均数据对比">
+          <thead><tr><th scope="col">行为</th><th scope="col">校准前</th><th scope="col">校准后复跑</th><th scope="col">真实基准折算至本次日活</th><th scope="col">模拟外推至全站</th><th scope="col">微博公开日均</th><th scope="col">外推偏差</th></tr></thead>
+          <tbody id="weiboDailyRows"></tbody>
+        </table>
+      </div>
+      <p class="sub">模拟发博合计包含原创和转发，公开发博总量没有分项。复跑使用独立随机种子，仍以同一公开日均量为参照，待独立真实数据检验。分组人数和行为差异为模型设定。</p>
+      <h3>24 小时模拟走势</h3>
+      <div id="weiboDailyChart" class="table-scroll" tabindex="0"></div>
+      <div class="legend"><span><i class="dot baseline-posts"></i>模拟发博</span><span><i class="dot baseline-comments"></i>模拟评论</span></div>
+      <p class="sub">公开参考只提供日均量，逐小时曲线来自仿真。</p>
+      <details class="detail"><summary>查看各活跃分组</summary>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="活跃分组行为，可横向滚动">
+          <table aria-label="活跃分组行为">
+            <thead><tr><th scope="col">活跃分组</th><th scope="col">用户池</th><th scope="col">当天活跃</th><th scope="col">模拟原创</th><th scope="col">模拟转发</th><th scope="col">模拟评论</th></tr></thead>
+            <tbody id="weiboDailyGroups"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </details>
   <div class="grid">
     <section class="card input-card" aria-labelledby="inputTitle">
       <div class="card-head"><div><div class="eyebrow">01 / 数据输入</div><h2 id="inputTitle">导入课题一数据</h2></div><button class="button small quiet" id="downloadInput" disabled>下载当前输入</button></div>
@@ -93,6 +129,7 @@
           <div class="field wide"><label for="contentSelect">待发布内容</label><select id="contentSelect" disabled><option>请先导入数据</option></select></div>
         </div>
         <p class="content-hint" id="contentHint">内容与模态信息将随任务保存。</p>
+        <p class="input-note" id="contentSnapshot" hidden></p>
         <div id="timeSettings" class="opinion-settings">
           <p><strong>时间与信息衰减</strong> · 从首发开始计时。每经过一个半衰期，信息新鲜度减半。</p>
           <div class="form-grid">
@@ -147,7 +184,6 @@
         <section id="agentSettings" class="opinion-settings" aria-labelledby="agentSettingsTitle">
           <p id="agentSettingsTitle"><strong>每个用户都是独立 Agent</strong> · 保存自身接触记忆，检索相关经历，由所选外部模型 API 选择行为。态度更新、反思摘要与发表模板仍由程序执行。</p>
           <div class="form-grid">
-            <div class="field"><label for="maxPostsInput">每人最多发帖（1–5，含初始帖）</label><input id="maxPostsInput" type="number" min="1" max="5" step="1" value="2" required disabled></div>
             <div class="field"><label for="cooldownInput">两次发帖至少间隔（1–10 步）</label><input id="cooldownInput" type="number" min="1" max="10" step="1" value="2" required disabled></div>
           </div>
           <details class="detail"><summary>记忆与反思设置</summary><div class="form-grid">
@@ -180,7 +216,7 @@
           <p class="input-note">单次模型请求超时60秒；模型出错会明确停止，不会切回规则。各服务商的模型能力和 JSON 输出支持情况可能不同；固定种子不保证跨服务商得到相同决策。</p>
           <p class="opinion-readiness" id="llmReadiness" role="status" hidden></p>
         </section>
-        <p class="model-note" id="modelNote">角色、活跃程度、兴趣与个人记忆作为所选外部模型的决策上下文；态度在轮末按接纳门槛调整。信息越旧，接触机会越少；转发、反驳与评论不重置首发年龄，也不会使态度自动归零。用户可多次发帖，每次行为引用自己已接触的帖子。时间尺度与行为规则均为合成场景设定。</p>
+        <p class="model-note" id="modelNote">角色、活跃程度、兴趣与个人记忆参与决策。态度在轮末按接纳门槛调整。信息越旧，接触机会越少；转发、反驳与评论不重置首发年龄。时间尺度与行为规则均为仿真设定。</p>
         <div class="run-row"><button class="button primary" id="runBtn" type="submit" disabled>开始仿真 <span aria-hidden="true">→</span></button><button class="button quiet" id="cancelBtn" type="button" disabled>停止仿真</button><span class="status" id="runStatus" role="status" aria-live="polite">导入数据后即可运行</span></div>
         <p class="input-note" id="cancelHelp">离开网页不会自动停止后台仿真；重新打开本页会恢复运行中的任务，可继续查看进度或点击“停止仿真”。</p><div class="progress-track" id="progressTrack" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
       </form>
@@ -192,6 +228,17 @@
       <div class="result-empty" id="resultEmpty"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M7 35V9M7 35h31" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m12 29 7-9 7 3 10-12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="20" r="2.5" fill="currentColor"/><circle cx="26" cy="23" r="2.5" fill="currentColor"/></svg><div><strong>运行一次仿真，查看结果</strong><p>同一份结果可通过页面查看，也可通过接口交给课题三。</p></div></div>
       <div id="resultBody" hidden>
         <p class="result-meta" id="resultMeta"></p>
+        <section id="interactionSnapshotResult" class="table-section" aria-labelledby="interactionSnapshotTitle" hidden>
+          <h3 id="interactionSnapshotTitle">历史单帖互动对照</h3>
+          <p id="interactionSnapshotTimes"></p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="历史与模拟互动统计">
+            <table aria-labelledby="interactionSnapshotTitle">
+              <thead><tr><th scope="col">指标</th><th scope="col">微博原帖快照</th><th scope="col">模拟首发帖</th><th scope="col">全场仿真</th><th scope="col">指标含义</th></tr></thead>
+              <tbody id="interactionSnapshotRows"></tbody>
+            </table>
+          </div>
+          <p id="interactionSnapshotScope">首发帖列统计直接作用于一条首发帖的互动。全场列含后续传播产生的互动。</p>
+        </section>
         <div class="kpis"><div class="kpi"><div class="label">累计激活节点</div><div class="value" id="kpiTotal">—</div><div class="caption">包含初始发布用户</div></div><div class="kpi"><div class="label">新增激活节点</div><div class="value" id="kpiNew">—</div><div class="caption">不含初始发布用户</div></div><div class="kpi"><div class="label">到达圈层</div><div class="value" id="kpiCohorts">—</div><div class="caption">存在已激活节点的圈层</div></div><div class="kpi"><div class="label">完整传播深度</div><div class="value" id="kpiDepth">—</div><div class="caption">按完整帖子路径计算，含再次发表</div></div></div>
         <section id="activityResults" class="visual-panel" style="margin-bottom:1.25rem" hidden><div class="visual-head"><h3>Hawkes 与昼夜活跃记录</h3><p id="activitySummary"></p></div><div class="kpis"><div class="kpi"><div class="label">累计上线人次</div><div class="value" id="onlineSessions">—</div></div><div class="kpi"><div class="label">去重上线人数</div><div class="value" id="uniqueOnlineUsers">—</div></div><div class="kpi"><div class="label">尚未尝试的待收分享</div><div class="value" id="pendingShares">—</div></div></div><div class="table-scroll"><table><thead><tr><th>轮次</th><th>仿真时刻</th><th>上线人数</th><th>预期上线</th><th>平均昼夜系数</th><th>内生激励强度</th></tr></thead><tbody id="activityRows"></tbody></table></div><p class="plot-help">展示最近24轮；完整上线集合在下载结果和activity接口中。上线人数与首次参与人数、推荐展示数分别统计。</p></section>
         <section id="timeResults" class="visual-panel" style="margin-bottom:1.25rem" aria-labelledby="timeResultsTitle" hidden><div class="visual-head"><h3 id="timeResultsTitle">信息新鲜度随时间下降</h3><p id="timeSummary"></p></div><div id="freshnessPlot" class="plot" tabindex="0" role="region" aria-label="信息新鲜度曲线，纵轴零到百分之百，可横向滚动"></div><p class="plot-help" id="timeResultNote">新鲜度乘以基础接触概率；它不是态度分值。横轴为场景中的仿真经过时间，与程序计算耗时不同。</p></section>
@@ -236,7 +283,7 @@
         </section>
         <section id="recommendationResults" class="opinion-results" aria-labelledby="recommendationResultsTitle" hidden>
           <h3 id="recommendationResultsTitle">小红书式推荐反馈闭环</h3><p id="recommendationResultNote">模拟展示、观看和私人反馈分别记录；评论与转发继续由用户 Agent 决策。本结果不代表小红书真实行为。</p>
-          <div class="kpis"><div class="kpi"><div class="label">模拟展示</div><div class="value" id="recommendationImpressions">—</div><div class="caption">进入模拟信息流</div></div><div class="kpi"><div class="label">模拟打开</div><div class="value" id="recommendationOpens">—</div><div class="caption">形成接触记录</div></div><div class="kpi"><div class="label">模拟完播/读完</div><div class="value" id="recommendationCompletedViews">—</div><div class="caption">观看进度达到80%</div></div><div class="kpi"><div class="label">模拟点赞</div><div class="value" id="recommendationLikes">—</div><div class="caption">下一轮增强相似内容</div></div><div class="kpi"><div class="label">模拟收藏</div><div class="value" id="recommendationCollections">—</div><div class="caption">下一轮增强相似内容</div></div><div class="kpi"><div class="label">不感兴趣</div><div class="value" id="recommendationNotInterested">—</div><div class="caption">下一轮抑制相似内容</div></div><div class="kpi"><div class="label">评论/转发</div><div class="value" id="recommendationPublicActions">—</div><div class="caption">由 Agent 公开表达</div></div><div class="kpi"><div class="label">非关系推荐展示</div><div class="value" id="recommendationOutside">—</div><div class="caption">展示给非直接关系用户</div></div></div>
+          <div class="kpis"><div class="kpi"><div class="label">模拟展示</div><div class="value" id="recommendationImpressions">—</div><div class="caption">进入模拟信息流</div></div><div class="kpi"><div class="label">模拟打开</div><div class="value" id="recommendationOpens">—</div><div class="caption">形成接触记录</div></div><div class="kpi" hidden><div class="label">模拟播放</div><div class="value" id="recommendationPlays">—</div><div class="caption">全场 · 开始播放视频</div></div><div class="kpi"><div class="label">模拟完播/读完</div><div class="value" id="recommendationCompletedViews">—</div><div class="caption">观看进度达到80%</div></div><div class="kpi"><div class="label">模拟点赞</div><div class="value" id="recommendationLikes">—</div><div class="caption">下一轮增强相似内容</div></div><div class="kpi"><div class="label">模拟收藏</div><div class="value" id="recommendationCollections">—</div><div class="caption">下一轮增强相似内容</div></div><div class="kpi"><div class="label">不感兴趣</div><div class="value" id="recommendationNotInterested">—</div><div class="caption">下一轮抑制相似内容</div></div><div class="kpi"><div class="label">评论/转发</div><div class="value" id="recommendationPublicActions">—</div><div class="caption">由 Agent 公开表达</div></div><div class="kpi"><div class="label">非关系推荐展示</div><div class="value" id="recommendationOutside">—</div><div class="caption">展示给非直接关系用户</div></div></div>
         </section>
         <section id="deliverySourcesPanel" class="table-section" aria-labelledby="deliverySourcesTitle" hidden>
           <h3 id="deliverySourcesTitle">消息接收来源</h3><p id="deliverySourcesSummary" role="status"></p>
@@ -264,6 +311,7 @@
 <div id="graphTooltip" class="graph-tooltip" role="tooltip" hidden></div>
 <dialog id="postGraphFullscreenDialog" class="graph-fullscreen-dialog" aria-labelledby="postGraphTitle"><div id="postGraphFullscreenStage" class="graph-fullscreen-stage"></div></dialog>
 <div id="postGraphTooltip" class="graph-tooltip" role="tooltip" hidden></div>
+<script src="/app.js"></script>
 <script>
   'use strict';
   const $ = id => document.getElementById(id);
@@ -291,13 +339,18 @@
     $('opinionMeanHint').textContent='0 表示平均'+axis.neutral+'；均值不能单独说明群体是否分化，请结合用户明细。';
   }
   function activityLabel(user){const value=user.profile?.activity_level;if(state.dataset?.provenance?.kind!=='synthetic'||typeof value!=='number'||!Number.isFinite(value)||value<0||value>1)return '';return '合成活跃：'+(value>=.66?'高':value>=.33?'中':'低');}
-  const AGENT_ENGINE='ollama_agent_demo';
+  const AGENT_ENGINE='ollama_agent_demo', LOCAL_AGENT_ENGINE='local_agent_demo';
   const MAX_DATASET_MIB=16,MAX_DATASET_BYTES=MAX_DATASET_MIB*1024*1024;
-  const AGENT_ENGINES=new Set(['local_agent_demo',AGENT_ENGINE]);
+  const AGENT_ENGINES=new Set([LOCAL_AGENT_ENGINE,AGENT_ENGINE]);
   const llmDefaults={max_calls:null,timeout_seconds:60,temperature:0.2,max_output_tokens:384};
   const apiDefaultModels={openai:'gpt-4o-mini',deepseek:'deepseek-flash',qwen:'qwen-plus'};
   const llmProviderNames={ollama:'历史本机模型',openai:'OpenAI',deepseek:'DeepSeek',qwen:'通义千问'};
-  function updateProviderFields(){const provider=$('llmProviderInput').value;$('llmApiModelField').hidden=false;$('llmApiKeyField').hidden=false;$('engineBadge').textContent=(llmProviderNames[provider]||'模型')+' Agent';}
+  const usesLocalRules=()=>state.dataset?.metadata?.preferred_engine===LOCAL_AGENT_ENGINE;
+  function updateProviderFields(){
+    const local=usesLocalRules(),provider=$('llmProviderInput').value;
+    $('llmSettings').hidden=local;
+    $('engineBadge').textContent=local?'本地规则 Agent':(llmProviderNames[provider]||'模型')+' Agent';
+  }
   function clearApiKey(){$('llmApiKeyInput').value='';}
   const opinionFields=[['confidence_threshold','confidenceInput',0,2,'观点接纳门槛'],['convergence_rate','convergenceInput',0,1,'态度调整比例'],['endorse_probability','endorseInput',0,1,'赞同式传播倾向'],['criticize_probability','criticizeInput',0,1,'反驳式传播倾向']];
   const activityFields=[['baseline_sessions_per_day','baselineSessionsInput',0,24],['excitation_strength','excitationStrengthInput',0,.8],['excitation_half_life_minutes','excitationHalfLifeInput',1,1440],['circadian_strength','circadianStrengthInput',0,1],['start_hour','activityStartHourInput',0,23]];
@@ -305,7 +358,7 @@
   const halfLifePresets=document.querySelectorAll('[data-half-life-minutes]');
   const MIN_HALF_LIFE_MINUTES=1,MAX_HALF_LIFE_MINUTES=43200;
   let halfLifeUnitMinutes=60;
-  const agentFields=[['memory_limit','memoryLimitInput',5,100,'每人记忆上限'],['retrieval_count','retrievalCountInput',1,10,'每次检索记忆数'],['max_posts_per_agent','maxPostsInput',1,5,'每人最多发帖'],['cooldown_steps','cooldownInput',1,10,'发帖间隔'],['reflection_interval','reflectionIntervalInput',1,20,'反思间隔']];
+  const agentFields=[['memory_limit','memoryLimitInput',5,100,'每人记忆上限'],['retrieval_count','retrievalCountInput',1,10,'每次检索记忆数'],['cooldown_steps','cooldownInput',1,10,'发帖间隔'],['reflection_interval','reflectionIntervalInput',1,20,'反思间隔']];
   const signed=n=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(3):'—';
   function opinionParameters(){const values={};opinionFields.forEach(([key,id,min,max,label])=>{const raw=$(id).value.trim(),value=Number(raw);if(!raw||!Number.isFinite(value)||value<min||value>max)throw new Error(label+'应为 '+min+' 到 '+max+' 的有限数值。');values[key]=value});return values;}
   // Suppress floating-point artifacts from converting hours or days to minutes.
@@ -351,7 +404,7 @@
     return {...llmDefaults,provider,model,max_calls:null,decision_architecture,max_output_tokens:decision_architecture==='posim_bdi'?768:llmDefaults.max_output_tokens};
   }
   function correctionProgress(summary){return [['corrected_decisions','已纠正',' 次'],['retried_calls','纠错重试',' 次'],['skipped_decisions','已跳过',' 次决策']].filter(([key])=>number(summary?.[key])>0).map(([key,label,unit])=>label+' '+format(summary[key])+unit).join(' · ');}
-  function llmProblem(){if(!state.dataset)return '';try{llmParameters()}catch(error){return error.message}if(!state.running&&!/^[\x21-\x7e]{1,512}$/.test($('llmApiKeyInput').value))return '请为本次任务输入有效的 API 密钥；不会保存在页面或任务记录中。';return '';}
+  function llmProblem(){if(!state.dataset||usesLocalRules())return '';try{llmParameters()}catch(error){return error.message}if(!state.running&&!/^[\x21-\x7e]{1,512}$/.test($('llmApiKeyInput').value))return '请为本次任务输入有效的 API 密钥；不会保存在页面或任务记录中。';return '';}
   function agentProblem(){if(!state.dataset)return '';try{agentParameters()}catch(error){return error.message}return '';}
   function timeProblem(){if(!state.dataset)return '';try{timeParameters()}catch(error){return error.message}return '';}
   function opinionProblem(){
@@ -388,7 +441,7 @@
     $('activityModeInput').disabled=busy||!ready;activityFields.forEach(([,id])=>{$(id).disabled=busy||!ready||$('activityModeInput').value==='off'});
     $('recommendationModeInput').disabled=true;
     agentFields.forEach(([,id])=>{$(id).disabled=busy||!ready});
-    ['llmProviderInput','llmApiModelInput','llmApiKeyInput','decisionArchitectureInput'].forEach(id=>{$(id).disabled=busy||!ready});
+    ['llmProviderInput','llmApiModelInput','llmApiKeyInput','decisionArchitectureInput'].forEach(id=>{$(id).disabled=busy||!ready||usesLocalRules()});
     $('agentSelect').disabled=busy||!state.outputs?.agents;
     $('llmReadiness').textContent=llmIssue;$('llmReadiness').hidden=!llmIssue;
     $('agentReadiness').textContent=agentIssue;$('agentReadiness').hidden=!agentIssue;
@@ -419,6 +472,7 @@
     const platformOptions=state.platformCatalog.map(item=>new Option(item.name,item.platform_id));
     if(data&&!platform)platformOptions.unshift(new Option(data.platform.name+' · 历史平台',data.platform.platform_id));
     $('platformSelect').replaceChildren(...(platformOptions.length?platformOptions:[new Option('暂无可用平台','')]));
+    $('weiboDailyPanel').hidden=state.platformId!=='weibo';
     $('platformSelect').value=state.platformId||'';
     $('platformAlgorithmInput').value=platform?platform.recommendation_name+'（'+platform.recommendation_mode+'）':data?'历史平台 · 按已保存任务读取':'—';
     $('recommendationModeInput').value=platform?.recommendation_mode||'off';
@@ -496,7 +550,7 @@
     clearResults();
     if(!keepDraft){resetPlanTiming();$('scenarioInput').value=$('scenarioInput').defaultValue;$('datasetEditor').value='';}
     $('publisherCohort').replaceChildren(new Option('全部圈层',''));
-    $('datasetEmpty').hidden=false;$('datasetInfo').hidden=true;$('syntheticSummary').hidden=true;$('sourceBadge').textContent='等待导入数据';$('sourceBadge').className='pill wait';$('contentSelect').replaceChildren(new Option('请先导入数据',''));$('publisherSearch').value='';$('publisherList').replaceChildren();const hint=document.createElement('p');hint.className='publisher-empty';hint.textContent='导入数据后选择一个或多个用户。';$('publisherList').append(hint);$('publisherCount').textContent='尚未导入用户';$('contentHint').textContent='内容与模态信息将随任务保存。';$('runStatus').textContent='导入数据后即可运行';flow(1);updateControls();
+    $('datasetEmpty').hidden=false;$('datasetInfo').hidden=true;$('syntheticSummary').hidden=true;$('sourceBadge').textContent='等待导入数据';$('sourceBadge').className='pill wait';$('contentSelect').replaceChildren(new Option('请先导入数据',''));$('publisherSearch').value='';$('publisherList').replaceChildren();const hint=document.createElement('p');hint.className='publisher-empty';hint.textContent='导入数据后选择一个或多个用户。';$('publisherList').append(hint);$('publisherCount').textContent='尚未导入用户';updateContentHint();$('runStatus').textContent='导入数据后即可运行';flow(1);updateControls();
   }
   const isActiveJob=job=>['queued','running','cancelling'].includes(job?.status);
   const historyStatusNames={completed:'已完成',cancelled:'已停止 · 部分结果',failed:'运行失败',running:'运行中',queued:'排队中',cancelling:'正在停止'};
@@ -507,7 +561,7 @@
     $('planSource').textContent=data?[data.event.title||data.dataset_id,'版本 '+data.data_version].join(' · '):'';
     const labels=[];
     if(data){
-      const content=data.contents.find(item=>item.content_id===$('contentSelect').value),published=content?.metadata?.published_at;
+      const content=selectedContent(),published=content?.metadata?.published_at??content?.metadata?.publish_time;
       if(typeof published==='string'&&Number.isFinite(Date.parse(published))){
         labels.push('原内容发布时间 '+(/^\d{4}-\d{2}-\d{2}$/.test(published)?published:historyTime(published)));
       }
@@ -668,7 +722,7 @@
         resetPlanTiming();$('scenarioInput').value=$('scenarioInput').defaultValue;
       }
       state.dataset=data;state.receipt=receipt;state.dirty=false;state.publishers=new Set(data.users.length?[data.users[0].user_id]:[]);
-      $('datasetEditor').value=JSON.stringify(data,null,2);renderDataset();$('runStatus').textContent='数据已就绪，请选择发布用户并运行';flow(2);notify('数据导入成功');
+      $('datasetEditor').value=JSON.stringify(data,null,2);renderDataset();applySnapshotSchedule();$('runStatus').textContent='数据已就绪，请选择发布用户并运行';flow(2);notify('数据导入成功');
     }catch(e){if(token===state.importToken)clearDataset({keepDraft:true});throw e}finally{if(token===state.importToken){state.importing=false;renderPlatformDatasets($('platformDatasetSelect').value)}}
   }
   function renderDataset(){
@@ -677,12 +731,13 @@
     $('datasetEmpty').hidden=true;$('datasetInfo').hidden=false;$('datasetName').textContent=d.event.title||d.dataset_id;
     $('datasetSource').textContent=[d.dataset_id,'版本 '+d.data_version,d.provenance.description].filter(Boolean).join(' · ');
     const stats=r.stats||{};[['statUsers','users'],['statRelations','relations'],['statContents','contents'],['statCohorts','cohorts']].forEach(([id,key])=>{$(id).textContent=format(stats[key]??d[key].length)});
-    $('sourceBadge').textContent=datasetSourceLabel(kind);
+    $('sourceBadge').textContent=usesLocalRules()&&metadata?.real_content===true&&metadata?.synthetic_users===true
+      ?'真实内容＋合成用户':datasetSourceLabel(kind);
     $('sourceBadge').className='pill'+(kind==='synthetic'?' synthetic':'');
     const warnings=$('warnings');warnings.replaceChildren();(r.warnings||[]).forEach(w=>{const li=document.createElement('li');li.textContent=typeof w==='string'?w:JSON.stringify(w);warnings.append(li)});warnings.hidden=!warnings.childElementCount;
     $('contentSelect').replaceChildren(...d.contents.map(c=>new Option(c.title+' · '+(modalityNames[c.modality]||c.modality),c.content_id)));
     renderSyntheticSummary(d,kind==='synthetic'||metadata?.synthetic_users===true||metadata?.user_profile_source_kind==='synthetic');
-    renderPublisherCohortOptions(d);renderPublishers();updateContentHint();
+    renderPublisherCohortOptions(d);renderPublishers();updateContentHint();updateProviderFields();
   }
   function renderSyntheticSummary(data,hasSimulatedProfiles){
     $('syntheticSummary').hidden=!hasSimulatedProfiles;if(!hasSimulatedProfiles)return;
@@ -773,7 +828,37 @@
     const count='已选 '+selected+' / '+state.dataset.users.length+' 名 · 当前显示 '+visibleUsers.length+' 名';
     $('publisherCount').textContent=hidden?count+' · '+hidden+' 名已选用户未显示':count;
   }
-  function updateContentHint(){const content=(state.dataset?.contents||[]).find(c=>c.content_id===$('contentSelect').value);$('contentHint').textContent=content?String(content.text||'').slice(0,110)+(typeof content.stance==='number'?' · 内容立场 '+signed(content.stance):''):'内容与模态信息将随任务保存。';}
+  function selectedContent(id=$('contentSelect').value){
+    return state.dataset?.contents.find(content=>content.content_id===id);
+  }
+  const snapshotCount=(value,missing='—')=>Number.isSafeInteger(value)&&value>=0?format(value):missing;
+  const interactionMetrics=[
+    ['share','reposts','转发／分享','对帖子的转发或分享行为。'],
+    ['comment','comments','评论','对帖子发表的评论。'],
+    ['like','likes','点赞','对帖子执行一次点赞。每人每帖至多一次。'],
+    ['collect','collections','收藏','将帖子加入收藏。每人每帖至多一次。'],
+    ['play','plays','播放','开始播放视频。每人每个带视频的帖子至多一次。'],
+  ];
+  function interactionSnapshot(content){
+    const source=content?.metadata?.observed_interaction_snapshot,published=content?.metadata?.publish_time;
+    if(typeof source?.snapshot_at!=='string'||typeof published!=='string')return null;
+    const minutes=(Date.parse(source.snapshot_at)-Date.parse(published))/60000;
+    return Number.isFinite(minutes)&&minutes>0?{source,published,minutes}:null;
+  }
+  function applySnapshotSchedule(){
+    const snapshot=interactionSnapshot(selectedContent());
+    if(!usesLocalRules()||!snapshot||snapshot.minutes<1||snapshot.minutes>43200)return;
+    $('durationDaysInput').value=String(snapshot.minutes/1440);
+    const hour=snapshot.published.match(/T([01]\d|2[0-3]):/)?.[1];
+    if(hour!==undefined)$('activityStartHourInput').value=String(Number(hour));
+  }
+  function updateContentHint(){
+    const content=selectedContent(),snapshot=interactionSnapshot(content),hint=$('contentSnapshot');
+    $('contentHint').textContent=content?String(content.text||'').slice(0,110)+(typeof content.stance==='number'?' · 内容立场 '+signed(content.stance):''):'内容与模态信息将随任务保存。';
+    hint.hidden=!snapshot;
+    hint.textContent=snapshot?['微博历史快照','发布后 '+shortElapsed(snapshot.minutes),
+      ...interactionMetrics.map(([key,,label])=>label+' '+snapshotCount(snapshot.source[key],'缺观测'))].join(' · '):'';
+  }
   function buildRequest(){
     if(!state.dataset)throw new Error('请先导入课题一数据。');if(state.dirty)throw new Error('输入已修改，请先应用输入。');
     const platform=state.platformCatalog.find(item=>item.platform_id===state.dataset.platform?.platform_id);
@@ -782,8 +867,10 @@
     if(!seedText||!Number.isInteger(seed)||seed<0||seed>4294967295)throw new Error('随机种子应为 0 到 4294967295 的整数。');
     if(!state.publishers.size)throw new Error('请至少选择一名初始发布用户。');
     const problem=opinionProblem()||llmProblem();if(problem)throw new Error(problem);
-    const request={dataset_id:state.dataset.dataset_id,content_id:$('contentSelect').value,publisher_ids:state.dataset.users.filter(u=>state.publishers.has(u.user_id)).map(u=>u.user_id),run_until_extinct:false,random_seed:seed,engine:AGENT_ENGINE,scenario_name:$('scenarioInput').value.trim()||'演示方案'};
-    request.opinion_parameters=opinionParameters();request.time_parameters=timeParameters();request.agent_parameters=agentParameters();request.llm_parameters=llmParameters();const activity=activityParameters();if(activity)request.activity_parameters=activity;
+    const request={dataset_id:state.dataset.dataset_id,content_id:$('contentSelect').value,publisher_ids:state.dataset.users.filter(u=>state.publishers.has(u.user_id)).map(u=>u.user_id),run_until_extinct:false,random_seed:seed,engine:usesLocalRules()?LOCAL_AGENT_ENGINE:AGENT_ENGINE,scenario_name:$('scenarioInput').value.trim()||'演示方案'};
+    request.opinion_parameters=opinionParameters();request.time_parameters=timeParameters();request.agent_parameters=agentParameters();
+    if(request.engine===AGENT_ENGINE)request.llm_parameters=llmParameters();
+    const activity=activityParameters();if(activity)request.activity_parameters=activity;
     request.platform_id=platform.platform_id;
     request.recommendation_parameters={mode:platform.recommendation_mode};
     return request;
@@ -805,7 +892,7 @@
     $('progressTrack').classList.toggle('indeterminate',natural&&isActiveJob(job));
     const timing=job.request?.time_parameters,duration=timing?.duration_minutes,elapsed=hasMinutes(duration)?Math.min(duration,done*number(timing.step_minutes)):null;
     if(!natural&&typeof total==='number'&&total>0)$('progressBar').style.width=Math.min(100,100*(hasMinutes(elapsed)&&duration>0?elapsed/duration:done/total))+'%';
-    const llm=job.llm_progress,corrections=correctionProgress(llm),calls=llm?'已完成 '+format(llm.completed_calls)+' 次模型调用'+(typeof llm.max_calls==='number'&&llm.max_calls>0?' / '+format(llm.max_calls)+' 次预算':'，不设总上限')+(corrections?' · '+corrections:''):'',rounds=hasMinutes(elapsed)?'模拟时间 '+shortElapsed(elapsed)+' / '+shortElapsed(duration)+' · 已完成 '+done+' 轮':natural?'已完成 '+done+' 轮':'仿真 '+done+' / '+format(total)+' 步';
+    const llm=job.llm_progress,corrections=correctionProgress(llm),calls=llm?'已完成 '+format(llm.completed_calls)+' 次模型调用'+(typeof llm.max_calls==='number'&&llm.max_calls>0?' / '+format(llm.max_calls)+' 次预算':'，不设总上限')+(llm.max_concurrent_calls>1?' · 最多 '+format(llm.max_concurrent_calls)+' 个并发请求':'')+(corrections?' · '+corrections:''):'',rounds=hasMinutes(elapsed)?'模拟时间 '+shortElapsed(elapsed)+' / '+shortElapsed(duration)+' · 已完成 '+done+' 轮':natural?'已完成 '+done+' 轮':'仿真 '+done+' / '+format(total)+' 步';
     if(isActiveJob(job)&&(job.status==='cancelling'||state.cancelRequested)){state.cancelRequested=true;$('runStatus').textContent='停止请求已提交，当前模型调用结束后停止 · '+rounds+(calls?' · '+calls:'')}
     else $('runStatus').textContent=job.status==='queued'?'任务已排队…':job.status==='running'?(llm?(llmProviderNames[job.request?.llm_parameters?.provider]||'模型')+'推理 · '+calls+(llm.active_user_id?' · 当前用户 '+llm.active_user_id:'')+(llm.active_stage?' · '+({belief:'信念更新',desire:'动机生成',intention:'行动决策'}[llm.active_stage]||llm.active_stage):'')+(typeof llm.last_call_seconds==='number'?' · 上次 '+compact(llm.last_call_seconds)+' 秒':'')+' · '+rounds:'正在仿真 · '+rounds):'正在获取结果…';
   }
@@ -859,7 +946,7 @@
   async function runSimulation(){
     if(state.initializing||state.running||state.importing||state.historyLoading)return;clearError();let request;
     try{request=buildRequest()}catch(error){showError(error);return}
-    let key=$('llmApiKeyInput').value;
+    let key=request.engine===AGENT_ENGINE?$('llmApiKeyInput').value:null;
     clearResults();state.running=true;flow(2);$('runStatus').textContent='正在提交任务…';$('progressTrack').classList.add('indeterminate');updateControls();
     try{
       const submitted=await api('/api/v1/simulations',{method:'POST',headers:key?{'X-Model-Api-Key':key}:{},body:JSON.stringify(request)});
@@ -874,7 +961,7 @@
       if(active&&!state.running)await openHistory(active.job_id);
     }
   }
-  function renderResults(job){const s=job.summary||{};const cohortItems=state.outputs.cohorts.items||[];$('resultEmpty').hidden=true;$('resultBody').hidden=false;$('kpiTotal').textContent=format(s.total_activated_users);$('kpiNew').textContent=format(s.newly_activated_users);$('kpiCohorts').textContent=cohortItems.filter(c=>number(c.activated_users)>0).length+' / '+cohortItems.length;const postDepths=(state.outputs.propagation?.posts||[]).map(post=>number(post.depth));$('kpiDepth').textContent=format(s.max_post_depth??(postDepths.length?Math.max(...postDepths):s.max_depth));const req=job.request||{},meta=job.metadata||{},recommendationMode=req.recommendation_parameters?.mode||meta.recommendation_mode;$('resultMeta').textContent=[req.scenario_name||'演示方案','数据版本 '+(meta.data_version||state.dataset?.data_version||'—'),'随机种子 '+(req.random_seed??meta.random_seed??'—'),(hasMinutes(req.time_parameters?.duration_minutes)?'按时间结束 · 设定 '+shortElapsed(req.time_parameters.duration_minutes)+' · 实际完成 '+shortElapsed(s.simulated_duration_minutes):req.run_until_extinct?'历史自然传播 · 实际完成 '+format(s.steps_completed)+' 轮':'共 '+format(s.requested_steps??req.steps)+' 个模拟步'),(recommendationMode==='weibo_public_v1'?'微博公开机制推荐':recommendationMode?.startsWith('xiaohongshu_')?'小红书公开机制推荐':'仅关系传播')+(job.status==='cancelled'||meta.partial_result?' · 已手动停止（部分结果）':'')].join(' · ');const items=state.outputs.timeseries.items||[];renderTimeResults(items,s,meta.time_parameters||req.time_parameters);renderActivityResults(s);renderHotnessResults(state.outputs.evaluation);renderWeiboHotnessComparison(job,state.outputs.evaluation);renderDeliverySources();drawChart(items);drawGraph(state.outputs.graph);renderCohorts(cohortItems);renderOpinions(state.outputs.opinions,s);renderRecommendationResults(s);renderAgentResults(s);renderLlmResults();prepareReplay(job);}
+  function renderResults(job){const s=job.summary||{};const cohortItems=state.outputs.cohorts.items||[];$('resultEmpty').hidden=true;$('resultBody').hidden=false;$('kpiTotal').textContent=format(s.total_activated_users);$('kpiNew').textContent=format(s.newly_activated_users);$('kpiCohorts').textContent=cohortItems.filter(c=>number(c.activated_users)>0).length+' / '+cohortItems.length;const postDepths=(state.outputs.propagation?.posts||[]).map(post=>number(post.depth));$('kpiDepth').textContent=format(s.max_post_depth??(postDepths.length?Math.max(...postDepths):s.max_depth));const req=job.request||{},meta=job.metadata||{},recommendationMode=req.recommendation_parameters?.mode||meta.recommendation_mode;$('resultMeta').textContent=[req.scenario_name||'演示方案','数据版本 '+(meta.data_version||state.dataset?.data_version||'—'),'随机种子 '+(req.random_seed??meta.random_seed??'—'),(hasMinutes(req.time_parameters?.duration_minutes)?'按时间结束 · 设定 '+shortElapsed(req.time_parameters.duration_minutes)+' · 实际完成 '+shortElapsed(s.simulated_duration_minutes):req.run_until_extinct?'历史自然传播 · 实际完成 '+format(s.steps_completed)+' 轮':'共 '+format(s.requested_steps??req.steps)+' 个模拟步'),(recommendationMode==='weibo_public_v1'?'微博公开机制推荐':recommendationMode?.startsWith('xiaohongshu_')?'小红书公开机制推荐':'仅关系传播')+(job.status==='cancelled'||meta.partial_result?' · 已手动停止（部分结果）':'')].join(' · ');const items=state.outputs.timeseries.items||[];renderTimeResults(items,s,meta.time_parameters||req.time_parameters);renderActivityResults(s);renderHotnessResults(state.outputs.evaluation);renderWeiboHotnessComparison(job,state.outputs.evaluation);renderInteractionSnapshot(job);renderDeliverySources();drawChart(items);drawGraph(state.outputs.graph);renderCohorts(cohortItems);renderOpinions(state.outputs.opinions,s);renderRecommendationResults(s);renderAgentResults(s);renderLlmResults();prepareReplay(job);}
   const NS='http://www.w3.org/2000/svg';
   const uiScale=()=>Math.max(1,parseFloat(getComputedStyle(document.documentElement).fontSize)/16);
   function svgEl(tag,attrs={},text){const node=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));if(text!==undefined)node.textContent=String(text);return node;}
@@ -980,6 +1067,37 @@
     drawHotnessChart(evaluation);
   }
   const weiboMonthlyActiveUsers=551_000_000;
+  function renderInteractionSnapshot(job){
+    const panel=$('interactionSnapshotResult'),body=$('interactionSnapshotRows');
+    const contentId=job.request?.content_id??job.metadata?.content_id;
+    const snapshot=contentId?interactionSnapshot(selectedContent(contentId)):null;
+    panel.hidden=!snapshot;
+    body.replaceChildren();
+    if(!snapshot)return;
+    const s=job.summary||{},actual=s.simulated_duration_minutes;
+    const aligned=hasMinutes(actual)&&Math.abs(actual-snapshot.minutes)<1/60;
+    $('interactionSnapshotTimes').textContent='快照记录于 '+snapshot.source.snapshot_at.replace('T',' ')+
+      ' · 发帖至快照 '+shortElapsed(snapshot.minutes)+' · 仿真 '+(hasMinutes(actual)?shortElapsed(actual):'时长未知')+
+      (aligned?' · 时长已对齐':' · 时长未对齐');
+    const multipleSeeds=s.initial_publishers>1;
+    const scenario={
+      reposts:Number.isSafeInteger(s.endorse_transmissions)&&Number.isSafeInteger(s.criticize_transmissions)
+        ?s.endorse_transmissions+s.criticize_transmissions:null,
+      comments:s.comment_transmissions,likes:s.simulated_likes,collections:s.simulated_collections,plays:s.simulated_plays,
+    };
+    $('interactionSnapshotScope').textContent=(multipleSeeds
+      ?'本次包含多个首发帖，微博单帖快照与全场数值仅供参考。'
+      :'首发帖列统计直接作用于一条首发帖的互动。全场列含后续传播产生的互动。')+
+      ' 点赞、收藏和播放按仿真规则抽样，尚未经实测校准。';
+    for(const [key,field,label,description] of interactionMetrics){
+      const row=body.insertRow(),header=document.createElement('th');
+      header.scope='row';header.textContent=label;row.append(header);
+      row.insertCell().textContent=snapshotCount(snapshot.source[key],'缺观测');
+      row.insertCell().textContent=multipleSeeds?'多首发':snapshotCount(s.seed_post_interactions?.[field],'未记录');
+      row.insertCell().textContent=snapshotCount(scenario[field],'未记录');
+      row.insertCell().textContent=description;
+    }
+  }
   function renderWeiboHotnessComparison(job,evaluation){
     const panel=$('weiboHotnessComparison'),body=$('weiboHotnessRows'),footer=$('weiboHotnessTotal');
     panel.hidden=true;
@@ -1394,16 +1512,20 @@
     $('recommendationImpressions').textContent=format(summary.simulated_impressions);
     $('recommendationOpens').textContent=format(summary.simulated_opens);
     $('recommendationCompletedViews').textContent=format(summary.simulated_completed_views);
-    $('recommendationLikes').textContent=format(summary.simulated_likes);
-    $('recommendationCollections').textContent=format(summary.simulated_collections);
+    $('recommendationPlays').textContent=snapshotCount(summary.simulated_plays,'未记录');
+    $('recommendationLikes').textContent=weibo?snapshotCount(summary.simulated_likes,'未记录'):format(summary.simulated_likes);
+    $('recommendationCollections').textContent=weibo?snapshotCount(summary.simulated_collections,'未记录'):format(summary.simulated_collections);
     $('recommendationNotInterested').textContent=format(summary.simulated_not_interested);
     $('recommendationPublicActions').textContent=format(number(summary.recommendation_comments)+number(summary.recommendation_shares));
     $('recommendationOutside').textContent=format(summary.recommended_impressions);
-    for(const id of ['recommendationCompletedViews','recommendationLikes','recommendationCollections','recommendationNotInterested']){
+    for(const id of ['recommendationCompletedViews','recommendationNotInterested']){
       $(id).closest('.kpi').hidden=weibo;
     }
+    $('recommendationPlays').closest('.kpi').hidden=!weibo;
+    $('recommendationLikes').nextElementSibling.textContent=weibo?'全场 · 每人每帖至多一次':'下一轮增强相似内容';
+    $('recommendationCollections').nextElementSibling.textContent=weibo?'全场 · 每人每帖至多一次':'下一轮增强相似内容';
     $('recommendationResultsTitle').textContent=weibo?'微博分享与信息流推荐':parallel?'分享、推荐与反馈闭环':'小红书式推荐仿真（历史）';
-    $('recommendationResultNote').textContent=weibo?'关系分享与微博信息流并行。展示和打开为仿真记录，评论和转发由用户 Agent 决策。':parallel?'关系分享和信息流推荐并行运行。观看、点赞、收藏和不感兴趣是未校准的合成私人反馈，从下一轮影响相似内容排序；评论与转发继续由用户 Agent 决策。所有数值均为模拟记录，不是真实小红书数据。':'本次历史任务只通过推荐信息流送达；旧结果可能没有观看、点赞、收藏和不感兴趣字段，缺失时显示为0。';
+    $('recommendationResultNote').textContent=weibo?'关系分享与微博信息流并行。点赞、收藏和开始播放在成功接触后独立抽样，尚未经实测校准。评论和转发由用户 Agent 决策。':parallel?'关系分享和信息流推荐并行运行。观看、点赞、收藏和不感兴趣是未校准的合成私人反馈，从下一轮影响相似内容排序；评论与转发继续由用户 Agent 决策。所有数值均为模拟记录，不是真实小红书数据。':'本次历史任务只通过推荐信息流送达；旧结果可能没有观看、点赞、收藏和不感兴趣字段，缺失时显示为0。';
   }
   const actionNames={seed:'初始发布',endorse:'赞同式转发',criticize:'反驳式表达',comment:'评论',read:'阅读',ignore:'忽略'};
   function clearAgentResults(){
@@ -1568,6 +1690,66 @@
   function selectEndpoint(key){document.querySelectorAll('.endpoint').forEach(b=>b.classList.toggle('selected',b.dataset.api===key))}
   async function copyText(value){try{await navigator.clipboard.writeText(value)}catch(e){const temp=document.createElement('textarea');temp.value=value;temp.style.position='fixed';temp.style.opacity='0';document.body.append(temp);temp.select();const copied=document.execCommand('copy');temp.remove();if(!copied)throw new Error('浏览器未允许复制，请手动选择文本。')}notify('已复制')}
   function downloadJSON(name,payload){const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  let dailyBaselineResult=null;
+  function drawDailyBaselineChart(hours){
+    const width=720,height=235,left=42,right=708,top=12,bottom=202;
+    const x=hour=>left+(right-left)*hour/23;
+    const peak=Math.max(1,...hours.flatMap(row=>[row.published_posts,row.comments]));
+    const tick=Math.max(1,Math.ceil(peak/4)),max=tick*4;
+    const y=value=>bottom-(bottom-top)*value/max;
+    const svg=svgEl('svg',{class:'daily-chart',viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'仿真每小时发博和评论数'});
+    for(let value=0;value<=max;value+=tick){
+      svg.append(svgEl('line',{x1:left,y1:y(value),x2:right,y2:y(value),stroke:'#e4ece8'}));
+      svg.append(svgEl('text',{x:left-6,y:y(value)+4,'text-anchor':'end',fill:'#667e72','font-size':12},format(value)));
+    }
+    for(const hour of [0,4,8,12,16,20,23]){
+      svg.append(svgEl('text',{x:x(hour),y:224,'text-anchor':'middle',fill:'#667e72','font-size':12},hour+'时'));
+    }
+    for(const [key,color] of [['published_posts','#3e7faa'],['comments','#318a67']]){
+      const points=hours.map(row=>x(row.hour)+','+y(row[key])).join(' ');
+      svg.append(svgEl('polyline',{points,fill:'none',stroke:color,'stroke-width':2.5,'stroke-linejoin':'round'}));
+    }
+    $('weiboDailyChart').replaceChildren(svg);
+  }
+  function runWeiboDailyBaseline(){
+    const status=$('weiboDailyStatus');
+    dailyBaselineResult=null;
+    $('weiboDailyResults').hidden=true;
+    $('weiboDailyDownload').disabled=true;
+    try{
+      const result=window.weiboDailyBaseline.run($('weiboDailySeed').valueAsNumber);
+      const {calibrated,reference}=result;
+      status.textContent='已模拟 '+format(result.population)+' 人 · 24 小时 · '+format(calibrated.active_users)+' 人当天活跃 · '+calibrated.topics.length+' 个主题';
+      const link=document.createElement('a');
+      link.href=reference.url;link.target='_blank';link.rel='noopener';link.textContent=reference.source;
+      $('weiboDailySource').replaceChildren('按平台日活 '+format(reference.daily_active_users)+' 人折算。',link);
+      const appendRow=(target,label,cells)=>{
+        const row=document.createElement('tr'),heading=document.createElement('th');
+        heading.scope='row';heading.textContent=label;row.append(heading);
+        cells.forEach(value=>{
+          const cell=document.createElement('td');cell.textContent=value;row.append(cell);
+        });
+        $(target).append(row);
+      };
+      $('weiboDailyRows').replaceChildren();
+      for(const [key,label] of [['published_posts','发博'],['comments','评论']]){
+        const item=result.comparison[key],error=(item.relative_error>0?'+':'')+percent(item.relative_error);
+        appendRow('weiboDailyRows',label,[item.initial,item.calibrated,item.benchmark,item.scaled_daily,item.observed_daily].map(n=>format(Math.round(n))).concat(error));
+      }
+      $('weiboDailyGroups').replaceChildren();
+      calibrated.groups.forEach(group=>appendRow('weiboDailyGroups',group.name,[group.population,group.active_users,group.original_posts,group.reposts,group.comments].map(format)));
+      drawDailyBaselineChart(calibrated.hours);
+      dailyBaselineResult=result;
+      $('weiboDailyResults').hidden=false;
+      $('weiboDailyDownload').disabled=false;
+    }catch(error){
+      status.textContent=errorMessage(error);
+    }
+  }
+  $('weiboDailyForm').addEventListener('submit',event=>{event.preventDefault();runWeiboDailyBaseline()});
+  $('weiboDailyDownload').addEventListener('click',()=>{
+    if(dailyBaselineResult)downloadJSON('weibo_daily_baseline_'+dailyBaselineResult.seed+'.json',dailyBaselineResult);
+  });
   $('loadPlatformDatasetBtn').addEventListener('click',loadSelectedPlatformDataset);
   $('platformSelect').addEventListener('change',async()=>{
     clearDataset();
@@ -1598,7 +1780,7 @@
   $('cancelBtn').addEventListener('click',cancelSimulation);
   $('replayPlay').addEventListener('click',toggleReplay);$('replayPrev').addEventListener('click',()=>seekReplay(replayView.index-1));$('replayNext').addEventListener('click',()=>seekReplay(replayView.index+1));$('replayTimeline').addEventListener('input',()=>seekReplay($('replayTimeline').value));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseReplay()});window.addEventListener('pagehide',()=>{pauseReplay();clearApiKey()});
-  $('simulationForm').addEventListener('submit',e=>{e.preventDefault();runSimulation()});$('contentSelect').addEventListener('change',()=>{updateContentHint();invalidatePlan()});
+  $('simulationForm').addEventListener('submit',e=>{e.preventDefault();runSimulation()});$('contentSelect').addEventListener('change',()=>{updateContentHint();applySnapshotSchedule();invalidatePlan()});
   $('activityModeInput').addEventListener('change',()=>{invalidatePlan();updateControls()});activityFields.forEach(([,id])=>$(id).addEventListener('input',invalidatePlan));
   $('decisionArchitectureInput').addEventListener('change',invalidatePlan);
   $('llmProviderInput').addEventListener('change',()=>{const provider=$('llmProviderInput').value;$('llmApiModelInput').value=apiDefaultModels[provider]||'';$('llmApiKeyInput').value='';updateProviderFields();invalidatePlan()});
@@ -1632,12 +1814,17 @@
   flow(1);
   updateProviderFields();updateControls();
   (async()=>{
-    const requested=new URL(location.href).searchParams.get('job');
+    const params=new URL(location.href).searchParams,requested=params.get('job');
     try{
       try{await loadPlatformCatalog()}catch(error){$('platformCatalogStatus').textContent='平台和数据目录读取失败：'+errorMessage(error);showError(error)}
+      const dailyOnly=requested===null&&params.get('baseline')==='1'&&state.platformId==='weibo';
+      if(dailyOnly){
+        $('weiboDailyPanel').open=true;
+        runWeiboDailyBaseline();
+      }
       let listed=await refreshHistory();
       if(requested!==null)await openHistory(requested);
-      else{
+      else if(!dailyOnly){
         while(!listed){
           $('historyStatus').textContent='暂时无法读取后台任务，正在自动重试…';
           await new Promise(resolve=>setTimeout(resolve,1200));listed=await refreshHistory();

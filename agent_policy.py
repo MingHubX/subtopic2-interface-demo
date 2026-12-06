@@ -57,10 +57,6 @@ class RulePolicy:
             decision["action"] = "ignore"
             decision["reason"] = "本人已对该推荐内容选择不感兴趣，本轮不再公开表达。"
             return decision
-        if context["post_count"] >= context["agent_parameters"]["max_posts_per_agent"]:
-            decision["reason"] = "已达到个人发表次数上限，本轮仅阅读。"
-            return decision
-
         activity = context["profile_used"]["activity_level"]
         relevance = source["relevance"]
         alignment = max(0.0, min(1.0, 1.0 - abs(context["opinion"] - source["stance"]) / 2.0))

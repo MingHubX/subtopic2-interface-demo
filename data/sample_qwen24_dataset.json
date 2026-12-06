@@ -1388,7 +1388,7 @@
       "外部模型仅决定行为与简短理由；反思仍是规则摘要，帖文仍为规则模板。"
     ],
     "contact_probability_formula": "clip(0.04 + 0.35*target_activity + 0.25*relationship_strength + 0.15*source_activity, 0.02, 0.70)",
-    "runtime_feature_usage": "外部模型 API 读取本人角色、活跃度、兴趣、轮初态度、已见帖子、检索记忆与规则反思，选择行为。接触、冷却上限、来源核验、模板发表和Deffuant数值态度更新由程序执行。",
+    "runtime_feature_usage": "外部模型 API 读取本人角色、活跃度、兴趣、轮初态度、已见帖子、检索记忆与规则反思，选择行为。接触、发帖冷却、来源核验、模板发表和Deffuant数值态度更新由程序执行。",
     "network_generator_version": "structured-opinion-demo-2.0",
     "agent_inputs": {
       "role": "合成角色作为外部模型决策上下文，不代表特定角色必然赞同或反对",

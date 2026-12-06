@@ -21,7 +21,6 @@
   "agent_parameters": {
     "memory_limit": 40,
     "retrieval_count": 5,
-    "max_posts_per_agent": 3,
     "cooldown_steps": 2,
     "reflection_interval": 3
   }

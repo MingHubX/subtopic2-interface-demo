@@ -2,6 +2,8 @@
 
 import copy
 import json
+import threading
+from contextlib import closing
 import unittest
 from unittest.mock import patch
 
@@ -65,6 +67,66 @@ class APIModelTests(unittest.TestCase):
             self.assertLessEqual(observed["step"], target["step"])
         json.dumps(result, ensure_ascii=False, allow_nan=False)
 
+    def test_parallel_direct_calls_preserve_round_order_and_audit_links(self):
+        data = fixture((.8,) * 21, edges=[(1, user) for user in range(2, 22)])
+        transport = DynamicHTTP()
+        first_wave = threading.Barrier(16)
+        lock = threading.Lock()
+        progress = []
+        requests = 0
+
+        def network(path, payload):
+            nonlocal requests
+            with lock:
+                requests += 1
+                wait_for_wave = requests <= 16
+            if wait_for_wave:
+                first_wave.wait(timeout=5)
+            return transport(path, payload)
+
+        with closing(APIPolicy(PARAMETERS, KEY, progress_callback=progress.append,
+                               max_concurrent_calls=16)) as policy:
+            with patch("agent_model.random.Random", return_value=ZeroRandom()), \
+                    patch.object(policy, "_request_json", side_effect=network):
+                result = run_agent_simulation(data, body(data, steps=1), policy=policy)
+
+        decisions = result["agents"]["decisions"]
+        self.assertEqual(len(decisions), 20)
+        self.assertEqual([row["user_id"] for row in decisions], sorted(row["user_id"] for row in decisions))
+        calls = result["llm"]["calls"]
+        self.assertEqual([row["call_id"] for row in calls], [f"q{i:06d}" for i in range(1, 21)])
+        caller = {row["call_id"]: row["user_id"] for row in calls}
+        self.assertTrue(all(caller[row["model_call_id"]] == row["user_id"] for row in decisions))
+        self.assertEqual([event["completed_calls"] for event in progress if "audit_record" in event],
+                         list(range(1, 21)))
+        self.assertEqual(result["metadata"]["llm_max_concurrent_calls"], 16)
+
+    def test_parallel_decisions_reserve_the_shared_call_budget(self):
+        candidates = {f"u{i}": {**policy_context(), "user_id": f"u{i}"} for i in range(2, 22)}
+        with closing(APIPolicy({**PARAMETERS, "max_calls": 3}, KEY, max_concurrent_calls=16)) as policy:
+            with patch.object(policy, "_request_json", return_value=response()) as network:
+                with self.assertRaises(APIPolicyError) as caught:
+                    policy.decide_batch(candidates)
+        self.assertEqual(caught.exception.code, "api_call_budget_exceeded")
+        self.assertEqual(network.call_count, 3)
+        self.assertEqual(len(policy.report()["calls"]), 3)
+
+    def test_cancel_parallel_round_keeps_inflight_audit_and_skips_next_batch(self):
+        stop = threading.Event()
+        inflight = threading.Barrier(2, action=stop.set)
+        candidates = {f"u{i}": {**policy_context(), "user_id": f"u{i}"} for i in range(2, 6)}
+
+        def network(_path, _payload):
+            inflight.wait(timeout=5)
+            return response()
+
+        with closing(APIPolicy(PARAMETERS, KEY, should_cancel=stop.is_set, max_concurrent_calls=2)) as policy:
+            with patch.object(policy, "_request_json", side_effect=network) as call:
+                proposals = policy.decide_batch(candidates)
+        self.assertEqual(list(proposals), ["u2", "u3"])
+        self.assertEqual(call.call_count, 2)
+        self.assertEqual(len(policy.report()["calls"]), 2)
+
     def test_each_real_call_only_contains_its_agent_observed_sources(self):
         data = fixture((.8, -.8, .2, -.2), edges=[(1, 3), (2, 4)])
         value = body(data)
@@ -81,9 +143,9 @@ class APIModelTests(unittest.TestCase):
             self.assertNotIn("all_agents", prompt)
             self.assertNotIn("all_posts", prompt)
 
-    def test_plans_and_publication_caps_are_environment_decisions_without_new_calls(self):
+    def test_plan_execution_needs_no_new_calls_and_authors_can_keep_posting(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
-        result, _, _ = self.run_mock(data, body(data, steps=15, cooldown_steps=3))
+        result, _, _ = self.run_mock(data, body(data, steps=21, cooldown_steps=3))
         decisions = result["agents"]["decisions"]
         deferred = next(row for row in decisions if row["scheduled_step"] is not None)
         self.assertEqual(deferred["decision_source"], "api")
@@ -96,7 +158,7 @@ class APIModelTests(unittest.TestCase):
         self.assertGreater(len(environment), 0)
         self.assertEqual(result["summary"]["llm_calls"], len([row for row in decisions if row["decision_source"] == "api"]))
         for user in result["agents"]["items"]:
-            self.assertLessEqual(user["post_count"], 3)
+            self.assertGreater(user["post_count"], 5)
 
     def test_no_contacts_means_configured_model_but_no_claim_of_actual_inference(self):
         data = fixture(edges=[])

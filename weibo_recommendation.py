@@ -4,10 +4,24 @@ import math
 from collections import Counter, defaultdict
 
 
-VERSION = "weibo-public-mechanism-1.0"
+VERSION = "weibo-public-mechanism-1.1"
 WEIGHTS = {"relation_strength": 0.35, "topic_interest": 0.30, "recent_heat": 0.20, "recency": 0.15}
 HEAT_WINDOW_MINUTES = 360
 RECENCY_HALF_LIFE_MINUTES = 180
+
+
+def content_topics(content):
+    values = content.get("metadata", {}).get("weibo_topics")
+    return {tag.casefold() for tag in values if isinstance(tag, str)} if isinstance(values, list) else set()
+
+
+def topic_match(profile, topics):
+    interests = {tag.casefold() for tag in profile["interests"]}
+    return len(topics & interests) / max(1, len(interests))
+
+
+def post_freshness(post, elapsed_minutes, half_life_minutes):
+    return 2 ** (-(elapsed_minutes - post["elapsed_minutes"]) / half_life_minutes)
 
 
 def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
@@ -41,20 +55,17 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
                                      * profiles[uid]["activity_level"] * step_minutes / 1440)
     ]
     active.sort(key=lambda uid: (rng.random(), uid))
-    topic_values = content.get("metadata", {}).get("weibo_topics")
-    tags = {tag.casefold() for tag in topic_values if isinstance(tag, str)} if isinstance(topic_values, list) else set()
+    tags = content_topics(content)
     base_open = parameters["open_probability"]
-    freshness = 2 ** (-elapsed_minutes / half_life_minutes)
     post_features = {
         pid: (1 - math.exp(-heat[pid] / 8),
-              2 ** (-(elapsed_minutes - post["elapsed_minutes"]) / RECENCY_HALF_LIFE_MINUTES))
+              post_freshness(post, elapsed_minutes, RECENCY_HALF_LIFE_MINUTES))
         for pid, post in eligible.items()
     }
 
     feeds = {}
     for uid in active:
-        interests = {tag.casefold() for tag in profiles[uid]["interests"]}
-        topic_match = len(tags & interests) / max(1, len(interests))
+        interest = topic_match(profiles[uid], tags)
         unavailable = shown_posts.get(uid, set()) | seen[uid]
         candidates = []
         for pid, post in eligible.items():
@@ -63,11 +74,11 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
                 continue
             relation = connected.get((author, uid), 0.0)
             popularity, recent = post_features[pid]
-            components = dict(relation_strength=relation, topic_interest=topic_match,
+            components = dict(relation_strength=relation, topic_interest=interest,
                               recent_heat=popularity, recency=recent)
             score = math.fsum(WEIGHTS[name] * value for name, value in components.items())
             sources = [name for name, available in (
-                ("social_relation", relation > 0), ("topic_interest", topic_match > 0),
+                ("social_relation", relation > 0), ("topic_interest", interest > 0),
                 ("recent_heat", popularity > 0), ("recent_posts", recent > 0)
             ) if available]
             candidates.append(dict(target_user_id=uid, post_id=pid, source_user_id=author,
@@ -82,14 +93,18 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
             row = candidates.pop(index)
             row.update(selection_mode="explore" if explore else "ranked",
                        base_contact_probability=base_open * (0.5 + 0.5 * row["ranking_score"]))
-            row["contact_probability"] = row["base_contact_probability"] * freshness
+            row["contact_probability"] = row["base_contact_probability"] * post_freshness(
+                eligible[row["post_id"]], elapsed_minutes, half_life_minutes)
             feed.append(row)
 
     displays = []
     for slot in range(parameters["feed_size"]):
-        for uid in active:
-            if slot < len(feeds[uid]):
-                displays.append(feeds[uid][slot])
-                if len(displays) == parameters["max_impressions_per_step"]:
-                    return displays
+        # Spend the shared display budget on higher-scoring matches first.
+        # Equal scores keep the randomized order of active users.
+        candidates = [feeds[uid][slot] for uid in active if slot < len(feeds[uid])]
+        candidates.sort(key=lambda row: -row["ranking_score"])
+        remaining = parameters["max_impressions_per_step"] - len(displays)
+        displays.extend(candidates[:remaining])
+        if len(displays) == parameters["max_impressions_per_step"]:
+            break
     return displays

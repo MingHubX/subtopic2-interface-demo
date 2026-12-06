@@ -68,7 +68,7 @@ async function ruleFixture(context,dataset){
     await record('one Qwen entry exposes 500 users and an editable three-day horizon',async()=>{
       assert.equal(await page.locator('#engineSelect,#exampleBtn').count(),0);assert.equal(await page.locator('.load-actions .button.primary').count(),1);
       assert.ok((await page.locator('#llmSettings').textContent()).includes('DeepSeek'));assert.equal(await page.locator('#llmMaxCallsInput,#stepsInput').count(),0);assert.equal(await page.locator('#durationDaysInput').inputValue(),'3');assert.ok((await page.locator('#naturalStopInfo').textContent()).includes('总时长'));
-      assert.equal(await page.locator('#maxPostsInput').inputValue(),'2');
+      assert.equal(await page.locator('#maxPostsInput').count(),0);
       await page.locator('#opinionExampleBtn').click();await ready(page);
       assert.equal(Number((await page.locator('#statUsers').textContent()).replaceAll(',','')),sample.users.length);
       assert.ok((await page.locator('#agentSettingsTitle').textContent()).includes('反思摘要与发表模板仍由程序执行'));
@@ -76,11 +76,11 @@ async function ruleFixture(context,dataset){
     await record('real page requests Qwen and displays individual model progress while controls lock',async()=>{
       release=false;await page.locator('#runBtn').click();
       await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('DeepSeek推理'));
-      assert.equal(currentRequest.engine,'ollama_agent_demo');assert.deepEqual(currentRequest.llm_parameters,llmDefaults);assert.equal(currentRequest.agent_parameters.max_posts_per_agent,2);
+      assert.equal(currentRequest.engine,'ollama_agent_demo');assert.deepEqual(currentRequest.llm_parameters,llmDefaults);assert.ok(!('max_posts_per_agent' in currentRequest.agent_parameters));
       assertTimedDefaults(requests.at(-1));assert.equal(currentRequest.steps,6);assert.ok(!Object.hasOwn(currentRequest.time_parameters,'duration_minutes'));
       assert.ok(!('endpoint' in currentRequest.llm_parameters));assert.ok(!('api_key' in currentRequest.llm_parameters));
       assert.ok((await page.locator('#runStatus').textContent()).includes(sample.users[1].user_id));assert.ok((await page.locator('#runStatus').textContent()).includes('已完成 1 次模型调用'));assert.ok((await page.locator('#runStatus').textContent()).includes('不设总上限'));
-      assert.ok(await page.locator('#cancelBtn').isEnabled());assert.ok(await page.locator('#maxPostsInput').isDisabled());
+      assert.ok(await page.locator('#cancelBtn').isEnabled());assert.ok(await page.locator('#cooldownInput').isDisabled());
       release=true;await done(page);
     });
     await record('Qwen audit summary distinguishes real runtime, action source and unestimated probabilities',async()=>{

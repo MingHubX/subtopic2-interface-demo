@@ -18,6 +18,7 @@ import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
@@ -294,11 +295,12 @@ class Store:
                                     recommendation_parameters=dict(request['recommendation_parameters']),
                                     platform_recommendation_modeled=True, modality_effect_modeled=False)
             if request['engine'] == OLLAMA_ENGINE:
-                from api_policy import prompt_version_for
+                from api_policy import model_api_concurrency, prompt_version_for
                 metadata.update(agent_policy='compatible_api', llm_used=False,
                                 llm_parameters=dict(request['llm_parameters']),
                                 llm_model=request['llm_parameters']['model'], llm_provider=provider,
                                 llm_prompt_version=prompt_version_for(request['llm_parameters']), decision_mode='api',
+                                llm_max_concurrent_calls=model_api_concurrency(dataset['platform']['platform_id'], request['llm_parameters']),
                                 cognitive_architecture=request['llm_parameters'].get('decision_architecture', 'direct'),
                                 llm_corrected_decisions=0, llm_retried_calls=0,
                                 llm_skipped_decisions=0, llm_invalid_calls=0)
@@ -314,6 +316,7 @@ class Store:
             if request['engine'] == OLLAMA_ENGINE:
                 state['llm_progress'] = {'completed_calls': 0, 'max_calls': request['llm_parameters']['max_calls'],
                                          'active_user_id': None, 'model': request['llm_parameters']['model'],
+                                         'max_concurrent_calls': metadata['llm_max_concurrent_calls'],
                                          'status': 'generating', 'last_call_seconds': None,
                                          'corrected_decisions': 0, 'retried_calls': 0,
                                          'skipped_decisions': 0, 'invalid_calls': 0}
@@ -397,10 +400,14 @@ class Store:
                         metadata['llm_used'] = bool(metadata.get('llm_used') or generated)
                     self._update(job_id, llm_progress=event, metadata=metadata)
                 try:
-                    policy = APIPolicy(request['llm_parameters'], api_key,
-                                       progress_callback=decision_progress, should_cancel=should_cancel)
-                    result = run_simulation(dataset, request, progress, decision_callback=decision_progress,
-                                            should_cancel=should_cancel, policy=policy)
+                    policy = APIPolicy(
+                        request['llm_parameters'], api_key,
+                        progress_callback=decision_progress, should_cancel=should_cancel,
+                        max_concurrent_calls=self.jobs[job_id]['metadata']['llm_max_concurrent_calls'],
+                    )
+                    with closing(policy):
+                        result = run_simulation(dataset, request, progress, decision_callback=decision_progress,
+                                                should_cancel=should_cancel, policy=policy)
                 except APIPolicyError as exc:
                     logging.warning('Model API task failed %s: %s', job_id, exc.code)
                     self._update(job_id, status='failed', finished_at=now(),

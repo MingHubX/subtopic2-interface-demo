@@ -118,7 +118,7 @@ def _build_full_demo(seed, population):
         '圈层内连接倾向高于跨圈层连接；少量桥接者连接不同圈层，保留部分互惠关系。',
         '概率表示抽象轮次中的模拟接触机会，不是实际曝光率、阅读率或转发率。',
         f'{population}人是本次导入用户数，不代表{population}人都会实际参与传播。',
-        '不设置传播层数和总轮数上限；个人发表上限和冷却仍是行为约束，手动停止保留部分结果。',
+        '本示例按设定时长结束，发帖按冷却间隔调度，手动停止保留部分结果。',
         '外部模型只选择行为和简短依据，反思与发表正文仍由程序规则生成。',
     ]
     for user in dataset['users']:
@@ -134,7 +134,6 @@ def _build_full_demo(seed, population):
     request.update(dataset_id=dataset['dataset_id'], engine=OLLAMA_ENGINE,
                    run_until_extinct=False, scenario_name=f'云南昭通婚礼邀约事件外部API{population}用户传播演示',
                    llm_parameters={**LLM_DEFAULTS, **API_DEFAULTS, 'max_calls': None})
-    request['agent_parameters']['max_posts_per_agent'] = 2
     return dataset, validate_simulation(request, dataset)
 
 
@@ -175,7 +174,7 @@ def build_qwen_demo(seed=DEFAULT_SEED, *, population=500):
                                'outcome_selected': False}
     metadata['runtime_feature_usage'] = (
         '外部模型 API 读取本人角色、活跃度、兴趣、轮初态度、已见帖子、检索记忆与规则反思，选择行为。'
-        '接触、冷却上限、来源核验、模板发表和Deffuant数值态度更新由程序执行。'
+        '接触、发帖冷却、来源核验、模板发表和Deffuant数值态度更新由程序执行。'
     )
     metadata['agent_inputs'].update(
         role='合成角色作为外部模型决策上下文，不代表特定角色必然赞同或反对',
@@ -195,7 +194,6 @@ def build_qwen_demo(seed=DEFAULT_SEED, *, population=500):
     dataset = validate_dataset(dataset)
     request.update(dataset_id=dataset['dataset_id'], engine=OLLAMA_ENGINE, steps=6,
                    scenario_name='云南旅游外部API24用户合成演示', llm_parameters={**LLM_DEFAULTS, **API_DEFAULTS})
-    request['agent_parameters']['max_posts_per_agent'] = 2
     return dataset, validate_simulation(request, dataset)
 
 

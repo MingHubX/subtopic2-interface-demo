@@ -23,13 +23,14 @@ class AgentContractTests(unittest.TestCase):
         self.assertEqual(normalized['agent_parameters'], AGENT_DEFAULTS)
         self.assertEqual(normalized['opinion_parameters'], OPINION_DEFAULTS)
         self.assertEqual(normalized['time_parameters'], TIME_DEFAULTS)
-        normalized['agent_parameters']['max_posts_per_agent'] = 1
+        legacy_request = {**request, 'agent_parameters': {'max_posts_per_agent': 1}}
+        self.assertEqual(validate_simulation(legacy_request, data), normalized)
+        normalized['agent_parameters']['cooldown_steps'] = 1
         self.assertEqual(validate_simulation(request, data)['agent_parameters'], AGENT_DEFAULTS)
 
     def test_integer_limits_cross_constraints_and_unknown_parameters_are_rejected(self):
         data, request = build_agent_demo()
-        bounds = {'memory_limit': (5, 100), 'retrieval_count': (1, 10),
-                  'max_posts_per_agent': (1, 5), 'cooldown_steps': (1, 10),
+        bounds = {'memory_limit': (5, 100), 'retrieval_count': (1, 10), 'cooldown_steps': (1, 10),
                   'reflection_interval': (1, 20)}
         for name, (lower, upper) in bounds.items():
             for value in [True, False, None, '3', 2.0, lower - 1, upper + 1, 10**400]:
@@ -92,7 +93,7 @@ class AgentServiceTests(unittest.TestCase):
             store = Store(runtime)
             try:
                 store.import_dataset(dataset)
-                invalid = {**request, 'agent_parameters': {'max_posts_per_agent': 0}}
+                invalid = {**request, 'agent_parameters': {'cooldown_steps': 0}}
                 with self.assertRaises(ValidationError):
                     store.submit(invalid)
                 self.assertEqual(store.jobs, {})

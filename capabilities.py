@@ -1,7 +1,7 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
-from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_POSTS_PER_AGENT, MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_STEPS, MAX_USERS, MAX_USERS_BY_PLATFORM, SCHEMA_VERSION, RECOMMENDATION_MODE, XHS_RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
-from api_policy import API_ENDPOINTS, PROMPT_VERSION
+from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_STEPS, MAX_USERS, MAX_USERS_BY_PLATFORM, SCHEMA_VERSION, RECOMMENDATION_MODE, XHS_RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
+from api_policy import API_ENDPOINTS, PROMPT_VERSION, WEIBO_DEEPSEEK_DIRECT_CONCURRENCY
 from model import AGENT_ENGINE_VERSION, OLLAMA_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
 from agent_model import TIMED_ENGINE_VERSION, TIMED_OLLAMA_ENGINE_VERSION, XHS_PUBLIC_ENGINE_VERSION, XHS_PUBLIC_OLLAMA_ENGINE_VERSION, WEIBO_ENGINE_VERSION, WEIBO_API_ENGINE_VERSION
 from platform_registry import WEIBO_RECOMMENDATION_MODE, public_platforms
@@ -93,13 +93,14 @@ def service_capabilities():
                                   'legacy_engine_versions': {AGENT_ENGINE: AGENT_ENGINE_VERSION,
                                                              OLLAMA_ENGINE: OLLAMA_ENGINE_VERSION}},
             'local_agents': {'policy': 'local_rules', 'default_parameters': dict(AGENT_DEFAULTS),
-                             'max_posts_per_agent': MAX_POSTS_PER_AGENT, 'memory_limit_per_agent': 100,
+                             'max_posts_per_agent': None, 'memory_limit_per_agent': 100,
                              'future_llm_policy_implemented': True, 'llm_policy_engine': OLLAMA_ENGINE},
             'model_api': {'providers': list(API_ENDPOINTS),
                           'provider_endpoints': dict(API_ENDPOINTS),
                           'api_key_header': 'X-Model-Api-Key',
                           'api_key_required': True,
                           'max_concurrent_jobs': 1,
+                          'weibo_deepseek_direct_max_concurrent_calls': WEIBO_DEEPSEEK_DIRECT_CONCURRENCY,
                           'default_parameters': dict(LLM_DEFAULTS),
                           'prompt_version': PROMPT_VERSION,
                           'provider_endpoints_fixed': True,
@@ -141,7 +142,9 @@ def service_capabilities():
                 'engine_versions': {AGENT_ENGINE: WEIBO_ENGINE_VERSION, OLLAMA_ENGINE: WEIBO_API_ENGINE_VERSION},
                 'weights': dict(WEIBO_WEIGHTS), 'weights_calibrated': False,
                 'delivery_mode': 'share_plus_recommendation',
-                'private_feedback_recorded': [],
+                'private_feedback_recorded': ['liked', 'collected', 'played'],
+                'private_feedback_calibrated': False,
+                'engagement_ledger': 'engagement_events',
                 'observation_binding': ['platform_id', 'event_id'],
             },
             'natural_propagation': {'engines': [AGENT_ENGINE, OLLAMA_ENGINE],
@@ -183,7 +186,7 @@ def service_capabilities():
             'cohorts': '按唯一主圈层统计；分母为导入人数，空圈层比例为null。',
             'opinions': '态度及两种Agent引擎提供初始与最终态度、逐轮统计及接触更新日志；基础 IC 不提供。',
             'agents': '两种Agent引擎提供各用户自身记忆、规则反思、待办及行为决策；本地规则与外部 API 决策由元数据区分。',
-            'propagation': '两种Agent引擎提供全部模拟接触、帖子和有来源证据的帖子传播边；推荐模式另提供展示账本impressions与反馈账本feedback_events，打开后才形成observation。私人反馈为未校准合成规则。',
+            'propagation': '两种 Agent 引擎提供模拟接触、帖子与传播边。推荐模式提供展示记录 impressions。小红书提供 feedback_events，微博提供 engagement_events。私人反馈由未校准规则抽样。',
             'llm': '仅外部 API Agent（历史引擎名 ollama_agent_demo）提供实际模型请求、原始响应、字段错误、修复／重试／跳过记录、版本、耗时与token统计；不是模型内部思维链。',
             'unavailable_metrics': ['real_exposure_users', 'views'],
             'unavailable_value': None,

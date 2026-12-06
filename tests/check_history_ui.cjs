@@ -88,7 +88,7 @@ const bundleMap=new Map(Object.values(fixture.bundles).map(bundle=>[bundle.job_i
   await record('history defaults to completed rather than newer partial result',async()=>{
    await page.goto(BASE);await ready();assert.equal(await page.locator('#historyJobSelect').inputValue(),complete.job_id);
    await page.locator('#viewHistoryBtn').click();await loaded();assert.equal(await page.locator('#kpiTotal').textContent(),String(complete.summary.total_activated_users));assert.equal(await page.locator('#llmCorrectedCount').textContent(),'1');assert.equal(await page.locator('#contentSelect').inputValue(),complete.request.content_id);assert.ok(await page.locator('#publisherList input[value="u1"]').isChecked());assert.ok(page.url().includes('job='+complete.job_id));
-   assert.equal(await page.locator('#maxPostsInput').inputValue(),String(complete.request.agent_parameters.max_posts_per_agent));
+   assert.equal(await page.locator('#maxPostsInput').count(),0);
    const waiting=page.waitForEvent('download');await page.locator('#downloadResults').click();const download=await waiting;
    assert.ok(download.suggestedFilename().includes(complete.job_id));assert.equal(JSON.parse(await fs.readFile(await download.path(),'utf8')).job_id,complete.job_id);
   });

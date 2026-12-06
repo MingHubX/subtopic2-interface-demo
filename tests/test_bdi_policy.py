@@ -127,15 +127,14 @@ class BDIPolicyTests(unittest.TestCase):
         self.assertEqual(len(policy.report()["calls"]), 1)
         self.assertIsNone(policy.cognitive_state("u2"))
 
-    def test_budget_and_environment_do_not_start_unnecessary_stages(self):
+    def test_insufficient_budget_blocks_stages_after_prior_publications(self):
         policy = APIPolicy({**PARAMS, "max_calls": 2}, KEY)
+        source = context()
+        source["post_count"] = 6
         with patch.object(policy, "_request_json") as network, self.assertRaises(APIPolicyError) as caught:
-            policy.decide(context(), random.Random(1))
+            policy.decide(source, random.Random(1))
         network.assert_not_called()
         self.assertEqual(caught.exception.code, "api_call_budget_exceeded")
-        full = context()
-        full["post_count"] = 3
-        self.assertEqual(policy.decide(full, random.Random(1))["decision_source"], "environment")
 
     def test_profiles_and_architecture_are_validated_at_input_boundary(self):
         data = fixture()

@@ -2,7 +2,7 @@
 
 API credentials arrive in memory with a new task and never enter its saved
 request, model prompt, audit log or result. The environment still validates
-sources, timing, cooldown and publication limits independently.
+sources, timing and cooldown independently.
 
 The historical engine identifier ``ollama_agent_demo`` is kept only so old
 saved results and old clients remain identifiable. Local Ollama invocation has
@@ -10,6 +10,8 @@ been removed: every new task must name one of the supported external providers.
 """
 
 import copy
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from http.client import HTTPException
 import json
 import socket
@@ -28,6 +30,7 @@ def prompt_version_for(parameters):
         return BDI_PROMPT_VERSION
     return PROMPT_VERSION
 
+WEIBO_DEEPSEEK_DIRECT_CONCURRENCY = 16
 MAX_RESPONSE_BYTES = 2_000_000
 MAX_DECISION_ATTEMPTS = 3
 _RECOVERABLE_OUTPUT_ERRORS = {"api_output_invalid", "api_output_truncated", "api_decision_invalid"}
@@ -38,6 +41,13 @@ API_ENDPOINTS = {
     "qwen": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
 }
 API_PROVIDERS = tuple(API_ENDPOINTS)
+
+
+def model_api_concurrency(platform_id, parameters):
+    if (platform_id == "weibo" and parameters["provider"] == "deepseek"
+            and parameters.get("decision_architecture", "direct") == "direct"):
+        return WEIBO_DEEPSEEK_DIRECT_CONCURRENCY
+    return 1
 
 
 class APIPolicyError(RuntimeError):
@@ -85,6 +95,9 @@ class ModelPolicy:
         self._progress_callback = progress_callback
         self._should_cancel = should_cancel
         self._model_digest = ""
+        self.max_concurrent_calls = 1
+        self._audit_lock = threading.Lock()
+        self._calls_started = 0
         self._calls = []
         self._bdi_states = {}
 
@@ -95,7 +108,7 @@ class ModelPolicy:
         if self._progress_callback:
             progress = {"completed_calls": len(self._calls), "max_calls": self.parameters["max_calls"],
                         "active_user_id": context["user_id"], "model": self.model, "status": status,
-                        "last_call_seconds": elapsed}
+                        "last_call_seconds": elapsed, "max_concurrent_calls": self.max_concurrent_calls}
             progress.update(self._correction_counts())
             if context.get("_bdi_stage"):
                 progress["active_stage"] = context["_bdi_stage"]
@@ -123,12 +136,6 @@ class ModelPolicy:
                     "reason": "到达冷却边界，执行先前保存的模型发表意向。" if due else "冷却中，保留先前已记录的发表计划。",
                     "_planned_action": plan["action"], "_publication_probability": None,
                     "decision_source": "environment", "model_call_id": None}
-        if context["post_count"] >= context["agent_parameters"]["max_posts_per_agent"]:
-            source = context["memories"][0]
-            return {"action": "read", "source_post_id": source["post_id"], "observation_id": source["observation_id"],
-                    "evidence_memory_ids": [source["memory_id"]], "scheduled_step": None,
-                    "reason": "已达到个人发表上限，本轮仅阅读，无需请求模型。",
-                    "_publication_probability": None, "decision_source": "environment", "model_call_id": None}
         return None
 
     @staticmethod
@@ -189,7 +196,6 @@ class ModelPolicy:
                    "profile": {"activity_level": context["profile_used"]["activity_level"],
                                "interests": [value[:40] for value in context["profile_used"]["interests"][:6]]},
                    "step": context["step"], "post_count": context["post_count"],
-                   "max_posts": context["agent_parameters"]["max_posts_per_agent"],
                    "cooldown_until_step": context["next_allowed_step"],
                    "behavior_preferences": context["opinion_parameters"],
                    "received_sources": sources, "own_rule_reflection": reflection}
@@ -328,14 +334,8 @@ class ModelPolicy:
         def cancelled():
             return self._should_cancel is not None and bool(self._should_cancel())
 
-        def budget_exhausted():
-            limit = self.parameters["max_calls"]
-            return limit is not None and len(self._calls) >= limit
-
         if cancelled():
             raise APIPolicyError("api_cancelled", "已请求停止，不再开始新的模型调用。")
-        if budget_exhausted():
-            raise APIPolicyError("api_call_budget_exceeded", "已达到本任务的模型调用上限，任务已停止。")
         schema = self._schema(context) if schema is None else schema
         message_builder = message_builder or self._messages
         parser = parser or self._proposal
@@ -343,15 +343,19 @@ class ModelPolicy:
         for attempt in range(1, MAX_DECISION_ATTEMPTS + 1):
             if cancelled():
                 raise APIPolicyError("api_cancelled", "已请求停止，不再开始新的模型调用。")
-            if budget_exhausted():
-                self._notify(context, "failed")
-                raise APIPolicyError("api_call_budget_exceeded", "已达到本任务的模型调用上限，无法继续重试。")
-            call_id = "q" + str(len(self._calls) + 1).zfill(6)
             messages = message_builder(context, schema, correction=attempt > 1, feedback=feedback)
             body = {"model": self.model, "messages": messages, "stream": False,
                     "response_format": {"type": "json_object"},
                     "temperature": self.parameters["temperature"],
                     "max_completion_tokens" if self.provider == "openai" else "max_tokens": self.parameters["max_output_tokens"]}
+            with self._audit_lock:
+                limit = self.parameters["max_calls"]
+                if limit is not None and self._calls_started >= limit:
+                    self._notify(context, "failed")
+                    raise APIPolicyError("api_call_budget_exceeded", "已达到本任务的模型调用上限，任务已停止。")
+                self._calls_started += 1
+                call_id = "q" + str(self._calls_started).zfill(6)
+                self._notify(context, "generating" if attempt == 1 else "correcting")
             record = {"call_id": call_id, "user_id": context["user_id"], "step": context["step"],
                       "request": copy.deepcopy(body), "response": None, "elapsed_seconds": 0.0,
                       "decision": None, "error": None, "attempt": attempt,
@@ -359,12 +363,12 @@ class ModelPolicy:
             if stage is not None:
                 record["stage"] = stage
                 record["stage_output"] = None
-            self._notify(context, "generating" if attempt == 1 else "correcting")
             started = time.monotonic()
             error = None
             request_started = False
             try:
-                with _INFERENCE_LOCK:
+                transport_lock = _INFERENCE_LOCK if self.max_concurrent_calls == 1 else nullcontext()
+                with transport_lock:
                     if cancelled():
                         raise APIPolicyError("api_cancelled", "已请求停止，不再开始新的模型调用。")
                     request_started = True
@@ -385,9 +389,10 @@ class ModelPolicy:
             recoverable = error is not None and error.code in _RECOVERABLE_OUTPUT_ERRORS
             skip = recoverable and attempt == MAX_DECISION_ATTEMPTS and not cancelled()
             record["skipped"] = bool(skip)
-            self._calls.append(record)
             status = "skipped" if skip else "correcting" if recoverable else "failed" if error else "completed"
-            self._notify(context, status, record["elapsed_seconds"], record)
+            with self._audit_lock:
+                self._calls.append(record)
+                self._notify(context, status, record["elapsed_seconds"], record)
             if error is None:
                 return proposal
             if recoverable and cancelled():
@@ -407,7 +412,7 @@ class ModelPolicy:
     def report(self):
         return copy.deepcopy({"provider": self.provider, "model": self.model, "model_digest": self._model_digest,
                               "prompt_version": prompt_version_for(self.parameters), "endpoint": self.endpoint,
-                              "parameters": self.parameters, "calls": self._calls,
+                              "parameters": self.parameters, "calls": sorted(self._calls, key=lambda row: int(row["call_id"][1:])),
                               "summary": {"call_count": len(self._calls), **self._correction_counts(),
                                           "prompt_tokens": sum(_count((row["response"] or {}).get("prompt_eval_count")) for row in self._calls),
                                           "completion_tokens": sum(_count((row["response"] or {}).get("eval_count")) for row in self._calls),
@@ -417,7 +422,7 @@ class ModelPolicy:
 class APIPolicy(ModelPolicy):
     """Use a fixed HTTPS provider; the API key exists only in this task's memory."""
 
-    def __init__(self, parameters, api_key, progress_callback=None, *, should_cancel=None):
+    def __init__(self, parameters, api_key, progress_callback=None, *, should_cancel=None, max_concurrent_calls=1):
         required = {"provider", "model", "max_calls", "timeout_seconds", "temperature", "max_output_tokens"}
         if not isinstance(parameters, dict) or not required <= set(parameters) or set(parameters) - required - {"decision_architecture"}:
             raise APIPolicyError("api_configuration_invalid", "模型 API 配置不合法；本机 Ollama 调用已移除。")
@@ -431,13 +436,44 @@ class APIPolicy(ModelPolicy):
             raise APIPolicyError("api_configuration_invalid", "API 模型名不合法。")
         if not isinstance(api_key, str) or not api_key.strip() or len(api_key) > 512 or any(ord(ch) < 33 or ord(ch) > 126 for ch in api_key):
             raise APIPolicyError("api_key_invalid", "请在页面输入有效的 API 密钥（仅用于本次任务）。")
+        if (type(max_concurrent_calls) is not int or not 1 <= max_concurrent_calls <= WEIBO_DEEPSEEK_DIRECT_CONCURRENCY
+                or (max_concurrent_calls > 1 and parameters.get("decision_architecture", "direct") != "direct")):
+            raise APIPolicyError("api_configuration_invalid", "仅支持为直接决策配置 1 至 16 个并发调用。")
         super().__init__(parameters, progress_callback, should_cancel=should_cancel)
+        self.max_concurrent_calls = max_concurrent_calls
+        self._executor = ThreadPoolExecutor(max_workers=max_concurrent_calls, thread_name_prefix="agent-decision") if max_concurrent_calls > 1 else None
         self.provider = provider
         self.model = model
         self.endpoint = API_ENDPOINTS[provider]
         self._api_key = api_key
         self._model_digest = ""
         self._opener = build_opener(_NoRedirect())
+
+    def close(self):
+        if self._executor is not None:
+            self._executor.shutdown(wait=True, cancel_futures=True)
+
+    def decide_batch(self, contexts):
+        """Resolve a single round's independent direct decisions before publication."""
+        if self._executor is None:
+            raise RuntimeError("并发决策只能用于启用了并发的 API 策略。")
+        proposals = {}
+        items = list(contexts.items())
+        for first in range(0, len(items), self.max_concurrent_calls):
+            if self._should_cancel is not None and self._should_cancel():
+                break
+            batch = items[first:first + self.max_concurrent_calls]
+            futures = {uid: self._executor.submit(self.decide, copy.deepcopy(context), None)
+                       for uid, context in batch}
+            for uid, future in futures.items():
+                try:
+                    proposals[uid] = future.result()
+                except APIPolicyError:
+                    if self._should_cancel is None or not self._should_cancel():
+                        for remaining in futures.values():
+                            remaining.cancel()
+                        raise
+        return proposals
 
     def _request_json(self, path, body=None):
         if path != "/api/chat" or not isinstance(body, dict):

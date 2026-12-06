@@ -24,7 +24,7 @@ def context():
     return {"user_id": "u2", "role": "audience", "opinion": 0.2, "step": 1, "elapsed_minutes": 30,
             "profile_used": {"activity_level": 0.6, "interests": ["云南文旅"]},
             "post_count": 0, "next_allowed_step": 0, "plan": None, "plan_publication_probability": None,
-            "agent_parameters": {"max_posts_per_agent": 3},
+            "agent_parameters": {"cooldown_steps": 2},
             "opinion_parameters": {"confidence_threshold": .5, "convergence_rate": .25,
                                    "endorse_probability": .6, "criticize_probability": .2},
             "memories": [{"memory_id": "m-o1", "post_id": "p1", "observation_id": "o1", "source_user_id": "u1",
@@ -66,16 +66,19 @@ class APIPolicyTests(unittest.TestCase):
             with self.subTest(key=key[:10]), self.assertRaises(APIPolicyError):
                 APIPolicy(PARAMETERS, key)
 
-    def test_environment_branches_do_not_connect(self):
+    def test_existing_publications_do_not_block_model_decisions(self):
         policy = APIPolicy(PARAMETERS, KEY)
         source = context()
-        source["post_count"] = 3
-        with patch.object(policy, "_request_json") as network:
+        source["post_count"] = 6
+        fake = FakeHTTP()
+        with patch.object(policy, "_request_json", side_effect=fake):
             decision = policy.decide(source, random.Random(1))
-        network.assert_not_called()
-        self.assertEqual((decision["action"], decision["decision_source"], decision["model_call_id"]), ("read", "environment", None))
+        self.assertEqual((decision["action"], decision["decision_source"]), ("endorse", "api"))
         self.assertIsNone(decision["_publication_probability"])
-        self.assertEqual(policy.report()["summary"]["call_count"], 0)
+        self.assertEqual(policy.report()["summary"]["call_count"], 1)
+        payload = json.loads(fake.requests[-1][1]["messages"][1]["content"])
+        self.assertEqual(payload["context"]["post_count"], 6)
+        self.assertNotIn("max_posts", payload["context"])
 
     def test_existing_plan_is_executed_without_another_model_request(self):
         policy = APIPolicy(PARAMETERS, KEY)

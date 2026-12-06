@@ -35,7 +35,7 @@ def controlled_run(data, body=None, **kwargs):
 class NaturalModelTests(unittest.TestCase):
     def test_500_user_mock_chain_reaches_499_layers_and_stops_naturally(self):
         data = fixture((.8,) * 500)
-        body = natural_request(data, max_posts_per_agent=1)
+        body = natural_request(data)
         progress = []
         result = controlled_run(data, body, policy=EagerPolicy(), progress_callback=lambda step, total: progress.append((step, total)))
         self.assertEqual(result['summary']['total_posts'], 500)
@@ -61,7 +61,7 @@ class NaturalModelTests(unittest.TestCase):
 
     def test_empty_frontier_waits_for_future_plan_without_a_horizon(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
-        result = controlled_run(data, natural_request(data, max_posts_per_agent=2, cooldown_steps=4), policy=EagerPolicy())
+        result = controlled_run(data, natural_request(data, cooldown_steps=4), policy=EagerPolicy(stop_after=2))
         self.assertEqual([row['step'] for row in result['propagation']['posts']], [0, 1, 4, 5])
         self.assertEqual(result['timeseries']['items'][3]['new_posts'], 0)
         self.assertEqual(result['summary']['extinct_step'], 6)
@@ -70,7 +70,7 @@ class NaturalModelTests(unittest.TestCase):
 
     def test_future_plan_beyond_old_110_step_schema_bound_executes(self):
         data = fixture((.8,) * 120, edges=[(i, i+1) for i in range(1, 120)] + [(120, 119)])
-        result = controlled_run(data, natural_request(data, max_posts_per_agent=2, cooldown_steps=10), policy=EagerPolicy())
+        result = controlled_run(data, natural_request(data, cooldown_steps=10), policy=EagerPolicy(stop_after=2))
         schedules = [row['scheduled_step'] for row in result['agents']['decisions'] if row['scheduled_step'] is not None]
         self.assertIn(128, schedules)
         self.assertEqual(result['summary']['steps_completed'], 130)
@@ -79,18 +79,18 @@ class NaturalModelTests(unittest.TestCase):
 
     def test_repeated_authors_deepen_post_path_beyond_first_participation_tree(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
-        result = controlled_run(data, natural_request(data, max_posts_per_agent=3), policy=EagerPolicy())
+        result = controlled_run(data, natural_request(data), policy=EagerPolicy(stop_after=3))
         self.assertEqual(result['summary']['total_activated_users'], 2)
         self.assertEqual(result['summary']['total_posts'], 6)
         self.assertEqual(result['summary']['max_depth'], 1)
         self.assertEqual(result['summary']['max_post_depth'], 5)
         self.assertGreater(result['summary']['max_post_depth'], result['summary']['max_depth'])
 
-    def test_fixed_rule_full_results_match_saved_pre_change_hashes(self):
-        # Captured from committed Qwen baseline 1533b23; ignore version only.
-        expected = {7: '15deded86ea865913736b665431159ffaea21e99e7106a6d05c496826d40cf3b',
-                    11: '293e9552d180834fed59b4b9ea893def126883172379feaadea931cf231068b8',
-                    20261029: 'd613b0f94efdbc83017d5065244b2b447c23ecf4f395156c605b2a5d03c20b30'}
+    def test_fixed_rule_full_results_match_saved_hashes(self):
+        # Reproducible fixed-step rule outputs with unlimited publication counts.
+        expected = {7: '2ce530568bcc8354be46e009c1b16eda5e1056d79e86a4fd4980ae8fd6d4fcff',
+                    11: 'a44a9bf9f1e653c6ddb4213894ea73feb389fe2a56e6364a6bee5b7068133b40',
+                    20261029: '548e0fc9150e8199fa79df389c7fca4bdcf993e8dc436f8794d5b1a24d9319be'}
         data = fixture(edges=[(1, 2), (2, 3), (3, 1)])
         for seed, digest in expected.items():
             body = request(data); body['random_seed'] = seed
