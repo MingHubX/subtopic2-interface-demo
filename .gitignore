@@ -30,11 +30,25 @@ runtime/
 !/runtime/jobs/c5d476f87ff14f9ebb916bf9922db989/
 !/runtime/jobs/0cc9706fa6924aa29debfa49411da5c7/
 
-# 仅保留上述任务的 result.json
+# 保留上述任务可恢复所需的文件
 /runtime/jobs/*/*
+!/runtime/jobs/*/state.json
+!/runtime/jobs/*/dataset.json
+!/runtime/jobs/*/request.json
 !/runtime/jobs/*/result.json
 output/
 data/local/
+
+# 随服务部署的微博课题一数据
+!/data/local/
+/data/local/*
+!/data/local/weibo/
+/data/local/weibo/*
+!/data/local/weibo/weibo-delivery-v1-cloud-060e9adb70d3.json
+!/data/local/weibo/weibo-delivery-v1-cloud-35d17f54c273.json
+!/data/local/weibo/weibo-delivery-v1-local-pilot-v3.json
+!/data/local/weibo/weibo-zhaotong-wedding-5000-20261203-obs-20261202103138.json
+
 *.log
 *.pid
 .DS_Store

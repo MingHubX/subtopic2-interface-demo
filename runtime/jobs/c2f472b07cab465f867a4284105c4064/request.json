@@ -1,0 +1,56 @@
+{
+  "activity_parameters": {
+    "baseline_sessions_per_day": 2.0,
+    "circadian_strength": 0.7,
+    "excitation_half_life_minutes": 60.0,
+    "excitation_strength": 0.4,
+    "mode": "hawkes_circadian_v1",
+    "start_hour": 12
+  },
+  "agent_parameters": {
+    "cooldown_steps": 2,
+    "max_posts_per_agent": 3,
+    "memory_limit": 40,
+    "reflection_interval": 3,
+    "retrieval_count": 5
+  },
+  "content_id": "wb-060e9adb70d3",
+  "dataset_id": "weibo-delivery-v1-cloud-060e9adb70d3",
+  "engine": "ollama_agent_demo",
+  "llm_parameters": {
+    "decision_architecture": "direct",
+    "max_calls": null,
+    "max_output_tokens": 384,
+    "model": "deepseek-flash",
+    "provider": "deepseek",
+    "temperature": 0.2,
+    "timeout_seconds": 60
+  },
+  "opinion_parameters": {
+    "confidence_threshold": 0.5,
+    "convergence_rate": 0.25,
+    "criticize_probability": 0.2,
+    "endorse_probability": 0.6
+  },
+  "platform_id": "weibo",
+  "publisher_ids": [
+    "wb5000-u1070"
+  ],
+  "random_seed": 335993531,
+  "recommendation_parameters": {
+    "daily_sessions_at_full_activity": 2.0,
+    "exploration_rate": 0.15,
+    "feed_size": 2,
+    "max_impressions_per_step": 12,
+    "mode": "weibo_public_v1",
+    "open_probability": 0.25
+  },
+  "run_until_extinct": false,
+  "scenario_name": "微博云端试跑 · 《小城春色》杀青",
+  "steps": 1440,
+  "time_parameters": {
+    "duration_minutes": 43200.0,
+    "half_life_minutes": 180.0,
+    "step_minutes": 30.0
+  }
+}
