@@ -77,6 +77,11 @@ def validate_decision(decision, context, observations_by_id, posts_by_id):
     require(isinstance(observation_id, str) and observation_id in observations_by_id, "unknown observation_id")
     observation = observations_by_id[observation_id]
     require(observation["target_user_id"] == context["user_id"], "observation belongs to another agent")
+    if context.get("trigger_observation_id") is not None:
+        require(observation_id == context["trigger_observation_id"], "decision source is not this contact's observation")
+    if context.get("trigger_observation_ids") is not None:
+        require(observation_id in context["trigger_observation_ids"],
+                "decision source is not in this step's POSIM exposure batch")
     require(isinstance(source_id, str) and observation["post_id"] == source_id and source_id in posts_by_id, "source_post_id was not observed")
     source = posts_by_id[source_id]
     require(source["author_id"] != context["user_id"], "self-publication is not an external source")
@@ -105,6 +110,9 @@ def validate_decision(decision, context, observations_by_id, posts_by_id):
         require(isinstance(decision.get("_planned_action"), str) and decision["_planned_action"] in PUBLICATION_ACTIONS, "deferred publication needs a valid planned action")
     if decision["action"] in PUBLICATION_ACTIONS:
         require(context["step"] >= context["next_allowed_step"], "publication violates cooldown")
+    if context.get("publication_blocked"):
+        require(decision["action"] not in PUBLICATION_ACTIONS and scheduled is None,
+                "only read or ignore is allowed after a publication or saved plan in this step")
     probability = decision.get("_publication_probability", 1.0 if decision["action"] in PUBLICATION_ACTIONS else 0.0)
     if context.get("decision_mode") == "api":
         require(probability is None, "LLM choices must not claim an estimated publication probability")
@@ -126,6 +134,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
 
     if is_api:
         from api_policy import APIPolicyError
+    decision_architecture = (request["llm_parameters"].get("decision_architecture", "direct")
+                             if is_api else "rules")
+    posim_bdi = is_api and decision_architecture == "posim_bdi"
     if policy is None:
         if is_api:
             raise ValueError("外部 API 引擎必须由服务层构造带密钥的 APIPolicy，不能在此处隐式创建。")
@@ -146,7 +157,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
     recommendation_enabled = xhs_recommendation or weibo_recommendation
     epsilon, mu = parameters["confidence_threshold"], parameters["convergence_rate"]
     dt, half_life = timing_parameters["step_minutes"], timing_parameters["half_life_minutes"]
-    profiles = {uid: _profile(users[uid], cognitive=is_api and request["llm_parameters"].get("decision_architecture") == "posim_bdi") for uid in ordered}
+    profiles = {uid: _profile(users[uid], cognitive=posim_bdi) for uid in ordered}
     activity_parameters = request.get("activity_parameters", {})
     scheduler = None
     activity_rows, online_union = [], set()
@@ -391,12 +402,21 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         new_users = 0
         step_updates = 0
         round_users = ordered if active_users is None else sorted(active_users)
-        contexts = {}
+        retrieved_by_uid = {}
+        contact_memories_by_uid = {}
+        due_users = set()
         for uid in round_users:
             item = state[uid]
+            # Keep a temporary index of every new contact before enforcing the
+            # long-term memory limit. This guarantees that a burst larger than
+            # the memory window still receives one API decision per contact.
+            contact_memories_by_uid[uid] = {
+                memory["observation_id"]: memory for memory in item["memories"]
+            }
             item["memories"] = item["memories"][-agent_parameters["memory_limit"]:]
             retrieved = _retrieve(item["memories"], opinions_before[uid], profiles[uid]["interests"], step,
                                   agent_parameters["retrieval_count"])
+            retrieved_by_uid[uid] = retrieved
             if step % agent_parameters["reflection_interval"] == 0 and len(item["memories"]) >= 2:
                 reflection_memories = _retrieve(item["memories"], opinions_before[uid], profiles[uid]["interests"], step,
                                                max(2, agent_parameters["retrieval_count"]))
@@ -407,46 +427,143 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                         "step": step, "evidence_memory_ids": evidence, "mean_stance": mean_stance,
                         "summary": "结合" + str(len(evidence)) + "条已接触消息，平均数值立场为" + format(mean_stance, "+.3f") + "；后续表达参考该证据摘要，不将其视为事实核验。"})
             due = item["plan"] is not None and item["plan"]["scheduled_step"] <= step
+            if due:
+                due_users.add(uid)
             if cancellation_requested():
                 cancelled = True
-            idle_reconsideration = scheduler is not None and retrieved and not (is_api and weibo_recommendation)
-            if not cancelled and (incoming[uid] or due or idle_reconsideration):
-                next_allowed = 0 if item["last_post_step"] is None else item["last_post_step"] + agent_parameters["cooldown_steps"]
-                context = {"user_id": uid, "role": users[uid]["role"], "profile_used": profiles[uid],
-                           "opinion": opinions_before[uid], "step": step, "elapsed_minutes": step_time["elapsed_minutes"],
-                           "post_count": item["post_count"], "next_allowed_step": next_allowed,
-                           "agent_parameters": agent_parameters, "opinion_parameters": parameters,
-                           "memories": retrieved, "reflections": item["reflections"],
-                           "plan": item["plan"], "plan_publication_probability": item["plan_probability"]}
-                visible_ids = {memory["post_id"] for memory in retrieved}
-                if item["plan"] is not None:
-                    for memory_id in item["plan"]["evidence_memory_ids"]:
-                        observation = observations_by_id[memory_id[2:]]
-                        visible_ids.add(observation["post_id"])
-                context["observed_posts"] = [{key: posts_by_id[post_id][key] for key in ("post_id", "author_id", "text", "stance", "step")}
-                                             for post_id in sorted(visible_ids)]
-                context["private_feedback"] = {}
-                for memory in retrieved:
-                    observation = observations_by_id[memory["observation_id"]]
-                    feedback_id = observation.get("feedback_event_id")
-                    if feedback_id:
-                        feedback = feedback_by_impression.get(observation.get("impression_id"))
-                        if feedback is not None:
-                            context["private_feedback"][memory["observation_id"]] = {
-                                key: feedback[key] for key in (
-                                    "primary_feedback", "watch_seconds", "completion_rate",
-                                    "completed_view", "liked", "collected", "not_interested")
-                            }
-                if is_api:
-                    context["decision_mode"] = "api"
-                contexts[uid] = context
 
-        parallel = is_api and getattr(policy, "max_concurrent_calls", 1) > 1
-        proposals = policy.decide_batch(contexts) if parallel else {}
-        for uid in round_users:
+        def make_context(uid, trigger=None, exposure_batch=None, *, force_model_call=False,
+                         publication_blocked=False):
             item = state[uid]
-            context = contexts.get(uid)
-            if context is not None:
+            memories = list(retrieved_by_uid[uid])
+            current_exposures = ([trigger] if trigger is not None else
+                                 list(exposure_batch) if exposure_batch is not None else [])
+            if current_exposures:
+                trigger_memories = []
+                for observation, _ in current_exposures:
+                    raw = contact_memories_by_uid[uid][observation["observation_id"]]
+                    trigger_memories.append(_retrieve(
+                        [raw], opinions_before[uid], profiles[uid]["interests"], step, 1
+                    )[0])
+                trigger_ids = {memory["memory_id"] for memory in trigger_memories}
+                memories = trigger_memories + [memory for memory in memories
+                                                if memory["memory_id"] not in trigger_ids]
+                # Direct mode keeps its single-source retrieval window. POSIM
+                # receives the whole current exposure batch, matching its
+                # per-agent/per-step perception phase.
+                if trigger is not None:
+                    memories = memories[:agent_parameters["retrieval_count"]]
+            next_allowed = (0 if item["last_post_step"] is None else
+                            item["last_post_step"] + agent_parameters["cooldown_steps"])
+            context = {"user_id": uid, "role": users[uid]["role"], "profile_used": profiles[uid],
+                       "opinion": opinions_before[uid], "step": step, "elapsed_minutes": step_time["elapsed_minutes"],
+                       "post_count": item["post_count"], "next_allowed_step": next_allowed,
+                       "agent_parameters": agent_parameters, "opinion_parameters": parameters,
+                       "memories": memories, "reflections": item["reflections"],
+                       "plan": item["plan"], "plan_publication_probability": item["plan_probability"]}
+            if trigger is not None:
+                observation, _ = trigger
+                context.update(force_model_call=force_model_call,
+                               trigger_memory_id=observation["memory_id"],
+                               trigger_observation_id=observation["observation_id"],
+                               trigger_delivery_channel=observation.get("delivery_channel", "share"),
+                               publication_blocked=publication_blocked)
+            elif exposure_batch is not None:
+                observations_now = [observation for observation, _ in current_exposures]
+                context.update(
+                    force_model_call=force_model_call,
+                    trigger_memory_ids=[observation["memory_id"] for observation in observations_now],
+                    trigger_observation_ids=[observation["observation_id"] for observation in observations_now],
+                    trigger_delivery_channels=[observation.get("delivery_channel", "share")
+                                               for observation in observations_now],
+                    publication_blocked=publication_blocked,
+                )
+            visible_ids = {memory["post_id"] for memory in memories}
+            if item["plan"] is not None:
+                for memory_id in item["plan"]["evidence_memory_ids"]:
+                    observation = observations_by_id[memory_id[2:]]
+                    visible_ids.add(observation["post_id"])
+            context["observed_posts"] = [
+                {key: posts_by_id[post_id][key] for key in ("post_id", "author_id", "text", "stance", "step")}
+                for post_id in sorted(visible_ids)
+            ]
+            context["private_feedback"] = {}
+            for memory in memories:
+                observation = observations_by_id[memory["observation_id"]]
+                if observation.get("feedback_event_id"):
+                    feedback = feedback_by_impression.get(observation.get("impression_id"))
+                    if feedback is not None:
+                        context["private_feedback"][memory["observation_id"]] = {
+                            key: feedback[key] for key in (
+                                "primary_feedback", "watch_seconds", "completion_rate",
+                                "completed_view", "liked", "collected", "not_interested")
+                        }
+            if is_api:
+                context["decision_mode"] = "api"
+            return context
+
+        def apply_proposal(uid, context, proposal):
+            nonlocal new_users
+            if proposal is None:
+                return
+            item = state[uid]
+            validate_decision(proposal, context, observations_by_id, posts_by_id)
+            decision = {"decision_id": "d" + str(len(decisions) + 1).zfill(7), "user_id": uid,
+                        "step": step, "elapsed_minutes": step_time["elapsed_minutes"],
+                        **{key: copy.deepcopy(proposal[key]) for key in (
+                            "action", "source_post_id", "observation_id", "evidence_memory_ids",
+                            "scheduled_step", "reason")},
+                        "executed": proposal["action"] in PUBLICATION_ACTIONS}
+            if is_api:
+                decision.update(decision_source=proposal.get("decision_source", "environment"),
+                                model_call_id=proposal.get("model_call_id"))
+                if context.get("trigger_observation_id") is not None:
+                    decision.update(trigger_observation_id=context["trigger_observation_id"],
+                                    trigger_delivery_channel=context["trigger_delivery_channel"])
+                if context.get("trigger_observation_ids") is not None:
+                    decision.update(trigger_observation_ids=list(context["trigger_observation_ids"]),
+                                    trigger_delivery_channels=list(context["trigger_delivery_channels"]))
+                if proposal.get("_decision_skipped"):
+                    if proposal["action"] != "read" or proposal["scheduled_step"] is not None:
+                        raise ValueError("a skipped model decision must not publish or schedule a post")
+                    decision.update(skipped=True, validation_error=copy.deepcopy(proposal["validation_error"]))
+                if proposal.get("validation_repaired"):
+                    decision.update(validation_repaired=True,
+                                    validation_repairs=copy.deepcopy(proposal["validation_repairs"]))
+            if "bdi" in proposal:
+                decision["bdi"] = copy.deepcopy(proposal["bdi"])
+            if "bdi_failed_stage" in proposal:
+                decision["bdi_failed_stage"] = proposal["bdi_failed_stage"]
+            decisions.append(decision)
+            if proposal["scheduled_step"] is not None and item["plan"] is None:
+                item["plan"] = {"plan_id": "plan-" + decision["decision_id"], "action": proposal["_planned_action"],
+                                "source_post_id": proposal["source_post_id"], "observation_id": proposal["observation_id"],
+                                "evidence_memory_ids": list(proposal["evidence_memory_ids"]), "created_step": step,
+                                "scheduled_step": proposal["scheduled_step"], "reason": proposal["reason"]}
+                item["plan_probability"] = proposal.get("_publication_probability", 0.0)
+            elif proposal["action"] in PUBLICATION_ACTIONS:
+                observation = observations_by_id[proposal["observation_id"]]
+                source = posts_by_id[proposal["source_post_id"]]
+                was_new = uid not in activated_at
+                new_frontier.append(publish(uid, step, proposal["action"], source, observation, proposal))
+                new_users += was_new
+                item["plan"] = None
+                item["plan_probability"] = 0.0
+
+        def decide_contexts(contexts):
+            nonlocal cancelled
+            if not contexts or cancelled:
+                return
+            parallel = is_api and getattr(policy, "max_concurrent_calls", 1) > 1
+            proposals = {}
+            try:
+                if parallel:
+                    proposals = policy.decide_batch(contexts)
+            except Exception as exc:
+                if not (is_api and isinstance(exc, APIPolicyError) and cancellation_requested()):
+                    raise
+                cancelled = True
+            for uid, context in contexts.items():
                 proposal = proposals.get(uid)
                 if cancellation_requested():
                     cancelled = True
@@ -454,49 +571,54 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                     if not parallel and not cancelled:
                         proposal = policy.decide(copy.deepcopy(context), rng)
                 except Exception as exc:
-                    # A currently executing model request may fail after the
-                    # user asked to stop. Preserve its audit, finish the round's
-                    # deterministic attitude updates, and return partial output.
+                    # Preserve the audit of an in-flight cancelled request,
+                    # then finish deterministic attitude updates for the step.
                     if not (is_api and isinstance(exc, APIPolicyError) and cancellation_requested()):
                         raise
                     cancelled = True
-                if proposal is not None:
-                    validate_decision(proposal, context, observations_by_id, posts_by_id)
-                    decision = {"decision_id": "d" + str(len(decisions) + 1).zfill(7), "user_id": uid,
-                                "step": step, "elapsed_minutes": step_time["elapsed_minutes"],
-                                **{key: copy.deepcopy(proposal[key]) for key in ("action", "source_post_id", "observation_id", "evidence_memory_ids", "scheduled_step", "reason")},
-                                "executed": proposal["action"] in PUBLICATION_ACTIONS}
-                    if is_api:
-                        decision.update(decision_source=proposal.get("decision_source", "environment"),
-                                        model_call_id=proposal.get("model_call_id"))
-                        if proposal.get("_decision_skipped"):
-                            # This is an environment no-op after invalid model
-                            # output, not a model decision to read the message.
-                            if proposal["action"] != "read" or proposal["scheduled_step"] is not None:
-                                raise ValueError("a skipped model decision must not publish or schedule a post")
-                            decision.update(skipped=True, validation_error=copy.deepcopy(proposal["validation_error"]))
-                        if proposal.get("validation_repaired"):
-                            decision.update(validation_repaired=True,
-                                            validation_repairs=copy.deepcopy(proposal["validation_repairs"]))
-                    if "bdi" in proposal:
-                        decision["bdi"] = copy.deepcopy(proposal["bdi"])
-                    if "bdi_failed_stage" in proposal:
-                        decision["bdi_failed_stage"] = proposal["bdi_failed_stage"]
-                    decisions.append(decision)
-                    if proposal["scheduled_step"] is not None and item["plan"] is None:
-                        item["plan"] = {"plan_id": "plan-" + decision["decision_id"], "action": proposal["_planned_action"],
-                                        "source_post_id": proposal["source_post_id"], "observation_id": proposal["observation_id"],
-                                        "evidence_memory_ids": list(proposal["evidence_memory_ids"]), "created_step": step,
-                                        "scheduled_step": proposal["scheduled_step"], "reason": proposal["reason"]}
-                        item["plan_probability"] = proposal.get("_publication_probability", 0.0)
-                    elif proposal["action"] in PUBLICATION_ACTIONS:
-                        observation = observations_by_id[proposal["observation_id"]]
-                        source = posts_by_id[proposal["source_post_id"]]
-                        was_new = uid not in activated_at
-                        new_frontier.append(publish(uid, step, proposal["action"], source, observation, proposal))
-                        new_users += was_new
-                        item["plan"] = None
-                        item["plan_probability"] = 0.0
+                apply_proposal(uid, context, proposal)
+
+        if is_api:
+            # Execute due saved intentions first. Every successful delivery is
+            # then handled in its own source-bound decision. One contact per
+            # user is placed in each wave so different users remain parallel,
+            # while a single user's state is updated between their contacts.
+            decide_contexts({uid: make_context(uid) for uid in round_users if uid in due_users})
+            if posim_bdi:
+                # POSIM runs one perception/BDI cycle for an active agent in a
+                # time step, with all posts exposed in that step as one batch.
+                contexts = {}
+                for uid in round_users:
+                    if incoming[uid]:
+                        blocked = state[uid]["plan"] is not None or state[uid]["last_post_step"] == step
+                        contexts[uid] = make_context(uid, exposure_batch=incoming[uid], force_model_call=True,
+                                                     publication_blocked=blocked)
+                decide_contexts(contexts)
+            else:
+                contact_queues = {uid: list(incoming[uid]) for uid in round_users}
+                while not cancelled and any(contact_queues.values()):
+                    contexts = {}
+                    for uid in round_users:
+                        if contact_queues[uid]:
+                            trigger = contact_queues[uid].pop(0)
+                            blocked = state[uid]["plan"] is not None or state[uid]["last_post_step"] == step
+                            contexts[uid] = make_context(uid, trigger, force_model_call=True,
+                                                         publication_blocked=blocked)
+                    decide_contexts(contexts)
+            if (not cancelled and scheduler is not None
+                    and (posim_bdi or not weibo_recommendation)):
+                idle_contexts = {uid: make_context(uid) for uid in round_users
+                                 if not incoming[uid] and uid not in due_users and retrieved_by_uid[uid]}
+                decide_contexts(idle_contexts)
+        else:
+            contexts = {}
+            for uid in round_users:
+                idle_reconsideration = scheduler is not None and retrieved_by_uid[uid]
+                if not cancelled and (incoming[uid] or uid in due_users or idle_reconsideration):
+                    contexts[uid] = make_context(uid)
+            decide_contexts(contexts)
+
+        for uid in round_users:
             received = incoming[uid]
             if received:
                 contacts[uid] += len(received)
@@ -743,7 +865,7 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
                       "prompt_version": PROMPT_VERSION, "endpoint": "test-policy",
                       "parameters": dict(request["llm_parameters"]), "calls": [],
                       "summary": {"call_count": 0, "prompt_tokens": 0, "completion_tokens": 0, "total_duration_seconds": 0.0}}
-        architecture = request["llm_parameters"].get("decision_architecture", "direct")
+        architecture = decision_architecture
         if architecture == "posim_bdi":
             from bdi_policy import BDI_VERSION
             result["agents"]["cognitive_architecture"] = architecture
@@ -754,6 +876,16 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
         result["llm"] = report
         result["metadata"]["llm_max_concurrent_calls"] = getattr(policy, "max_concurrent_calls", 1)
         result["summary"]["llm_calls"] = report["summary"]["call_count"]
+        direct_cycles = sum("trigger_observation_id" in decision for decision in decisions)
+        processed_exposures = direct_cycles + sum(
+            len(decision.get("trigger_observation_ids", ())) for decision in decisions
+        )
+        model_cycles = sum(decision.get("model_call_id") is not None for decision in decisions)
+        result["summary"].update(
+            api_contact_decisions=processed_exposures,
+            api_decision_cycles=model_cycles,
+            api_exposures_processed=processed_exposures,
+        )
         correction_counts = {"llm_" + name: report["summary"].get(name, 0) for name in (
             "corrected_decisions", "retried_calls", "skipped_decisions", "invalid_calls")}
         result["summary"].update(correction_counts)
@@ -765,6 +897,8 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             engine_version=(result["metadata"]["engine_version"] if recommendation_enabled else
                             TIMED_OLLAMA_ENGINE_VERSION if duration is not None else OLLAMA_ENGINE_VERSION),
             agent_policy="compatible_api", decision_mode="api",
+            api_decision_trigger_mode=("per_active_user_step_exposure_batch" if posim_bdi
+                                       else "per_successful_contact"),
             llm_used=generated, llm_parameters=dict(request["llm_parameters"]),
             llm_model=report["model"], llm_provider=report["provider"], llm_model_digest=report["model_digest"],
             llm_prompt_version=report["prompt_version"], text_semantics_modeled=generated,
@@ -773,6 +907,9 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             "本引擎通过用户为本次任务提供的外部模型 API 选择行为；每位用户独立记忆，共享所选模型。",
             ("本次使用POSIM启发的三阶段认知适配，保存信念、动机与意图；不是原论文整套仿真复现。" if architecture == "posim_bdi" else "大模型仅输出行为及简短依据。") + "帖子正文仍是模板，记忆检索和反思仍为规则实现。",
             "模型只能引用本人已接触的来源和证据；环境独立核验来源、时间与冷却计划。",
+            ("POSIM BDI按活跃用户和时间步聚合本步成功接触为一个感知批次，再依次执行信念、动机与意图三个模型阶段；不是每条接触分别运行三阶段。"
+             if posim_bdi else
+             "直接决策为每条成功接触分别触发一次来源绑定的模型请求；纠错重试会增加请求。"),
             "大模型对正文的解释未经行为准确性验证；不代表真实心理或经过校准的云南人群行为。",
             "大模型行为选择不是发表概率估计，成功父边probability和action_probability为null，接触概率仍是模拟参数。",
             "仅缺所选合法来源的证据列表可机械补齐并记录；其他无效输出最多尝试三次，仍无效则明确跳过本次决策，不发表或创建计划。",
@@ -782,7 +919,11 @@ def run_agent_simulation(dataset, request, progress_callback=None, *, policy=Non
             *result["metadata"]["limitations"][3:9],
         ]
         if weibo_recommendation:
-            result["metadata"]["limitations"].append("微博模型决策由新接触或冷却待办到期触发。")
+            result["metadata"]["limitations"].append(
+                ("微博POSIM BDI把同一活跃用户在同一步的成功关系分享和推荐打开合并为一个感知批次；冷却待办到期由环境执行。"
+                 if posim_bdi else
+                 "微博中每条成功关系分享或推荐打开分别触发模型决策；冷却待办到期由环境执行，不增加模型调用。")
+            )
         result["metadata"]["limitations"].append(
             "API 密钥不保存在任务及审计文件中；请求文本和合成用户画像会发送给所选第三方服务，可能产生费用，需依据该服务的隐私与计费条款使用。"
         )

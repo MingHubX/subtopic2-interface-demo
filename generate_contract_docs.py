@@ -286,6 +286,8 @@ metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version
                            'llm_model_digest': text(200, 0), 'llm_prompt_version': text(80),
                            'cognitive_architecture': {'enum': ['direct', 'posim_bdi']}, 'cognitive_version': text(100),
                            'decision_mode': {'const': 'api'},
+                           'api_decision_trigger_mode': {'enum': ['per_successful_contact',
+                                                                  'per_active_user_step_exposure_batch']},
                            'run_until_extinct': {'type': 'boolean'},
                            'requested_steps': {'type': ['integer', 'null'], 'minimum': 1},
                            'partial_result': {'type': 'boolean', 'description': '用户取消保留的部分结果为true。'},
@@ -307,7 +309,7 @@ summary = {'type': 'object', 'properties': {
     'activation_rate': {'type': 'number', 'minimum': 0, 'maximum': 1},
     'peak_step': {'type': ['integer', 'null'], 'description': '排除第0步；无新增激活时为null。'},
     'real_exposure_users': {'type': 'null'}, 'views': {'type': 'null'},
-    **{k: {'type': 'integer', 'minimum': 0} for k in ['opinion_changed_users', 'simulated_contacts', 'endorse_transmissions', 'criticize_transmissions', 'comment_transmissions', 'total_posts', 'repeated_publications', 'agent_decisions', 'agent_reflections', 'llm_calls']},
+    **{k: {'type': 'integer', 'minimum': 0} for k in ['opinion_changed_users', 'simulated_contacts', 'endorse_transmissions', 'criticize_transmissions', 'comment_transmissions', 'total_posts', 'repeated_publications', 'agent_decisions', 'agent_reflections', 'llm_calls', 'api_contact_decisions', 'api_decision_cycles', 'api_exposures_processed']},
     **{k: {'type': 'integer', 'minimum': 0, 'description': '平台推荐模式的模拟展示与打开统计。'}
        for k in ['simulated_impressions', 'simulated_opens', 'recommended_impressions',
                  'relation_impressions', 'recommendation_opens', 'nonrelation_recommendation_opens']},
@@ -477,6 +479,10 @@ decision = obj({
     'validation_error': validation_failure,
     'validation_repaired': {'type': 'boolean'}, 'validation_repairs': validation_repairs,
     'model_call_id': NULL_ID,
+    'trigger_observation_id': IDENTIFIER,
+    'trigger_delivery_channel': {'enum': ['share', 'recommendation']},
+    'trigger_observation_ids': {**array(IDENTIFIER, 1, None), 'uniqueItems': True},
+    'trigger_delivery_channels': array({'enum': ['share', 'recommendation']}, 1, None),
     'bdi': {'type': 'object', 'additionalProperties': True, 'description': '该次信念、动机、意图、版本和各阶段调用编号。'},
     'bdi_failed_stage': {'enum': ['belief', 'desire', 'intention']},
 }, ['decision_id', 'user_id', 'step', 'elapsed_minutes', 'action', 'source_post_id', 'observation_id', 'evidence_memory_ids', 'scheduled_step', 'reason', 'executed'])

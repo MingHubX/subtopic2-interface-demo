@@ -3,10 +3,12 @@
 import copy
 import json
 import random
+import threading
+from contextlib import closing
 import unittest
 from unittest.mock import patch
 
-from api_policy import APIPolicy, APIPolicyError
+from api_policy import APIPolicy, APIPolicyError, model_api_concurrency
 from bdi_policy import BDI_PROMPT_VERSION, EMOTIONS
 from contracts import ValidationError, validate_dataset, validate_simulation
 from agent_model import run_agent_simulation
@@ -68,6 +70,50 @@ class BDIPolicyTests(unittest.TestCase):
         self.assertIsNotNone(report["calls"][0]["stage_output"])
         self.assertEqual(report["calls"][2]["decision"]["action"], decision["action"])
         self.assertNotIn(KEY, json.dumps(report))
+
+    def test_posim_batch_parallelizes_users_with_a_barrier_between_stages(self):
+        contexts = {"u2": context(), "u3": {**context(), "user_id": "u3"}}
+        belief_wave = threading.Barrier(2)
+        lock = threading.Lock()
+        completed_beliefs = 0
+        transport = BDITransport()
+
+        def network(path, body):
+            nonlocal completed_beliefs
+            payload = json.loads(body["messages"][1]["content"])
+            if payload["stage"] == "belief":
+                belief_wave.wait(timeout=5)
+                result = transport(path, body)
+                with lock:
+                    completed_beliefs += 1
+                return result
+            with lock:
+                self.assertEqual(completed_beliefs, 2)
+            return transport(path, body)
+
+        with closing(APIPolicy(PARAMS, KEY, max_concurrent_calls=2)) as policy:
+            with patch.object(policy, "_request_json", side_effect=network):
+                decisions = policy.decide_batch(contexts)
+            calls = policy.report()["calls"]
+
+        self.assertEqual(list(decisions), ["u2", "u3"])
+        self.assertEqual([row["stage"] for row in calls],
+                         ["belief", "belief", "desire", "desire", "intention", "intention"])
+        self.assertTrue(all(len(value["bdi"]["model_call_ids"]) == 3
+                            for value in decisions.values()))
+        self.assertEqual(model_api_concurrency("weibo", PARAMS), 16)
+
+    def test_posim_parallel_batch_still_executes_due_environment_plan_without_api(self):
+        source = context()
+        source["plan"] = {"action": "comment", "source_post_id": "p1", "observation_id": "o1",
+                          "evidence_memory_ids": ["m-o1"], "scheduled_step": source["step"],
+                          "reason": "先前计划"}
+        with closing(APIPolicy(PARAMS, KEY, max_concurrent_calls=2)) as policy:
+            with patch.object(policy, "_request_json") as network:
+                decision = policy.decide_batch({"u2": source})["u2"]
+        network.assert_not_called()
+        self.assertEqual(decision["decision_source"], "environment")
+        self.assertEqual(decision["action"], "comment")
 
     def test_state_persists_privately_and_time_decay_is_applied(self):
         policy = APIPolicy(PARAMS, KEY)
@@ -171,6 +217,47 @@ class BDIPolicyTests(unittest.TestCase):
         self.assertTrue(all(len(d["bdi"]["model_call_ids"]) == 3 for d in decisions))
         self.assertTrue(result["propagation"]["edges"])
         self.assertNotIn(KEY, json.dumps(result, ensure_ascii=False))
+
+    def test_same_step_exposures_share_one_posim_three_stage_cycle(self):
+        data = fixture(values=(.8, .8, .8, .8), edges=[(1, 3)])
+        value = request(data, steps=1, cooldown_steps=1)
+        value.update(engine="ollama_agent_demo", llm_parameters=PARAMS,
+                     publisher_ids=["u1", "u2"])
+        value["time_parameters"] = {"step_minutes": 30, "half_life_minutes": 180,
+                                    "duration_minutes": 30}
+        value["recommendation_parameters"] = {
+            "mode": "xiaohongshu_like_v1", "feed_size": 2,
+            "max_impressions_per_step": 20,
+            "daily_sessions_at_full_activity": 24,
+            "exploration_rate": 0.15, "open_probability": 1,
+        }
+        policy = APIPolicy(PARAMS, KEY)
+        transport = BDITransport()
+        with patch("agent_model.random.Random", return_value=ZeroRandom()), \
+                patch.object(policy, "_request_json", side_effect=transport):
+            result = run_agent_simulation(data, value, policy=policy)
+
+        contacts = [row for row in result["propagation"]["observations"]
+                    if row["target_user_id"] == "u3"]
+        self.assertEqual(len(contacts), 2)
+        calls = [row for row in result["llm"]["calls"] if row["user_id"] == "u3"]
+        self.assertEqual([row["stage"] for row in calls], ["belief", "desire", "intention"])
+        decision, = [row for row in result["agents"]["decisions"] if row["user_id"] == "u3"]
+        self.assertEqual(set(decision["trigger_observation_ids"]),
+                         {row["observation_id"] for row in contacts})
+        self.assertIn(decision["observation_id"], decision["trigger_observation_ids"])
+        self.assertEqual(result["metadata"]["api_decision_trigger_mode"],
+                         "per_active_user_step_exposure_batch")
+        self.assertEqual(result["summary"]["api_exposures_processed"],
+                         len(result["propagation"]["observations"]))
+        self.assertEqual(result["summary"]["llm_calls"],
+                         result["summary"]["api_decision_cycles"] * 3)
+
+        u3_payloads = [payload for payload in transport.payloads
+                       if payload["context"]["user_id"] == "u3"]
+        self.assertEqual(len(u3_payloads), 3)
+        self.assertTrue(all(len(payload["context"]["trigger_memory_ids"]) == 2
+                            for payload in u3_payloads))
 
 
 if __name__ == "__main__":

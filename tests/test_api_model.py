@@ -26,7 +26,9 @@ class DynamicHTTP(FakeHTTP):
         self.requests.append((path, copy.deepcopy(request_body)))
         schema = json.loads(request_body["messages"][1]["content"])["response_schema"]
         memory_id = schema["properties"]["source_memory_id"]["enum"][0]
-        return response(source_memory_id=memory_id, evidence_memory_ids=[memory_id])
+        actions = schema["properties"]["action"]["enum"]
+        action = "endorse" if "endorse" in actions else actions[0]
+        return response(action=action, source_memory_id=memory_id, evidence_memory_ids=[memory_id])
 
 
 class APIModelTests(unittest.TestCase):
@@ -142,6 +144,51 @@ class APIModelTests(unittest.TestCase):
                 self.assertLessEqual(observed["step"], call["step"])
             self.assertNotIn("all_agents", prompt)
             self.assertNotIn("all_posts", prompt)
+
+    def test_each_successful_contact_gets_its_own_source_bound_api_call(self):
+        data = fixture((.8, .8, .8, .8), edges=[(1, 3)])
+        value = body(data, steps=1, cooldown_steps=1)
+        value["publisher_ids"] = ["u1", "u2"]
+        value["time_parameters"] = {"step_minutes": 30, "half_life_minutes": 180,
+                                    "duration_minutes": 30}
+        value["recommendation_parameters"] = {
+            "mode": "xiaohongshu_like_v1", "feed_size": 2,
+            "max_impressions_per_step": 20,
+            "daily_sessions_at_full_activity": 24,
+            "exploration_rate": 0.15, "open_probability": 1,
+        }
+        result, _, _ = self.run_mock(data, value)
+
+        contacts = [row for row in result["propagation"]["observations"]
+                    if row["target_user_id"] == "u3"]
+        self.assertEqual(len(contacts), 2)
+        self.assertEqual({row["delivery_channel"] for row in contacts}, {"share", "recommendation"})
+        contact_ids = {row["observation_id"] for row in contacts}
+
+        calls = [row for row in result["llm"]["calls"] if row["user_id"] == "u3"]
+        decisions = [row for row in result["agents"]["decisions"] if row["user_id"] == "u3"]
+        self.assertEqual(len(calls), len(contacts))
+        self.assertEqual(len(decisions), len(contacts))
+        self.assertEqual(result["summary"]["api_contact_decisions"],
+                         len(result["propagation"]["observations"]))
+        self.assertEqual(result["metadata"]["api_decision_trigger_mode"],
+                         "per_successful_contact")
+        self.assertEqual({row["trigger_observation_id"] for row in decisions}, contact_ids)
+        self.assertEqual({row["observation_id"] for row in decisions}, contact_ids)
+
+        for call in calls:
+            request_body = json.loads(call["request"]["messages"][1]["content"])
+            prompt = request_body["context"]
+            trigger_memory = prompt["trigger_memory_id"]
+            self.assertEqual(
+                request_body["response_schema"]["properties"]["source_memory_id"]["enum"],
+                [trigger_memory],
+            )
+            self.assertIn(trigger_memory, {row["memory_id"] for row in prompt["received_sources"]})
+
+        same_step_posts = [row for row in result["propagation"]["posts"]
+                           if row["author_id"] == "u3" and row["step"] == 1]
+        self.assertLessEqual(len(same_step_posts), 1)
 
     def test_plan_execution_needs_no_new_calls_and_authors_can_keep_posting(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])

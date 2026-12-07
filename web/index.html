@@ -211,8 +211,8 @@
             <div class="field" id="llmApiModelField"><label for="llmApiModelInput">API 模型名</label><input id="llmApiModelInput" type="text" maxlength="100" autocomplete="off" spellcheck="false" value="deepseek-flash" disabled></div>
             <div class="field wide" id="llmApiKeyField"><label for="llmApiKeyInput">本次任务的 API 密钥</label><input id="llmApiKeyInput" type="password" maxlength="512" autocomplete="off" spellcheck="false" disabled><p class="sub">密钥仅在提交本次任务时传给本机服务，保存在运行进程内存中；不写入后端源代码、任务文件、审计记录或浏览器存储。提交后会清空输入框，重启服务不能续跑。用户画像和已见文本会发送给所选服务商，可能产生费用；请勿填入真实个人数据。仅支持页面列出的服务商，不接受任意 API 地址。</p></div>
           </div>
-          <p class="input-note">BDI对每次有效决策分别请求信念、动机和行动三个阶段，通常至少3次调用；失败纠错可能增加调用。画像可通过左侧JSON输入替换，身份描述、心理倾向及初始观点可用于BDI初始化。</p>
-          <p id="unlimitedCallsNote" class="input-note">外部模型调用总次数不设上限；运行中可点击“停止仿真”，保留已经完成的记录。API 调用可能持续计费。</p>
+          <p class="input-note">POSIM BDI只接入认知与调用机制：按活跃用户和时间步汇总本步接触，先并发完成各用户的信念阶段，再并发动机，最后并发行动，每阶段最多16个请求；现有传播与推荐环境不变。失败纠错可能增加调用。</p>
+          <p id="unlimitedCallsNote" class="input-note">外部模型调用总次数不设上限；直接决策模式仍对每条成功接触分别请求。运行中可点击“停止仿真”，保留已经完成的记录。API 调用可能持续计费。</p>
           <p class="input-note">单次模型请求超时60秒；模型出错会明确停止，不会切回规则。各服务商的模型能力和 JSON 输出支持情况可能不同；固定种子不保证跨服务商得到相同决策。</p>
           <p class="opinion-readiness" id="llmReadiness" role="status" hidden></p>
         </section>
@@ -1503,7 +1503,7 @@
     $('llmCorrectionNote').textContent=hasCorrectionCounts?'自动纠正只补齐本人已知来源的证据关联；多次纠错仍无效时跳过本次决策，不发表帖子。跳过会影响模拟传播，原始输出、纠正和跳过记录均保留在接口及下载结果中。':'';
     const legacyLocal=report.provider==='ollama';
     $('llmModelName').textContent=(report.provider?(llmProviderNames[report.provider]||report.provider)+' / ':'')+(report.model||'—');
-    $('llmResultNote').textContent=legacyLocal?'这是历史本机模型结果；当前版本已移除本机 Ollama 调用，旧记录仅用于查看。':number(summary.call_count)>0?'本次由'+(llmProviderNames[report.provider]||'外部')+' API 根据用户已见信息选择行为；内容已发送给该服务商，可能产生费用。规则反思和发表模板仍由程序执行，本记录不表示已验证的人类心理或传播效果。':'本次未触发模型行为决策，实际调用为0。';if(report.cognitive_architecture==='posim_bdi')$('llmResultNote').textContent='本次使用POSIM启发的三阶段BDI适配；按用户保存信念与动机，每阶段请求和响应可追溯。帖子仍由模板生成，数值态度仍由环境更新；未复现POSIM整套平台或验证真实心理。';$('llmAuditNote').textContent='提示词版本 '+(report.prompt_version||'—')+(report.model_digest?' · 模型摘要 '+report.model_digest:'')+'。可通过模型调用接口查看请求与响应；API 密钥不保存。';
+    const runSummary=state.job?.summary||{},cycles=runSummary.api_decision_cycles,exposures=runSummary.api_exposures_processed,cycleText=typeof cycles==='number'&&typeof exposures==='number'?'已处理 '+format(exposures)+' 条成功接触，形成 '+format(cycles)+' 条模型决策链。':'';$('llmResultNote').textContent=legacyLocal?'这是历史本机模型结果；当前版本已移除本机 Ollama 调用，旧记录仅用于查看。':number(summary.call_count)>0?'本次由'+(llmProviderNames[report.provider]||'外部')+' API 根据用户已见信息选择行为；直接模式逐条接触决策。'+cycleText+'内容已发送给该服务商，可能产生费用。规则反思和发表模板仍由程序执行，本记录不表示已验证的人类心理或传播效果。':'本次未触发模型行为决策，实际调用为0。';if(report.cognitive_architecture==='posim_bdi')$('llmResultNote').textContent='本次只接入POSIM启发的三阶段BDI及调用机制：同一活跃用户本步的多条接触合成一个感知批次，跨用户先并发信念、再并发动机、最后并发意图。'+cycleText+'现有传播、推荐和结果结构保持不变，并非POSIM整套平台复现。';$('llmAuditNote').textContent='提示词版本 '+(report.prompt_version||'—')+(report.model_digest?' · 模型摘要 '+report.model_digest:'')+'。可通过模型调用接口查看请求与响应；API 密钥不保存。';
   }
   function renderRecommendationResults(summary){
     const {recommended:enabled,weibo,parallel}=deliveryContext();

@@ -4691,6 +4691,12 @@
           "decision_mode": {
             "const": "api"
           },
+          "api_decision_trigger_mode": {
+            "enum": [
+              "per_successful_contact",
+              "per_active_user_step_exposure_batch"
+            ]
+          },
           "run_until_extinct": {
             "type": "boolean"
           },
@@ -4904,6 +4910,18 @@
             "minimum": 0
           },
           "llm_calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "api_contact_decisions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "api_decision_cycles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "api_exposures_processed": {
             "type": "integer",
             "minimum": 0
           },
@@ -5500,7 +5518,7 @@
                 "temperature": 0.2,
                 "max_output_tokens": 384
               },
-              "prompt_version": "yunnan-api-agent-2.0",
+              "prompt_version": "yunnan-api-agent-2.1-contact",
               "provider_endpoints_fixed": true,
               "automatic_model_download": false,
               "local_ollama_removed": true,
@@ -5511,7 +5529,7 @@
               "default_architecture_on_api": "direct",
               "default_architecture_on_web": "posim_bdi",
               "bdi": {
-                "version": "posim-social-bdi-adapter-1",
+                "version": "posim-social-bdi-adapter-2-step-batch",
                 "stages": [
                   "belief",
                   "desire",
@@ -5519,6 +5537,7 @@
                 ],
                 "separate_model_calls": true,
                 "persistent_private_beliefs": true,
+                "decision_trigger": "per_active_user_step_exposure_batch",
                 "partial_failure_commits_state": false,
                 "emotion_half_life_minutes": 180
               },
@@ -7108,6 +7127,39 @@
                   "pattern": "^[A-Za-z0-9_-]{1,80}$",
                   "minLength": 1,
                   "maxLength": 80
+                },
+                "trigger_observation_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "trigger_delivery_channel": {
+                  "enum": [
+                    "share",
+                    "recommendation"
+                  ]
+                },
+                "trigger_observation_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "trigger_delivery_channels": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "share",
+                      "recommendation"
+                    ]
+                  },
+                  "minItems": 1
                 },
                 "bdi": {
                   "type": "object",
@@ -9194,8 +9246,8 @@
           },
           "prompt_version": {
             "enum": [
-              "yunnan-api-agent-2.0",
-              "yunnan-posim-bdi-1.0"
+              "yunnan-api-agent-2.1-contact",
+              "yunnan-posim-bdi-1.2-step-batch"
             ]
           },
           "endpoint": {
@@ -11341,6 +11393,39 @@
                   "minLength": 1,
                   "maxLength": 80
                 },
+                "trigger_observation_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "trigger_delivery_channel": {
+                  "enum": [
+                    "share",
+                    "recommendation"
+                  ]
+                },
+                "trigger_observation_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "trigger_delivery_channels": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "share",
+                      "recommendation"
+                    ]
+                  },
+                  "minItems": 1
+                },
                 "bdi": {
                   "type": "object",
                   "additionalProperties": true,
@@ -12264,8 +12349,8 @@
           },
           "prompt_version": {
             "enum": [
-              "yunnan-api-agent-2.0",
-              "yunnan-posim-bdi-1.0"
+              "yunnan-api-agent-2.1-contact",
+              "yunnan-posim-bdi-1.2-step-batch"
             ]
           },
           "endpoint": {
@@ -14128,6 +14213,39 @@
                       "minLength": 1,
                       "maxLength": 80
                     },
+                    "trigger_observation_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "trigger_delivery_channel": {
+                      "enum": [
+                        "share",
+                        "recommendation"
+                      ]
+                    },
+                    "trigger_observation_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    "trigger_delivery_channels": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "share",
+                          "recommendation"
+                        ]
+                      },
+                      "minItems": 1
+                    },
                     "bdi": {
                       "type": "object",
                       "additionalProperties": true,
@@ -15035,8 +15153,8 @@
               },
               "prompt_version": {
                 "enum": [
-                  "yunnan-api-agent-2.0",
-                  "yunnan-posim-bdi-1.0"
+                  "yunnan-api-agent-2.1-contact",
+                  "yunnan-posim-bdi-1.2-step-batch"
                 ]
               },
               "endpoint": {

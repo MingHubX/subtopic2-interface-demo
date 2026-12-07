@@ -1,7 +1,8 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
 from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_STEPS, MAX_USERS, MAX_USERS_BY_PLATFORM, SCHEMA_VERSION, RECOMMENDATION_MODE, XHS_RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
-from api_policy import API_ENDPOINTS, PROMPT_VERSION, WEIBO_DEEPSEEK_DIRECT_CONCURRENCY
+from api_policy import API_ENDPOINTS, PROMPT_VERSION, POSIM_BDI_CONCURRENCY, WEIBO_DEEPSEEK_DIRECT_CONCURRENCY
+from bdi_policy import BDI_VERSION
 from model import AGENT_ENGINE_VERSION, OLLAMA_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
 from agent_model import TIMED_ENGINE_VERSION, TIMED_OLLAMA_ENGINE_VERSION, XHS_PUBLIC_ENGINE_VERSION, XHS_PUBLIC_OLLAMA_ENGINE_VERSION, WEIBO_ENGINE_VERSION, WEIBO_API_ENGINE_VERSION
 from platform_registry import WEIBO_RECOMMENDATION_MODE, public_platforms
@@ -101,6 +102,7 @@ def service_capabilities():
                           'api_key_required': True,
                           'max_concurrent_jobs': 1,
                           'weibo_deepseek_direct_max_concurrent_calls': WEIBO_DEEPSEEK_DIRECT_CONCURRENCY,
+                          'posim_bdi_max_concurrent_calls': POSIM_BDI_CONCURRENCY,
                           'default_parameters': dict(LLM_DEFAULTS),
                           'prompt_version': PROMPT_VERSION,
                           'provider_endpoints_fixed': True,
@@ -108,8 +110,10 @@ def service_capabilities():
                           'local_ollama_removed': True,
                           'decision_architectures': ['direct', 'posim_bdi'],
                           'default_architecture_on_api': 'direct', 'default_architecture_on_web': 'posim_bdi',
-                          'bdi': {'version': 'posim-social-bdi-adapter-1', 'stages': ['belief', 'desire', 'intention'],
+                          'bdi': {'version': BDI_VERSION, 'stages': ['belief', 'desire', 'intention'],
                                   'separate_model_calls': True, 'persistent_private_beliefs': True,
+                                  'call_schedule': 'phase_parallel_across_active_users',
+                                  'decision_trigger': 'per_active_user_step_exposure_batch',
                                   'partial_failure_commits_state': False, 'emotion_half_life_minutes': 180},
                           'output_correction': {'max_attempts_per_decision': 3,
                                                 'mechanical_repair': 'append_known_selected_source_to_evidence_only',

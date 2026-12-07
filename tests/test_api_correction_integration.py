@@ -20,6 +20,7 @@ class CorrectingHTTP(FakeHTTP):
         super().__init__()
         self.mode = mode
         self.bad_calls = 0
+        self.repaired_once = False
 
     def __call__(self, path, request_body=None):
         if path != '/api/chat':
@@ -28,15 +29,22 @@ class CorrectingHTTP(FakeHTTP):
         # The initial user message always contains only this agent's context.
         payload = json.loads(request_body['messages'][1]['content'])
         source = payload['context']
-        memories = payload['response_schema']['properties']['source_memory_id']['enum']
+        schema = payload['response_schema']['properties']
+        memories = schema['source_memory_id']['enum']
+        evidence = schema['evidence_memory_ids']['items']['enum']
+        actions = schema['action']['enum']
+        action = 'endorse' if 'endorse' in actions else actions[0]
         if self.mode == 'skip' and source['user_id'] == 'u2':
             self.bad_calls += 1
             return response(source_memory_id='unseen-memory', evidence_memory_ids=['unseen-memory'])
-        if self.mode == 'repair' and len(memories) >= 2:
-            return response(source_memory_id=memories[0], evidence_memory_ids=[memories[1]])
+        alternatives = [memory_id for memory_id in evidence if memory_id != memories[0]]
+        if self.mode == 'repair' and alternatives and not self.repaired_once:
+            self.repaired_once = True
+            return response(action=action, source_memory_id=memories[0],
+                            evidence_memory_ids=[alternatives[0]])
         if self.mode == 'offline':
             raise APIPolicyError('api_timeout', 'explicit model double timeout')
-        return response(source_memory_id=memories[0], evidence_memory_ids=[memories[0]])
+        return response(action=action, source_memory_id=memories[0], evidence_memory_ids=[memories[0]])
 
 
 def natural_request(data):

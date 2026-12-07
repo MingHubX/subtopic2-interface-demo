@@ -10,6 +10,29 @@ env/
 .env.*
 !.env.example
 runtime/
+!/runtime/
+/runtime/*
+!/runtime/jobs/
+/runtime/jobs/*
+
+# 微博《小城春色》杀青帖仿真（2026-12-06）
+!/runtime/jobs/c2f472b07cab465f867a4284105c4064/
+!/runtime/jobs/5ff97249283e4c52a09bfc4989cd780a/
+!/runtime/jobs/916101d0a1b34826b204fdfed94fbb7b/
+!/runtime/jobs/8014f6889a1c4673b7d2b2f7cfab000c/
+!/runtime/jobs/016836e70738473183f61099be15674f/
+
+# 小红书云南旅行穿搭仿真（2026-11-27、2026-12-06）
+!/runtime/jobs/f9dadb75617347a795a392b19ef28783/
+!/runtime/jobs/4787ec9b9ca24a29a585d915d7644c9c/
+!/runtime/jobs/89ce9c292819440a9ccf7719f352cc27/
+!/runtime/jobs/d541f0ab9ecf411d9e73395648930b14/
+!/runtime/jobs/c5d476f87ff14f9ebb916bf9922db989/
+!/runtime/jobs/0cc9706fa6924aa29debfa49411da5c7/
+
+# 仅保留上述任务的 result.json
+/runtime/jobs/*/*
+!/runtime/jobs/*/result.json
 output/
 data/local/
 *.log
