@@ -49,6 +49,9 @@ data/local/
 !/data/local/weibo/weibo-delivery-v1-local-pilot-v3.json
 !/data/local/weibo/weibo-zhaotong-wedding-5000-20261203-obs-20261202103138.json
 
+# 本机微博合成人群的目录链接
+/data/synthetic/weibo/weibo-synthetic-55100-20261208.json
+
 *.log
 *.pid
 .DS_Store

@@ -43,10 +43,9 @@ await page.goto(BASE);
       assert.equal(await page.locator('#halfLifeValueInput').inputValue(),'3');
       assert.ok(await page.locator('#stepMinutesInput').isDisabled());
       await page.locator('#opinionExampleBtn').click();await ready(page);
-      assert.ok((await page.locator('#datasetSource').textContent()).includes('合成'));
+      assert.equal(JSON.parse(await page.locator('#datasetEditor').inputValue()).provenance.kind,'synthetic');
       assert.ok((await page.locator('#opinionAxisDescription').textContent()).includes('负面评价'));
       assert.ok((await page.locator('#opinionAxisDescription').textContent()).includes('正面评价'));
-      assert.ok((await page.locator('#modelNote').textContent()).includes('不重置首发年龄'));
     });
     let result;
     await record('defaults reach the real API and time settings are disabled while busy',async()=>{

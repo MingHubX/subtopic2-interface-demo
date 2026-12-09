@@ -104,7 +104,7 @@ class DurationModelTests(unittest.TestCase):
         self.assertEqual(result['metadata']['stopping_reason'], 'time_horizon_reached')
         self.assertFalse(result['metadata']['run_until_extinct'])
         self.assertFalse(result['metadata']['partial_result'])
-        self.assertEqual(result['metadata']['engine_version'], 'local-agent-demo-1.2')
+        self.assertEqual(result['metadata']['engine_version'], 'local-agent-demo-1.3-time')
 
     def test_partial_final_round_uses_exact_horizon_in_every_event_and_summary(self):
         data = fixture((.8,) * 4)
@@ -150,20 +150,19 @@ class DurationModelTests(unittest.TestCase):
                 self.assertEqual(collection[-1]['freshness_factor'], .5)
         self.assertEqual(result['graph']['nodes'][-1]['activated_at_minutes'], 4.2)
 
-    def test_waiting_plan_executes_within_horizon_and_idle_tail_keeps_running(self):
+    def test_immediate_publications_at_contact_and_idle_tail_keeps_running(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
-        body = duration_request(data, duration=10, step_minutes=1, half_life=43200,
-                                cooldown_steps=4)
+        body = duration_request(data, duration=10, step_minutes=1, half_life=43200)
         result = simulate(data, body, policy=EagerPolicy(stop_after=2))
-        self.assertEqual([row['step'] for row in result['propagation']['posts']], [0, 1, 4, 5])
+        self.assertEqual([row['step'] for row in result['propagation']['posts']], [0, 1, 2, 3])
         self.assertEqual(result['summary']['steps_completed'], 10)
         self.assertEqual(result['summary']['finished_reason'], 'horizon_reached')
-        self.assertEqual(result['timeseries']['items'][3]['new_posts'], 0)
+        self.assertEqual(result['timeseries']['items'][4]['new_posts'], 0)
         self.assertEqual(result['timeseries']['items'][-1]['new_posts'], 0)
 
-    def test_user_cancel_retains_partial_duration_and_pending_plan(self):
+    def test_user_cancel_retains_partial_duration_and_publications(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
-        body = duration_request(data, duration=10, step_minutes=1, half_life=43200, cooldown_steps=4)
+        body = duration_request(data, duration=10, step_minutes=1, half_life=43200)
         stopped = threading.Event()
         def progress(step, total):
             if step == 2:
@@ -174,8 +173,7 @@ class DurationModelTests(unittest.TestCase):
         self.assertEqual(result['summary']['requested_duration_minutes'], 10)
         self.assertEqual(result['metadata']['stopping_reason'], 'user_cancelled')
         self.assertTrue(result['metadata']['partial_result'])
-        plan = next(row['plan'] for row in result['agents']['items'] if row['user_id'] == 'u1')
-        self.assertEqual(plan['scheduled_step'], 4)
+        self.assertEqual([row['step'] for row in result['propagation']['posts']], [0, 1, 2])
 
     def test_api_idle_tail_does_not_start_model_requests(self):
         data = fixture(edges=[])
@@ -190,7 +188,7 @@ class DurationModelTests(unittest.TestCase):
         network.assert_not_called()
         self.assertEqual(result['summary']['llm_calls'], 0)
         self.assertEqual(result['summary']['steps_completed'], 144)
-        self.assertEqual(result['metadata']['engine_version'], 'ollama-agent-demo-2.1-api-time')
+        self.assertEqual(result['metadata']['engine_version'], 'ollama-agent-demo-2.5-api-time')
 
 
 if __name__ == '__main__':

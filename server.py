@@ -23,11 +23,13 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from contracts import AGENT_ENGINE, MAX_REQUEST_BYTES, OLLAMA_ENGINE, OPINION_ENGINE, RECOMMENDATION_MODES, ValidationError, validate_dataset, validate_simulation
+from contracts import AGENT_ENGINE, DEMO_API_PROVIDER, MAX_REQUEST_BYTES, OLLAMA_ENGINE, OPINION_ENGINE, RECOMMENDATION_MODES, ValidationError, validate_dataset, validate_simulation
 from model import run_simulation
 from capabilities import service_capabilities
 from hotness_evaluation import build_hotness_evaluation
 from platform_registry import DATA_KINDS, platform_config, public_platforms
+from weibo_release_plans import PLAN_FILE, POPULATION_FILE, plan_dataset, plan_index
+from xiaohongshu_import import read_docx, read_wechat
 
 ROOT = Path(__file__).resolve().parent
 APP_ID = 'subtopic2-interface-demo'
@@ -191,24 +193,85 @@ class Store:
             root = root / platform_id
         return root / (dataset_id + '.json')
 
+    def weibo_populations(self):
+        """Return local population choices without loading the user and edge arrays."""
+        options = []
+        for path in sorted((self.runtime / 'populations' / 'weibo').glob('*.manifest.json')):
+            try:
+                item = read_json(path)
+                identifier = item['population_id']
+                if path.name != identifier + '.manifest.json' or not ID_PATTERN.fullmatch(identifier):
+                    continue
+                if (not isinstance(item['users'], int) or item['users'] < 1
+                        or not path.with_name(identifier + '.json').is_file()):
+                    continue
+                options.append({'population_id': identifier, 'users': item['users']})
+            except (OSError, TypeError, ValueError, KeyError):
+                logging.warning('Invalid Weibo population manifest: %s', path)
+        return options
+
+    def with_weibo_population(self, dataset, identifier):
+        option = next((item for item in self.weibo_populations() if item['population_id'] == identifier), None)
+        if option is None or dataset['platform']['platform_id'] != 'weibo':
+            raise APIError(404, 'population_not_found', '没有找到该微博人群。')
+        path = self.runtime / 'populations' / 'weibo' / (identifier + '.json')
+        population = validate_dataset(read_json(path))
+        if population['platform']['platform_id'] != 'weibo' or len(population['users']) != option['users']:
+            raise APIError(422, 'population_mismatch', '微博人群文件与目录信息不一致。')
+
+        fingerprint = content_hash([dataset['dataset_id'], dataset['data_version'],
+                                    population['dataset_id'], population['data_version']])[:12]
+        provenance = dataset['provenance']
+        metadata = {
+            key: value for key, value in dataset.get('metadata', {}).items()
+            if key not in ('release_plan', 'baseline_replicate', 'public_profile_basis', 'scenario_assumptions',
+                           'generation_seed', 'generator_version', 'simulation_sample', 'weibo_population', 'region_calibration')
+        }
+        metadata.update(
+            preferred_engine=AGENT_ENGINE,
+            simulation_sample={'source_dataset_id': dataset['dataset_id'], 'source_data_version': dataset['data_version'],
+                               'source_users': len(dataset['users'])},
+            weibo_population={'population_id': identifier, 'data_version': population['data_version'],
+                              'users': option['users'], 'source': population['provenance'].get('source', '')},
+        )
+        region_calibration = population.get('metadata', {}).get('region_calibration')
+        if isinstance(region_calibration, dict):
+            metadata['region_calibration'] = region_calibration
+        return {
+            **dataset,
+            'dataset_id': f"{dataset['dataset_id'][:48]}-pop-{fingerprint}",
+            'data_version': 'weibo-population-v1-' + fingerprint,
+            'provenance': {
+                **provenance,
+                'kind': 'synthetic' if provenance['kind'] == 'synthetic' else 'mixed',
+                'description': f"保留原数据集的事件、内容及观测对照，使用 {option['users']:,} 名合成用户及其关注网络。",
+                'metadata': {**provenance.get('metadata', {}), 'synthetic_users': True, 'synthetic_relations': True},
+            },
+            'users': population['users'],
+            'relations': population['relations'],
+            'cohorts': population['cohorts'],
+            'metadata': metadata,
+        }
+
     def import_dataset(self, payload):
         dataset = validate_dataset(payload)
         dataset_id = dataset['dataset_id']
         platform_id = dataset['platform']['platform_id']
         path = self.dataset_path(dataset_id, platform_id)
         legacy = self.dataset_path(dataset_id)
+        fingerprint = content_hash(dataset)
         with self.lock:
             for candidate in dict.fromkeys((path, legacy)):
                 if not candidate.is_file():
                     continue
                 saved = validate_dataset(read_json(candidate))
                 if candidate == path or saved['platform']['platform_id'] == platform_id:
-                    if content_hash(saved) != content_hash(dataset):
+                    if content_hash(saved) != fingerprint:
                         raise APIError(409, 'dataset_conflict', '该平台的数据集编号已用于不同内容，请修改 dataset_id 后重新导入。', field='dataset_id')
             write_json(path, dataset)
         return {
             'dataset_id': dataset['dataset_id'], 'data_version': dataset['data_version'],
-            'data_kind': dataset['provenance']['kind'], 'content_hash': content_hash(dataset),
+            'data_kind': dataset['provenance']['kind'], 'content_hash': fingerprint,
             'stats': {key: len(dataset[key]) for key in ('users', 'relations', 'contents', 'cohorts')},
             'warnings': [
                 '计算字段取决于所选引擎，请查看 capabilities；千问对文本的解释尚未经真实数据验证。',
@@ -240,16 +303,20 @@ class Store:
             raise APIError(409, 'dataset_platform_required', '多个平台使用该数据集编号，请指定 platform_id。', field='platform_id')
         return next(iter(matches.values()))
 
-    def submit(self, payload, *, api_key=None):
+    def submit(self, payload, *, api_key=None, require_deepseek=False):
         if not isinstance(payload, dict):
             raise APIError(422, 'invalid_request', '请求必须是 JSON 对象。')
+        if require_deepseek and payload.get('engine') != OLLAMA_ENGINE:
+            raise APIError(422, 'deepseek_required', '新仿真必须使用 DeepSeek API Agent。', field='simulation.engine')
         dataset = self.dataset(payload.get('dataset_id'), payload.get('platform_id'))
         request = validate_simulation(payload, dataset)
         provider = None
         if request['engine'] == OLLAMA_ENGINE:
             provider = request['llm_parameters']['provider']
+            if require_deepseek and provider != DEMO_API_PROVIDER:
+                raise APIError(422, 'deepseek_required', '新仿真的模型服务必须为 DeepSeek。', field='simulation.llm_parameters.provider')
             if not isinstance(api_key, str) or not api_key or len(api_key) > 512 or any(ord(char) < 33 or ord(char) > 126 for char in api_key):
-                raise APIError(422, 'api_key_required', '请在页面输入本次任务的外部模型 API 密钥。')
+                raise APIError(422, 'api_key_required', '请提供本次任务的模型 API 密钥。')
         elif api_key is not None:
             raise APIError(422, 'api_key_not_allowed', '仅外部 API Agent 任务使用 API 密钥。')
         job_id = uuid.uuid4().hex
@@ -549,7 +616,7 @@ class Handler(BaseHTTPRequestHandler):
         self._headers(status, 'application/json; charset=utf-8', len(data), attachment)
         self.wfile.write(data)
 
-    def _body(self):
+    def _body(self, max_bytes=MAX_BODY_BYTES):
         if self.headers.get('Transfer-Encoding'):
             raise APIError(400, 'invalid_body', '请使用带 Content-Length 的 JSON 请求。')
         if self.headers.get_content_type() != 'application/json':
@@ -560,8 +627,8 @@ class Handler(BaseHTTPRequestHandler):
             raise APIError(400, 'invalid_length', '请求长度不正确。')
         if length <= 0:
             raise APIError(400, 'empty_body', '请求体不能为空。')
-        if length > MAX_BODY_BYTES:
-            raise APIError(413, 'body_too_large', f'演示版单次输入最大为 {MAX_BODY_BYTES // (1024 * 1024)} MiB。')
+        if max_bytes is not None and length > max_bytes:
+            raise APIError(413, 'body_too_large', f'单次请求正文最大为 {max_bytes // (1024 * 1024)} MiB。')
         raw = self.rfile.read(length)
         if len(raw) != length:
             raise APIError(400, 'invalid_body', '请求体不完整。')
@@ -587,10 +654,46 @@ class Handler(BaseHTTPRequestHandler):
                 'stopping': store.stopping,
             })
         if method == 'GET' and path == '/api/v1/platforms':
-            return self._json(200, platform_catalog())
+            catalog = platform_catalog()
+            for platform in catalog['items']:
+                if platform['platform_id'] == 'weibo':
+                    platform['populations'] = store.weibo_populations()
+            return self._json(200, catalog)
+        release_plan_route = re.fullmatch(r'/api/v1/platforms/weibo/release-plans(?:/([^/]+))?', path)
+        if release_plan_route and (method == 'GET' or (method == 'POST' and release_plan_route.group(1))):
+            try:
+                library = read_json(ROOT / PLAN_FILE)
+            except FileNotFoundError:
+                raise APIError(404, 'release_plans_unavailable', '本机尚未生成课题一微博原帖库。')
+            content_id = release_plan_route.group(1)
+            if content_id is None:
+                return self._json(200, plan_index(library))
+            plan = next((row for row in library['plans'] if row['content']['content_id'] == content_id), None)
+            if plan is None:
+                raise APIError(404, 'release_plan_not_found', '找不到该微博待发布方案。')
+            if method == 'POST' and self._body() != {}:
+                raise ValidationError('release_plan', '载入原帖的请求体应为空 JSON 对象。')
+            try:
+                population = read_json(ROOT / POPULATION_FILE)
+            except FileNotFoundError:
+                raise APIError(404, 'weibo_population_unavailable', '找不到微博原帖库绑定的合成人群。')
+            try:
+                dataset = plan_dataset(library, population, plan)
+            except ValueError as error:
+                raise APIError(409, 'weibo_population_mismatch', str(error))
+            validate_simulation(plan['request'], dataset)
+            if method == 'POST':
+                return self._json(201, store.import_dataset(dataset))
+            return self._json(200, validate_dataset(dataset))
         match = re.fullmatch(r'/api/v1/platforms/([^/]+)/datasets/([^/]+)', path)
         if method == 'GET' and match:
-            return self._json(200, platform_dataset(*match.groups()))
+            dataset = platform_dataset(*match.groups())
+            populations = parse_qs(url.query, keep_blank_values=True).get('population')
+            if populations is not None:
+                if len(populations) != 1 or not ID_PATTERN.fullmatch(populations[0]):
+                    raise APIError(422, 'invalid_population_id', '请提供一个有效的人群编号。')
+                dataset = store.with_weibo_population(dataset, populations[0])
+            return self._json(200, dataset)
         if method == 'GET' and path == '/api/v1/example-dataset':
             return self._json(200, read_json(ROOT / 'data' / 'sample_dataset.json'))
         if method == 'GET' and path == '/api/v1/example-opinion-dataset':
@@ -610,12 +713,29 @@ class Handler(BaseHTTPRequestHandler):
         if method == 'GET' and path == '/api/v1/simulations':
             return self._json(200, store.history(self._query_platform(url.query)))
         if method == 'POST' and path == '/api/v1/datasets':
-            return self._json(201, store.import_dataset(self._body()))
+            return self._json(201, store.import_dataset(self._body(max_bytes=None)))
+        if method == 'POST' and path == '/api/v1/publish/xiaohongshu/article':
+            body = self._body()
+            if (not isinstance(body, dict) or len(body) != 1
+                    or not isinstance(next(iter(body.values())), str)):
+                raise APIError(422, 'invalid_article', '请提供一个公众号链接或一个 Word 文档。')
+            try:
+                if 'url' in body:
+                    article = read_wechat(body['url'])
+                elif 'docx' in body:
+                    article = read_docx(body['docx'])
+                else:
+                    raise ValueError('请提供一个公众号链接或一个 Word 文档。')
+            except ValueError as error:
+                raise APIError(422, 'invalid_article', str(error)) from error
+            return self._json(200, article)
         if method == 'POST' and path == '/api/v1/simulations':
             credentials = self.headers.get_all('X-Model-Api-Key', [])
             if len(credentials) > 1:
                 raise APIError(400, 'duplicate_api_key', 'API 密钥请求头不能重复。')
-            return self._json(202, store.submit(self._body(), api_key=credentials[0] if credentials else None))
+            return self._json(202, store.submit(
+                self._body(), api_key=credentials[0] if credentials else None, require_deepseek=True,
+            ))
         match = re.fullmatch(r'/api/v1/simulations/([^/]+)/cancel', path)
         if method == 'POST' and match:
             body = self._body()
@@ -642,7 +762,7 @@ class Handler(BaseHTTPRequestHandler):
             if resource not in result:
                 raise APIError(409, 'output_not_available', '本次任务没有该类输出，请按任务引擎与 outputs 列表读取结果。')
             return self._json(200, {'job_id': job_id, **result[resource], 'metadata': result['metadata']})
-        if method == 'GET' and path in ('/', '/index.html', '/style.css', '/app.js'):
+        if method == 'GET' and path in ('/', '/index.html', '/style.css', '/app.js', '/xiaohongshu-composer.js', '/xiaohongshu-composer.css'):
             name = 'index.html' if path == '/' else path[1:]
             target = ROOT / 'web' / name
             if not target.is_file():

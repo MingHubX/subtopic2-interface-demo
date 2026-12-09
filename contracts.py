@@ -4,6 +4,7 @@ import math
 import re
 from decimal import Decimal, ROUND_CEILING
 
+from opinion_scale import PERSONAL_SCALE
 from platform_registry import WEIBO_RECOMMENDATION_MODE, platform_for_dataset
 
 SCHEMA_VERSION = "1.0"
@@ -11,17 +12,20 @@ ENGINE = "ic_demo"
 OPINION_ENGINE = "ic_deffuant_demo"
 AGENT_ENGINE = "local_agent_demo"
 OLLAMA_ENGINE = "ollama_agent_demo"
+DEMO_API_PROVIDER = "deepseek"
 API_PROVIDERS = ("openai", "deepseek", "qwen")
 LLM_DEFAULTS = {
     "max_calls": 80, "timeout_seconds": 60,
     "temperature": 0.2, "max_output_tokens": 384,
 }
 AGENT_DEFAULTS = {
-    "memory_limit": 40,
+    "memory_limit": 1000,
     "retrieval_count": 5,
-    "cooldown_steps": 2,
-    "reflection_interval": 3,
+    "reflection_threshold": 150,
 }
+AGENT_PARAMETER_BOUNDS = {"memory_limit": (5, 1000), "retrieval_count": (1, 10),
+                          "reflection_threshold": (1, 2**53 - 1)}
+RETIRED_AGENT_PARAMETERS = ("max_posts_per_agent", "cooldown_steps", "reflection_interval")
 OPINION_DEFAULTS = {
     "confidence_threshold": 0.5,
     "convergence_rate": 0.25,
@@ -40,14 +44,9 @@ RECOMMENDATION_DEFAULTS = {
     "exploration_rate": 0.15,
     "open_probability": 0.25,
 }
-MAX_USERS = 2000
-MAX_USERS_BY_PLATFORM = {"weibo": 5000}
-MAX_SUPPORTED_USERS = max(MAX_USERS, *MAX_USERS_BY_PLATFORM.values())
-MAX_RELATIONS = 40_000
 MAX_REQUEST_BYTES = 16 * 1024 * 1024
 MAX_STEPS = 100
 MAX_DURATION_MINUTES = 43200
-DEFAULT_SEED = 20261029
 ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,80}\Z", re.ASCII)
 
 
@@ -96,8 +95,10 @@ def _id(value, field):
 def _list(value, field, minimum=0, maximum=100):
     if not isinstance(value, list):
         raise ValidationError(field, "应为数组")
-    if not minimum <= len(value) <= maximum:
+    if maximum is not None and not minimum <= len(value) <= maximum:
         raise ValidationError(field, f"数量须在 {minimum} 至 {maximum} 之间")
+    if len(value) < minimum:
+        raise ValidationError(field, f"数量至少为 {minimum}")
     return value
 
 
@@ -222,8 +223,7 @@ def validate_dataset(payload):
 
     out["users"] = []
     user_ids = set()
-    max_users = MAX_USERS_BY_PLATFORM.get(out["platform"]["platform_id"], MAX_USERS)
-    for i, p in enumerate(_list(payload["users"], "dataset.users", 1, max_users)):
+    for i, p in enumerate(_list(payload["users"], "dataset.users", 1, None)):
         f = f"dataset.users[{i}]"
         _object(p, f, ("user_id", "display_name", "cohort_id", "role"), ("opinion", "profile", "metadata"))
         uid = _id(p["user_id"], f + ".user_id")
@@ -239,6 +239,19 @@ def validate_dataset(payload):
             item["opinion"] = _bounded_number(p["opinion"], f + ".opinion", -1, 1)
         _optional_metadata(p, item, f, ("profile", "metadata"))
         profile = item.get("profile", {})
+        if "opinion_neutral_point" in profile:
+            field = f + ".profile.opinion_neutral_point"
+            neutral_point = _bounded_number(profile["opinion_neutral_point"], field, -1, 1)
+            if abs(neutral_point) == 1:
+                raise ValidationError(field, "个人中立点须严格介于 -1 与 1 之间")
+            profile["opinion_neutral_point"] = neutral_point
+        if "opinion_parameters" in profile:
+            field = f + ".profile.opinion_parameters"
+            parameters = _object(profile["opinion_parameters"], field, optional=tuple(OPINION_DEFAULTS))
+            profile["opinion_parameters"] = {
+                name: _bounded_number(value, f"{field}.{name}", 0, 2 if name == "confidence_threshold" else 1)
+                for name, value in parameters.items()
+            }
         if "identity_description" in profile:
             _text(profile["identity_description"], f + ".profile.identity_description", 600)
         for name in ("psychological_traits", "initial_event_opinions"):
@@ -254,7 +267,7 @@ def validate_dataset(payload):
 
     out["relations"] = []
     relations = set()
-    for i, p in enumerate(_list(payload["relations"], "dataset.relations", 0, MAX_RELATIONS)):
+    for i, p in enumerate(_list(payload["relations"], "dataset.relations", 0, None)):
         f = f"dataset.relations[{i}]"
         _object(p, f, ("source_user_id", "target_user_id", "activation_probability"), ("metadata",))
         a, b = _id(p["source_user_id"], f + ".source_user_id"), _id(p["target_user_id"], f + ".target_user_id")
@@ -340,7 +353,7 @@ def validate_dataset(payload):
 
 
 def validate_simulation(payload, dataset):
-    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("platform_id", "steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct", "recommendation_parameters", "activity_parameters"))
+    _object(payload, "simulation", ("dataset_id", "content_id", "publisher_ids"), ("platform_id", "steps", "random_seed", "engine", "scenario_name", "opinion_parameters", "stance_perception", "time_parameters", "agent_parameters", "llm_parameters", "run_until_extinct", "recommendation_parameters", "activity_parameters"))
     did = _id(payload["dataset_id"], "simulation.dataset_id")
     if did != dataset["dataset_id"]:
         raise ValidationError("simulation.dataset_id", "请求的数据集与已载入数据集不一致")
@@ -369,6 +382,11 @@ def validate_simulation(payload, dataset):
             platform_bundle["name"] + "平台数据须使用绑定推荐算法支持的用户 Agent 引擎",
         )
     opinion_parameters = None
+    if "stance_perception" in payload:
+        if engine not in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
+            raise ValidationError("simulation.stance_perception", "个人量尺仅适用于态度传播或用户 Agent 引擎")
+        if payload["stance_perception"] != PERSONAL_SCALE:
+            raise ValidationError("simulation.stance_perception", f"须为 {PERSONAL_SCALE}")
     if engine in (OPINION_ENGINE, AGENT_ENGINE, OLLAMA_ENGINE):
         for i, user in enumerate(dataset["users"]):
             if "opinion" not in user:
@@ -390,6 +408,8 @@ def validate_simulation(payload, dataset):
                 if "interests" in profile:
                     for j, value in enumerate(_list(profile["interests"], field + ".interests", 0, 30)):
                         _text(value, f"{field}.interests[{j}]", 100)
+                if dataset["platform"]["platform_id"] == "weibo" and "feed_open_tendency" in profile:
+                    _probability(profile["feed_open_tendency"], field + ".feed_open_tendency")
     elif "opinion_parameters" in payload:
         raise ValidationError("simulation.opinion_parameters", "态度参数仅适用于态度传播或用户 Agent 引擎")
     natural = payload.get("run_until_extinct", False)
@@ -432,27 +452,29 @@ def validate_simulation(payload, dataset):
         "content_id": cid,
         "publisher_ids": sorted(seen),
         "steps": steps,
-        "random_seed": _integer(payload.get("random_seed", DEFAULT_SEED), "simulation.random_seed", 0, 2**32 - 1),
         "engine": engine,
         "scenario_name": _text(payload.get("scenario_name", "演示发布方案"), "simulation.scenario_name", 200),
     }
+    if "random_seed" in payload:
+        result["random_seed"] = _integer(payload["random_seed"], "simulation.random_seed", 0, 2**32 - 1)
     if "platform_id" in payload:
         result["platform_id"] = payload["platform_id"]
     if "run_until_extinct" in payload:
         result["run_until_extinct"] = natural
     if opinion_parameters is not None:
         result["opinion_parameters"] = opinion_parameters
+    if "stance_perception" in payload:
+        result["stance_perception"] = payload["stance_perception"]
     if timing_parameters is not None:
         result["time_parameters"] = timing_parameters
     if "agent_parameters" in payload or engine in (AGENT_ENGINE, OLLAMA_ENGINE):
         if engine not in (AGENT_ENGINE, OLLAMA_ENGINE):
             raise ValidationError("simulation.agent_parameters", "用户 Agent 参数仅适用于 local_agent_demo 和 ollama_agent_demo")
         parameters = _object(payload.get("agent_parameters", {}), "simulation.agent_parameters",
-                             optional=(*AGENT_DEFAULTS, "max_posts_per_agent"))
-        bounds = {"memory_limit": (5, 100), "retrieval_count": (1, 10),
-                  "cooldown_steps": (1, 10), "reflection_interval": (1, 20)}
+                             optional=(*AGENT_DEFAULTS, *RETIRED_AGENT_PARAMETERS))
         result["agent_parameters"] = {
-            name: _integer(parameters.get(name, default), f"simulation.agent_parameters.{name}", *bounds[name])
+            name: _integer(parameters.get(name, default), f"simulation.agent_parameters.{name}",
+                           *AGENT_PARAMETER_BOUNDS[name])
             for name, default in AGENT_DEFAULTS.items()
         }
         if result["agent_parameters"]["retrieval_count"] > result["agent_parameters"]["memory_limit"]:
@@ -480,9 +502,12 @@ def validate_simulation(payload, dataset):
                 "simulation.recommendation_parameters.daily_sessions_at_full_activity", 0, 24),
             "exploration_rate": _probability(p.get("exploration_rate", RECOMMENDATION_DEFAULTS["exploration_rate"]),
                                              "simulation.recommendation_parameters.exploration_rate"),
-            "open_probability": _probability(p.get("open_probability", RECOMMENDATION_DEFAULTS["open_probability"]),
-                                              "simulation.recommendation_parameters.open_probability"),
         }
+        if mode != WEIBO_RECOMMENDATION_MODE or "open_probability" in p:
+            open_probability = _probability(p.get("open_probability", RECOMMENDATION_DEFAULTS["open_probability"]),
+                                             "simulation.recommendation_parameters.open_probability")
+            if mode != WEIBO_RECOMMENDATION_MODE:
+                result["recommendation_parameters"]["open_probability"] = open_probability
     if platform_bundle is not None:
         expected_mode = platform_bundle["recommendation_mode"]
         actual_mode = result.get("recommendation_parameters", {}).get("mode")

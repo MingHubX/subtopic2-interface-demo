@@ -7,7 +7,7 @@ import tempfile
 import time
 import unittest
 
-from contracts import AGENT_DEFAULTS, AGENT_ENGINE, OPINION_DEFAULTS, TIME_DEFAULTS, ValidationError, validate_simulation
+from contracts import AGENT_DEFAULTS, AGENT_PARAMETER_BOUNDS, AGENT_ENGINE, OPINION_DEFAULTS, TIME_DEFAULTS, ValidationError, validate_simulation
 from generate_agent_demo_data import build_agent_demo
 from generate_demo_data import build_demo
 from server import Store
@@ -23,16 +23,14 @@ class AgentContractTests(unittest.TestCase):
         self.assertEqual(normalized['agent_parameters'], AGENT_DEFAULTS)
         self.assertEqual(normalized['opinion_parameters'], OPINION_DEFAULTS)
         self.assertEqual(normalized['time_parameters'], TIME_DEFAULTS)
-        legacy_request = {**request, 'agent_parameters': {'max_posts_per_agent': 1}}
+        legacy_request = {**request, 'agent_parameters': {'max_posts_per_agent': 1, 'cooldown_steps': 2, 'reflection_interval': 3}}
         self.assertEqual(validate_simulation(legacy_request, data), normalized)
-        normalized['agent_parameters']['cooldown_steps'] = 1
+        normalized['agent_parameters']['reflection_threshold'] = 1
         self.assertEqual(validate_simulation(request, data)['agent_parameters'], AGENT_DEFAULTS)
 
     def test_integer_limits_cross_constraints_and_unknown_parameters_are_rejected(self):
         data, request = build_agent_demo()
-        bounds = {'memory_limit': (5, 100), 'retrieval_count': (1, 10), 'cooldown_steps': (1, 10),
-                  'reflection_interval': (1, 20)}
-        for name, (lower, upper) in bounds.items():
+        for name, (lower, upper) in AGENT_PARAMETER_BOUNDS.items():
             for value in [True, False, None, '3', 2.0, lower - 1, upper + 1, 10**400]:
                 with self.subTest(name=name, value=str(value)[:20]), self.assertRaises(ValidationError) as caught:
                     validate_simulation({**request, 'agent_parameters': {name: value}}, data)
@@ -93,7 +91,7 @@ class AgentServiceTests(unittest.TestCase):
             store = Store(runtime)
             try:
                 store.import_dataset(dataset)
-                invalid = {**request, 'agent_parameters': {'cooldown_steps': 0}}
+                invalid = {**request, 'agent_parameters': {'reflection_threshold': 0}}
                 with self.assertRaises(ValidationError):
                     store.submit(invalid)
                 self.assertEqual(store.jobs, {})

@@ -26,21 +26,19 @@ class AgentPolicy(Protocol):
 class RulePolicy:
     """Explicit heterogeneous rules, not a Generative Agents reproduction."""
 
-    def decide(self, context, rng):
-        plan = context["plan"]
-        if plan is not None:
-            due = context["step"] >= plan["scheduled_step"]
-            return {
-                "action": plan["action"] if due else "read",
-                "source_post_id": plan["source_post_id"],
-                "observation_id": plan["observation_id"],
-                "evidence_memory_ids": list(plan["evidence_memory_ids"]),
-                "scheduled_step": None if due else plan["scheduled_step"],
-                "reason": "冷却结束，执行已记录计划。" if due else "继续阅读，保留已记录的冷却后发表计划。",
-                "_planned_action": plan["action"],
-                "_publication_probability": context["plan_publication_probability"],
-            }
+    def decide_open(self, profile, preview):
+        tags = {tag.casefold() for tag in preview["topics"]}
+        text = (preview["title"] + " " + preview["excerpt"]).casefold()
+        matched = [tag for tag in profile["interests"] if tag.casefold() in tags or tag.casefold() in text]
+        propensity = profile.get("feed_open_tendency", profile["activity_level"])
+        # A deterministic interest and attention rule, independent of platform ranking.
+        appeal = 0.64 * bool(matched) + 0.25 * preview["follows_author"] + 0.30 * propensity
+        opened = appeal * (0.65 + 0.35 * preview["freshness_factor"]) >= 0.50
+        interest = "兴趣匹配：" + "、".join(matched) if matched else "预览未匹配本人兴趣标签"
+        return {"action": "open" if opened else "skip", "source": "local_rules",
+                "reason": (interest + "。结合本人浏览倾向、关注关系及帖子时效作出选择。")[:120]}
 
+    def decide(self, context, rng):
         memories = context["memories"]
         private_feedback = context.get("private_feedback", {})
         source = next((memory for memory in memories
@@ -59,7 +57,8 @@ class RulePolicy:
             return decision
         activity = context["profile_used"]["activity_level"]
         relevance = source["relevance"]
-        alignment = max(0.0, min(1.0, 1.0 - abs(context["opinion"] - source["stance"]) / 2.0))
+        stance = source.get("perceived_stance", source["stance"])
+        alignment = max(0.0, min(1.0, 1.0 - abs(context["opinion"] - stance) / 2.0))
         reach, criticism, comment = ROLE_WEIGHTS.get(context["role"], ROLE_WEIGHTS["audience"])
         attention = (0.35 + 0.65 * activity) * (0.75 + 0.25 * relevance)
         parameters = context["opinion_parameters"]
@@ -69,7 +68,7 @@ class RulePolicy:
         reflected = context["reflections"][-1] if context["reflections"] else None
         if reflected is not None:
             decision["evidence_memory_ids"] = sorted(set(evidence) | set(reflected["evidence_memory_ids"]))
-            concordance = max(0.0, 1.0 - abs(reflected["mean_stance"] - source["stance"]) / 2.0)
+            concordance = max(0.0, 1.0 - abs(reflected["mean_stance"] - stance) / 2.0)
             endorse *= 0.7 + 0.6 * concordance
             criticize *= 1.3 - 0.6 * concordance
             comment_weight *= 1.5
@@ -98,11 +97,6 @@ class RulePolicy:
         basis = "角色、活跃度、结构化兴趣与立场接近程度"
         if reflected is not None:
             basis += "，并参考已有证据反思"
-        if context["step"] < context["next_allowed_step"]:
-            decision["scheduled_step"] = context["next_allowed_step"]
-            decision["_planned_action"] = chosen
-            decision["reason"] = "依据" + basis + "形成表达意向；冷却中，已记录到期计划。"
-        else:
-            decision["action"] = chosen
-            decision["reason"] = "依据" + basis + "选择模拟表达行为。"
+        decision["action"] = chosen
+        decision["reason"] = "依据" + basis + "选择模拟表达行为。"
         return decision

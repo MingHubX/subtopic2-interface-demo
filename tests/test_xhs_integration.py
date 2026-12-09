@@ -18,7 +18,7 @@ class PublishObservedPolicy:
 
     def decide(self, context, rng):
         source = context["memories"][0]
-        can_publish = context["step"] >= context["next_allowed_step"]
+        can_publish = not context.get("publication_blocked")
         return {"action": "endorse" if can_publish else "read",
                 "source_post_id": source["post_id"],
                 "observation_id": source["observation_id"],

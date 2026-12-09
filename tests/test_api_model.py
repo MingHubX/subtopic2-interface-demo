@@ -43,7 +43,7 @@ class APIModelTests(unittest.TestCase):
     def test_model_calls_create_real_post_edges_with_no_invented_probabilities(self):
         data = fixture(edges=[(1, 2), (2, 3), (3, 1)])
         result, transport, progress = self.run_mock(data)
-        self.assertEqual(result["metadata"]["engine_version"], "ollama-agent-demo-2.0-api")
+        self.assertEqual(result["metadata"]["engine_version"], "ollama-agent-demo-2.5-api")
         self.assertEqual(result["metadata"]["agent_policy"], "compatible_api")
         self.assertTrue(result["metadata"]["llm_used"])
         self.assertTrue(result["metadata"]["text_semantics_modeled"])
@@ -147,7 +147,7 @@ class APIModelTests(unittest.TestCase):
 
     def test_each_successful_contact_gets_its_own_source_bound_api_call(self):
         data = fixture((.8, .8, .8, .8), edges=[(1, 3)])
-        value = body(data, steps=1, cooldown_steps=1)
+        value = body(data, steps=1)
         value["publisher_ids"] = ["u1", "u2"]
         value["time_parameters"] = {"step_minutes": 30, "half_life_minutes": 180,
                                     "duration_minutes": 30}
@@ -190,20 +190,13 @@ class APIModelTests(unittest.TestCase):
                            if row["author_id"] == "u3" and row["step"] == 1]
         self.assertLessEqual(len(same_step_posts), 1)
 
-    def test_plan_execution_needs_no_new_calls_and_authors_can_keep_posting(self):
+    def test_authors_can_keep_publishing_from_fresh_api_decisions(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
         result, _, _ = self.run_mock(data, body(data, steps=21, cooldown_steps=3))
         decisions = result["agents"]["decisions"]
-        deferred = next(row for row in decisions if row["scheduled_step"] is not None)
-        self.assertEqual(deferred["decision_source"], "api")
-        executed = next(row for row in decisions if row["user_id"] == deferred["user_id"] and row["step"] == deferred["scheduled_step"])
-        self.assertEqual(executed["decision_source"], "environment")
-        self.assertIsNone(executed["model_call_id"])
-        self.assertTrue(executed["executed"])
-        self.assertEqual(executed["source_post_id"], deferred["source_post_id"])
-        environment = [row for row in decisions if row["decision_source"] == "environment"]
-        self.assertGreater(len(environment), 0)
-        self.assertEqual(result["summary"]["llm_calls"], len([row for row in decisions if row["decision_source"] == "api"]))
+        self.assertEqual(result["summary"]["llm_calls"], len(decisions))
+        self.assertTrue(all(row["decision_source"] == "api" and row["model_call_id"]
+                            and row["executed"] and row["scheduled_step"] is None for row in decisions))
         for user in result["agents"]["items"]:
             self.assertGreater(user["post_count"], 5)
 

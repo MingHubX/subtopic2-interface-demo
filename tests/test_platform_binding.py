@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
-from contracts import MAX_REQUEST_BYTES, MAX_USERS, MAX_USERS_BY_PLATFORM, ValidationError, validate_dataset, validate_simulation
+from contracts import MAX_REQUEST_BYTES, ValidationError, validate_dataset, validate_simulation
 from generate_platform_demo_data import SOURCE_PROFILE_FILE, build_xiaohongshu_synthetic
 from generate_weibo_demo_data import build_weibo_profile_dataset
 from platform_registry import platform_config, public_platforms
@@ -191,26 +191,19 @@ class PlatformBindingTests(unittest.TestCase):
             "xiaohongshu_public_v2",
         )
 
-    def test_weibo_user_limit_applies_to_its_dataset_only(self):
+    def test_large_datasets_are_accepted_across_platforms(self):
         xhs = xiaohongshu_fixture()
-        weibo_limit = MAX_USERS_BY_PLATFORM["weibo"]
-        users = [dict(xhs["users"][0], user_id=f"u{i}") for i in range(1, weibo_limit + 2)]
-        xhs["users"] = users[:MAX_USERS]
-        self.assertEqual(len(validate_dataset(xhs)["users"]), MAX_USERS)
-        xhs["users"] = users[:MAX_USERS + 1]
-        with self.assertRaisesRegex(ValidationError, str(MAX_USERS)):
-            validate_dataset(xhs)
-
-        weibo = dict(xhs, platform={"platform_id": "weibo", "name": "微博"}, users=users[:weibo_limit])
+        user_count = 55_100
+        xhs["users"] = [dict(xhs["users"][0], user_id=f"u{i}") for i in range(1, user_count + 1)]
+        self.assertEqual(len(validate_dataset(xhs)["users"]), user_count)
+        weibo = dict(xhs, platform={"platform_id": "weibo", "name": "微博"})
         dataset = validate_dataset(weibo)
+        self.assertEqual(len(dataset["users"]), user_count)
         plan = dict(request(dataset), platform_id="weibo",
                     publisher_ids=[user["user_id"] for user in dataset["users"]],
                     recommendation_parameters={"mode": "weibo_public_v1"})
         normalized = validate_simulation(plan, dataset)
-        self.assertEqual(len(normalized["publisher_ids"]), weibo_limit)
-        weibo["users"] = users
-        with self.assertRaisesRegex(ValidationError, str(weibo_limit)):
-            validate_dataset(weibo)
+        self.assertEqual(len(normalized["publisher_ids"]), user_count)
 
     def test_xiaohongshu_dataset_rejects_engine_without_bound_feed(self):
         dataset = validate_dataset(xiaohongshu_fixture())
@@ -234,7 +227,7 @@ class PlatformBindingTests(unittest.TestCase):
         self.assertEqual(mixed_content["data_kind_name"], "真实内容＋合成用户")
         selected = next(item for item in platform["datasets"]
                         if item["event_id"] == "yunnan-zhaotong-wedding-invitation-20261031")
-        self.assertIn("-2000-v3-", selected["dataset_id"])
+        self.assertIn("-2000-v4-", selected["dataset_id"])
         loaded = platform_dataset("xiaohongshu", selected["dataset_id"])
         loaded_mixed = platform_dataset("xiaohongshu", mixed_content["dataset_id"])
         self.assertEqual(loaded["platform"]["platform_id"], "xiaohongshu")
@@ -243,6 +236,28 @@ class PlatformBindingTests(unittest.TestCase):
         self.assertEqual(loaded["users"], loaded_mixed["users"])
         self.assertEqual(loaded["metadata"]["public_profile_basis"], loaded_mixed["metadata"]["public_profile_basis"])
         self.assertTrue((ROOT / "data" / "real" / "xiaohongshu" / "README.md").exists())
+
+    def test_catalog_wedding_import_coexists_with_previous_version(self):
+        current = json.loads((ROOT / SOURCE_PROFILE_FILE).read_text(encoding="utf-8"))
+        previous_id = "synthetic-xiaohongshu-zhaotong-wedding-2000-v3-20261031"
+        previous = copy.deepcopy(current)
+        previous.update(dataset_id=previous_id, data_version="xiaohongshu-synthetic-profile-v3-2000-seed-20261031")
+        previous["metadata"]["scenario_assumptions"] = [
+            "不设置传播层数和总轮数上限；个人发表上限和冷却仍是行为约束，手动停止保留部分结果。",
+        ]
+        platform_id = "xiaohongshu"
+        with tempfile.TemporaryDirectory() as directory:
+            store = Store(Path(directory))
+            self.addCleanup(store.executor.shutdown)
+            write_json(store.dataset_path(previous_id), previous)
+            write_json(store.dataset_path(previous_id, platform_id), previous)
+
+            dataset = platform_dataset(platform_id, current["dataset_id"])
+            receipt = store.import_dataset(dataset)
+            self.assertEqual(receipt, store.import_dataset(dataset))
+            self.assertEqual(receipt["stats"]["users"], 2000)
+            self.assertEqual(store.dataset(receipt["dataset_id"], platform_id), current)
+            self.assertEqual(store.dataset(previous_id, platform_id), previous)
 
     def test_public_profile_fixture_matches_generator_and_quotas(self):
         path = ROOT / SOURCE_PROFILE_FILE

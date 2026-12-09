@@ -13,6 +13,8 @@ from platform_registry import platform_config
 
 
 PROFILE_VERSION = 'v3'
+# Bump the dataset revision when its input changes. Keep the profile seed stable.
+DATASET_VERSION = 'v4'
 DEMO_POPULATION = 2000
 SOURCE_PROFILE_FILE = Path(f'data/synthetic/xiaohongshu/zhaotong_wedding_{DEMO_POPULATION}.json')
 BASIS_POINTS = 10_000
@@ -80,8 +82,8 @@ def build_xiaohongshu_synthetic(seed=DEFAULT_SEED):
     """Build the scenario graph and sample Xiaohongshu user profiles."""
     dataset, _request = build_qwen_demo(seed, population=DEMO_POPULATION)
     platform = platform_config('xiaohongshu')
-    dataset['dataset_id'] = f'synthetic-xiaohongshu-zhaotong-wedding-{DEMO_POPULATION}-{PROFILE_VERSION}-{seed}'
-    dataset['data_version'] = f'xiaohongshu-synthetic-profile-{PROFILE_VERSION}-{DEMO_POPULATION}-seed-{seed}'
+    dataset['dataset_id'] = f'synthetic-xiaohongshu-zhaotong-wedding-{DEMO_POPULATION}-{DATASET_VERSION}-{seed}'
+    dataset['data_version'] = f'xiaohongshu-synthetic-profile-{DATASET_VERSION}-{DEMO_POPULATION}-seed-{seed}'
     counts = _assign_public_profiles(dataset['users'], seed)
     dataset['platform'] = {
         'platform_id': platform['platform_id'],

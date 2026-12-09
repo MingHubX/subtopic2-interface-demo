@@ -47,7 +47,7 @@ class InputOutputReviewTests(unittest.TestCase):
         self.assertFalse(capability['modeled_features']['real_data_backtest'])
         self.assertEqual(capability['scope']['max_request_bytes'], MAX_BODY_BYTES)
 
-    def test_declared_capability_limits_and_multiple_publishers_are_enforced(self):
+    def test_dataset_import_has_no_user_or_relation_cap_and_preserves_structure_checks(self):
         data = sample()
         capability = service_capabilities()
         self.assertTrue(capability['modeled_features']['multi_publisher'])
@@ -57,16 +57,21 @@ class InputOutputReviewTests(unittest.TestCase):
         self.assertEqual(result['timeseries']['items'][0]['cumulative_activated_users'], 2)
         with self.assertRaises(ValidationError):
             validate_simulation({**request(data), 'steps': capability['scope']['max_steps'] + 1}, data)
-        too_many_users = copy.deepcopy(data)
-        too_many_users['users'] = [copy.deepcopy(data['users'][0]) for _ in range(capability['scope']['max_users'] + 1)]
+        scope = capability['scope']
+        self.assertIsNone(scope['max_users'])
+        self.assertEqual(scope['max_users_by_platform'], {})
+        self.assertIsNone(scope['max_relations'])
+        self.assertIsNone(scope['max_dataset_import_bytes'])
+        duplicate_users = copy.deepcopy(data)
+        duplicate_users['users'].append(copy.deepcopy(data['users'][0]))
         with self.assertRaises(ValidationError) as caught:
-            validate_dataset(too_many_users)
-        self.assertEqual(caught.exception.field, 'dataset.users')
-        too_many_relations = copy.deepcopy(data)
-        too_many_relations['relations'] = [copy.deepcopy(data['relations'][0]) for _ in range(capability['scope']['max_relations'] + 1)]
+            validate_dataset(duplicate_users)
+        self.assertEqual(caught.exception.field, f"dataset.users[{len(data['users'])}].user_id")
+        duplicate_relations = copy.deepcopy(data)
+        duplicate_relations['relations'].append(copy.deepcopy(data['relations'][0]))
         with self.assertRaises(ValidationError) as caught:
-            validate_dataset(too_many_relations)
-        self.assertEqual(caught.exception.field, 'dataset.relations')
+            validate_dataset(duplicate_relations)
+        self.assertEqual(caught.exception.field, f"dataset.relations[{len(data['relations'])}]")
 
     def test_invalid_unicode_is_rejected_before_storage_or_job_creation(self):
         mutations = [

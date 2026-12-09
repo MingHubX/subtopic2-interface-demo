@@ -10,7 +10,7 @@ async function record(name,fn){await fn();checks.push({name,status:'pass'});cons
 async function done(page){await page.waitForFunction(()=>document.querySelector('#runStatus').textContent.includes('仿真完成'),null,{timeout:20000});}
 async function ready(page){await page.locator('#llmApiKeyInput').fill('sk-browser-test');await page.waitForFunction(()=>!document.querySelector('#runBtn').disabled,null,{timeout:15000});}
 async function run(page,engine='local_agent_demo'){const pending=page.waitForResponse(r=>r.url().endsWith('/api/v1/simulations')&&r.request().method()==='POST');await page.locator('#runBtn').click();const response=await pending;assert.equal(response.status(),202);const request=response.request().postDataJSON();assert.equal(request.engine,engine);assert.ok(request.opinion_parameters);assert.equal(Object.keys(request.opinion_parameters).length,4);await done(page);return request;}
-async function upload(page,data,name){await page.locator('#fileInput').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await page.waitForFunction(id=>document.querySelector('#datasetSource').textContent.includes(id),data.dataset_id,{timeout:15000});}
+async function upload(page,data,name){await page.locator('#fileInput').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await page.waitForFunction(id=>document.querySelector('#platformDatasetSelect').value===id,data.dataset_id,{timeout:15000});}
 (async()=>{
   await fs.mkdir(OUT,{recursive:true});
   const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -58,6 +58,7 @@ await page.goto(BASE);
       assert.ok((await page.locator('#opinionActionsCaption').textContent()).includes('针对所接触消息'));
       assert.ok(await page.locator('#opinionSettings').isVisible());
       const request=await run(page);assert.equal(request.engine,'local_agent_demo');
+      assert.equal(request.stance_perception,'personal_neutral_point_v1');
       assert.deepEqual(request.time_parameters,{step_minutes:30,half_life_minutes:180});
       assert.equal(request.opinion_parameters.confidence_threshold,.5);
       assert.equal(request.opinion_parameters.convergence_rate,.25);
@@ -126,7 +127,7 @@ await page.goto(BASE);
       const data=await response.json();data.dataset_id='opinion-browser-'+Date.now();
       if(data.event.metadata)delete data.event.metadata.opinion_axis;
       const cohort=data.cohorts[0].cohort_id;
-      data.users=[{user_id:'op-seed',display_name:'种子用户',cohort_id:cohort,role:'media',opinion:.6},{user_id:'op-receiver',display_name:'<img src=x onerror=alert(1)>',cohort_id:cohort,role:'audience',opinion:.2}];
+      data.users=[{user_id:'op-seed',display_name:'种子用户',cohort_id:cohort,role:'media',opinion:.6,profile:{opinion_neutral_point:0}},{user_id:'op-receiver',display_name:'<img src=x onerror=alert(1)>',cohort_id:cohort,role:'audience',opinion:.2,profile:{opinion_neutral_point:0}}];
       data.contents[0].stance=.6;data.relations=[{source_user_id:'op-seed',target_user_id:'op-receiver',activation_probability:1}];
       await upload(page,data,'opinion-known-case.json');
       await ready(page);

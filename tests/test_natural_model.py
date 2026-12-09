@@ -59,23 +59,13 @@ class NaturalModelTests(unittest.TestCase):
         self.assertEqual(len(result['propagation']['edges']), 499)
         json.dumps(result, ensure_ascii=False, allow_nan=False)
 
-    def test_empty_frontier_waits_for_future_plan_without_a_horizon(self):
+    def test_extinction_occurs_after_last_immediate_publication(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
-        result = controlled_run(data, natural_request(data, cooldown_steps=4), policy=EagerPolicy(stop_after=2))
-        self.assertEqual([row['step'] for row in result['propagation']['posts']], [0, 1, 4, 5])
-        self.assertEqual(result['timeseries']['items'][3]['new_posts'], 0)
-        self.assertEqual(result['summary']['extinct_step'], 6)
-        self.assertEqual(result['summary']['steps_completed'], 6)
+        result = controlled_run(data, policy=EagerPolicy(stop_after=2))
+        self.assertEqual([row['step'] for row in result['propagation']['posts']], [0, 1, 2, 3])
+        self.assertEqual(result['summary']['extinct_step'], 4)
+        self.assertEqual(result['summary']['steps_completed'], 4)
         self.assertEqual(result['summary']['repeated_publications'], 2)
-
-    def test_future_plan_beyond_old_110_step_schema_bound_executes(self):
-        data = fixture((.8,) * 120, edges=[(i, i+1) for i in range(1, 120)] + [(120, 119)])
-        result = controlled_run(data, natural_request(data, cooldown_steps=10), policy=EagerPolicy(stop_after=2))
-        schedules = [row['scheduled_step'] for row in result['agents']['decisions'] if row['scheduled_step'] is not None]
-        self.assertIn(128, schedules)
-        self.assertEqual(result['summary']['steps_completed'], 130)
-        self.assertEqual(result['summary']['finished_reason'], 'extinct')
-        self.assertTrue(all(item['plan'] is None for item in result['agents']['items']))
 
     def test_repeated_authors_deepen_post_path_beyond_first_participation_tree(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
@@ -88,9 +78,9 @@ class NaturalModelTests(unittest.TestCase):
 
     def test_fixed_rule_full_results_match_saved_hashes(self):
         # Reproducible fixed-step rule outputs with unlimited publication counts.
-        expected = {7: '2ce530568bcc8354be46e009c1b16eda5e1056d79e86a4fd4980ae8fd6d4fcff',
-                    11: 'a44a9bf9f1e653c6ddb4213894ea73feb389fe2a56e6364a6bee5b7068133b40',
-                    20261029: '548e0fc9150e8199fa79df389c7fca4bdcf993e8dc436f8794d5b1a24d9319be'}
+        expected = {7: 'a136402b54c768b7ae77049312cb9dd00a33e1b69253333354fe87ff1986fcbc',
+                    11: '7027d4170b77bd7f590d0385301144a2bbe05de8c924aeae40ed59592ab784fa',
+                    20261029: '5f64795d87c0fc0a0193c6265cc22c9b52e04ecec7a29b11ce6655429ffad415'}
         data = fixture(edges=[(1, 2), (2, 3), (3, 1)])
         for seed, digest in expected.items():
             body = request(data); body['random_seed'] = seed
@@ -152,18 +142,16 @@ class NaturalModelTests(unittest.TestCase):
         self.assertEqual(sum(row['contact_count'] for row in result['opinions']['items']), 3)
         self.assertEqual(len(result['agents']['decisions']), 1)
 
-    def test_cancel_preserves_unexecuted_future_plan_and_current_records(self):
+    def test_cancel_preserves_publications_through_last_completed_step(self):
         data = fixture((.8, .2), edges=[(1, 2), (2, 1)])
         stopped = threading.Event()
         def progress(step, total):
             if step == 2: stopped.set()
-        result = controlled_run(data, natural_request(data, cooldown_steps=4), policy=EagerPolicy(),
+        result = controlled_run(data, natural_request(data), policy=EagerPolicy(),
                                 progress_callback=progress, should_cancel=stopped.is_set)
         self.assertEqual(result['summary']['steps_completed'], 2)
         self.assertEqual(result['summary']['finished_reason'], 'cancelled')
-        plan = next(row['plan'] for row in result['agents']['items'] if row['user_id'] == 'u1')
-        self.assertEqual(plan['scheduled_step'], 4)
-        self.assertEqual(len(result['propagation']['posts']), 2)
+        self.assertEqual([row['step'] for row in result['propagation']['posts']], [0, 1, 2])
 
 
 class NaturalAPITests(unittest.TestCase):

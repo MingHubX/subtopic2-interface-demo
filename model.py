@@ -43,7 +43,8 @@ def run_simulation(dataset, request, progress_callback=None, *, decision_callbac
     edges = []
     population = len(users)
     times = [{"step": 0, "new_activated_users": len(seeds), "cumulative_activated_users": len(seeds), "active_spreaders": len(seeds), "activation_rate": len(seeds) / population}]
-    rng = random.Random(request["random_seed"])
+    seed = request.get("random_seed")
+    rng = random.SystemRandom() if seed is None else random.Random(seed)
     extinct_step = None
     if progress_callback:
         progress_callback(0, request["steps"])
@@ -119,7 +120,7 @@ def run_simulation(dataset, request, progress_callback=None, *, decision_callbac
             "content_modality": content["modality"],
             "scenario_name": request["scenario_name"],
             "publisher_ids": request["publisher_ids"],
-            "random_seed": request["random_seed"],
+            **({"random_seed": seed} if seed is not None else {}),
             "requested_steps": request["steps"],
             "time_unit": "step",
             "content_effect_modeled": False,

@@ -10,6 +10,8 @@ import json
 import math
 import random
 
+from opinion_scale import PERSONAL_SCALE, neutral_points, profile_opinion_parameters, to_personal, to_reference
+
 
 ENGINE_VERSION = "ic-deffuant-demo-1.1"
 
@@ -24,10 +26,9 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
     population = len(ordered)
     content = next(item for item in dataset["contents"] if item["content_id"] == request["content_id"])
     parameters = dict(request["opinion_parameters"])
-    epsilon = parameters["confidence_threshold"]
-    mu = parameters["convergence_rate"]
-    alpha = parameters["endorse_probability"]
-    beta = parameters["criticize_probability"]
+    personal_scale = request.get("stance_perception") == PERSONAL_SCALE
+    neutral_by_user = neutral_points(users, personal_scale)
+    overrides, personal_parameters = profile_opinion_parameters(users, parameters)
     time_parameters = dict(request["time_parameters"]) if "time_parameters" in request else None
     step_minutes = time_parameters["step_minutes"] if time_parameters else None
 
@@ -63,13 +64,15 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
     events = []
     simulated_contacts = 0
     extinct_step = None
-    rng = random.Random(request["random_seed"])
+    seed = request.get("random_seed")
+    rng = random.SystemRandom() if seed is None else random.Random(seed)
 
     def opinion_snapshot(step, contact_count, update_count):
+        reference_scores = [to_reference(opinions[uid], neutral_by_user[uid]) for uid in ordered]
         return {
             "step": step,
-            "mean_opinion": _mean([opinions[uid] for uid in ordered]),
-            "mean_absolute_opinion": _mean([abs(opinions[uid]) for uid in ordered]),
+            "mean_opinion": _mean(reference_scores),
+            "mean_absolute_opinion": _mean([abs(score) for score in reference_scores]),
             "changed_users": sum(opinions[uid] != initial[uid] for uid in ordered),
             "contact_count": contact_count,
             "updates": update_count,
@@ -94,7 +97,9 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
                 if time_parameters is not None:
                     probability *= timing["freshness_factor"]
                 if rng.random() < probability:
-                    incoming.setdefault(target, []).append((source, probability, messages[source]))
+                    stance = messages[source]
+                    perceived = to_personal(stance, neutral_by_user[target])
+                    incoming.setdefault(target, []).append((source, probability, stance, perceived))
 
         pending = {}
         step_contacts = sum(len(items) for items in incoming.values())
@@ -103,19 +108,25 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
         for target in sorted(incoming):
             received = sorted(incoming[target], key=lambda item: item[0])
             contacts_per_user[target] += len(received)
+            response = personal_parameters.get(target, parameters)
+            epsilon = response["confidence_threshold"]
+            mu = response["convergence_rate"]
+            alpha = response["endorse_probability"]
+            beta = response["criticize_probability"]
 
             # Decisions use the opinion at the start of this round. Once a
             # publication succeeds, further contacts can still affect attitude.
             if target not in activated_at:
-                for source, contact_probability, stance in received:
-                    alignment = max(0.0, min(1.0, 1.0 - abs(before[target] - stance) / 2.0))
+                for source, contact_probability, stance, perceived in received:
+                    alignment = max(0.0, min(1.0, 1.0 - abs(before[target] - perceived) / 2.0))
                     endorse = alpha * alignment
                     criticize = beta * (1.0 - alignment)
                     draw = rng.random()
                     if draw < endorse:
                         action, published_stance = "endorse", stance
                     elif draw < endorse + criticize:
-                        action, published_stance = "criticize", before[target]
+                        action = "criticize"
+                        published_stance = to_reference(before[target], neutral_by_user[target])
                     else:
                         continue
                     pending[target] = (source, contact_probability, endorse + criticize,
@@ -123,12 +134,12 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
                     break
 
             accepted = []
-            for _, _, stance in received:
-                distance = abs(before[target] - stance)
+            for _, _, _, perceived in received:
+                distance = abs(before[target] - perceived)
                 # Decimal inputs can put a mathematically equal boundary a
                 # few floating-point units above epsilon (e.g. .8 - .2).
                 if distance <= epsilon or math.isclose(distance, epsilon, rel_tol=0.0, abs_tol=1e-12):
-                    accepted.append(stance)
+                    accepted.append(perceived)
             accepted_mean = _mean(accepted) if accepted else None
             after = before[target]
             if accepted:
@@ -196,8 +207,6 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
     growth = times[1:]
     largest_growth = max(item["new_activated_users"] for item in growth)
     peak = next((item["step"] for item in growth if item["new_activated_users"] == largest_growth), None) if largest_growth else None
-    initial_mean = _mean([initial[uid] for uid in ordered])
-    final_mean = _mean([opinions[uid] for uid in ordered])
     canonical = json.dumps(dataset, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return {
         "summary": {
@@ -210,7 +219,8 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
             "extinct_step": extinct_step, "finished_reason": "extinct" if extinct_step is not None else "horizon_reached",
             "real_exposure_users": None, "views": None,
             "opinion_changed_users": sum(opinions[uid] != initial[uid] for uid in ordered),
-            "initial_mean_opinion": initial_mean, "final_mean_opinion": final_mean,
+            "initial_mean_opinion": opinion_times[0]["mean_opinion"],
+            "final_mean_opinion": opinion_times[-1]["mean_opinion"],
             "simulated_contacts": simulated_contacts,
             "endorse_transmissions": sum(edge["action"] == "endorse" for edge in edges),
             "criticize_transmissions": sum(edge["action"] == "criticize" for edge in edges),
@@ -227,9 +237,12 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
         "cohorts": {"population_scope": "imported_users", "deduplication_key": "user_id", "membership_rule": "one_primary_cohort_per_user", "items": cohorts},
         "opinions": {
             "model": "deffuant_inspired_one_sided", "parameters": parameters, "content_stance": content["stance"],
+            **({"stance_perception": PERSONAL_SCALE} if personal_scale else {}),
             "items": [{"user_id": uid, "initial_opinion": initial[uid], "final_opinion": opinions[uid],
                        "opinion_change": opinions[uid] - initial[uid], "contact_count": contacts_per_user[uid],
-                       "update_count": updates_per_user[uid]} for uid in ordered],
+                       "update_count": updates_per_user[uid],
+                       **({"opinion_neutral_point": neutral_by_user[uid]} if personal_scale else {}),
+                       **({"opinion_parameter_overrides": overrides[uid]} if uid in overrides else {})} for uid in ordered],
             "timeseries": opinion_times, "events": events,
         },
         "metadata": {
@@ -241,10 +254,12 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
             "event_id": dataset["event"]["event_id"], "platform_id": dataset["platform"]["platform_id"],
             "content_id": content["content_id"], "content_modality": content["modality"],
             "scenario_name": request["scenario_name"], "publisher_ids": request["publisher_ids"],
-            "random_seed": request["random_seed"], "requested_steps": request["steps"], "time_unit": "step",
+            **({"random_seed": seed} if seed is not None else {}),
+            "requested_steps": request["steps"], "time_unit": "step",
             "content_effect_modeled": True, "opinion_effect_modeled": True, "text_semantics_modeled": False,
-            "profile_effect_modeled": False, "behavior_rules_applied": False,
+            "profile_effect_modeled": personal_scale or bool(overrides), "behavior_rules_applied": False,
             "opinion_parameters": parameters,
+            **({"stance_perception": PERSONAL_SCALE} if personal_scale else {}),
             **({"time_parameters": time_parameters, "time_decay_modeled": True,
                 "elapsed_time_unit": "minute"} if time_parameters is not None else {}),
             "limitations": [
@@ -252,8 +267,14 @@ def run_opinion_simulation(dataset, request, progress_callback=None):
                 "接收者单向更新；同轮可接受消息取均值后同步更新，不是原始Deffuant的双方对称更新。",
                 "边上的activation_probability在此引擎中表示模拟接触概率；每个首次发布者只沿每条出边尝试一次。",
                 "模拟接触、发表行为与态度改变分开；已经发表的用户仍可改变态度，但不重复激活或再次发表。",
-                "行为使用轮初态度；赞同传播沿用消息立场，反驳传播以用户轮初态度作为新帖立场的数值代理，不生成文本。",
-                "只有显式数值态度与内容立场参与计算，文字、模态、事实锚点、角色与画像不自动改变概率。",
+                "行为使用轮初态度；赞同传播沿用消息参考分，反驳传播以用户轮初态度对应的参考分作为新帖立场，不生成文本。"
+                if personal_scale else "行为使用轮初态度；赞同传播沿用消息立场，反驳传播以用户轮初态度作为新帖立场的数值代理，不生成文本。",
+                "个人量尺使用用户中立点和内容参考分计算数值解读；文字、模态、事实锚点与角色不自动改变概率。"
+                if personal_scale else
+                ("使用帖子参考分与接收者的数值态度。" if overrides else
+                 "只有显式数值态度与内容立场参与计算，文字、模态、事实锚点、角色与画像不自动改变概率。"),
+                *(["接纳门槛、态度调整比例和两种传播倾向优先使用接收者画像中的显式值，缺项回退到场景默认值。"]
+                  if overrides else []),
                 "成功父边的probability是接触概率乘以该次接触下两类传播行为的合计概率，不是实际曝光或真实转发率。",
                 "传播图只记录首次成功发表的父边；态度事件另行保留，不构成现实因果证据。",
                 *([

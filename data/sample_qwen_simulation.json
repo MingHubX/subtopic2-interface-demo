@@ -21,10 +21,9 @@
     "duration_minutes": 4320.0
   },
   "agent_parameters": {
-    "memory_limit": 40,
+    "memory_limit": 1000,
     "retrieval_count": 5,
-    "cooldown_steps": 2,
-    "reflection_interval": 3
+    "reflection_threshold": 150
   },
   "llm_parameters": {
     "provider": "deepseek",

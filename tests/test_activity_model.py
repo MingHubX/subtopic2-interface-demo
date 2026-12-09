@@ -132,12 +132,11 @@ class ActivityTests(unittest.TestCase):
         for row in result["activity"]["items"]:
             self.assertAlmostEqual(row["excitation_mass"], 2 ** (-row["elapsed_minutes"] / 60))
 
-    def test_overdue_plan_waits_until_user_is_online(self):
+    def test_return_contact_can_publish_while_online_without_cooldown(self):
         data = validate_dataset(fixture(values=(.8, .8, .8), edges=[(1, 2), (2, 3), (3, 2)]))
         value = body(data)
         value["time_parameters"]["duration_minutes"] = 180
         value["steps"] = 6
-        value["agent_parameters"]["cooldown_steps"] = 3
         def sample(_self, start, end, step):
             active = [] if step in (4, 5) else ["u1", "u2", "u3"]
             return {"step": step, "elapsed_minutes": end, "clock_hour": 8 + end / 60,
@@ -146,7 +145,7 @@ class ActivityTests(unittest.TestCase):
         with patch("activity_model.ActivityScheduler.sample", sample), patch("agent_model.random.Random", return_value=ZeroRandom()):
             result = run_agent_simulation(data, value, policy=EagerPolicy())
         u2 = [d for d in result["agents"]["decisions"] if d["user_id"] == "u2"]
-        self.assertTrue(any(d["step"] == 3 and d["scheduled_step"] == 4 for d in u2))
+        self.assertTrue(any(d["step"] == 3 and d["executed"] and d["scheduled_step"] is None for d in u2))
         self.assertTrue(any(d["step"] == 6 and d["executed"] for d in u2))
         self.assertFalse(any(d["step"] in (4, 5) for d in u2))
 

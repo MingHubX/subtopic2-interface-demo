@@ -1,9 +1,25 @@
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
+const vm = require('node:vm');
 const { run } = require('../web/app.js');
 
 const METRICS = ['original_posts', 'reposts', 'published_posts', 'comments', 'impressions', 'opens', 'sessions'];
 const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
+
+test('the browser runs without a supplied or exported seed', () => {
+  let draws = 0;
+  const browserMath = Object.create(Math);
+  browserMath.random = () => { draws++; return Math.random(); };
+  const window = {};
+  vm.runInNewContext(readFileSync(require.resolve('../web/app.js'), 'utf8'), { Math: browserMath, window });
+  const { simulation, ...settings } = window.runWeiboDailySimulation();
+  assert.equal(settings.population, 5000);
+  assert.equal(settings.simulated_hours, 24);
+  assert.ok(!Object.hasOwn(settings, 'seed'));
+  assert.equal(simulation.hours.length, 24);
+  assert.ok(draws > 5000);
+});
 
 test('the 24-hour benchmark conserves activity across hours, groups and topics', () => {
   const result = run();

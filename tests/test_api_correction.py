@@ -100,14 +100,12 @@ class APICorrectionTests(unittest.TestCase):
                 payload = json.loads(report["calls"][0]["request"]["messages"][1]["content"])
                 self.assertEqual([item["memory_id"] for item in payload["context"]["received_sources"]], ["m-o0000041"])
 
-    def test_mechanical_repair_preserves_cooldown_and_model_publication_intent(self):
+    def test_mechanical_repair_preserves_model_publication_intent(self):
         source = two_source_context()
-        source["next_allowed_step"] = 4
         decision, report, _, _ = self.run_mock([failed_run_response()], source)
         self.assertTrue(decision["validation_repaired"])
-        self.assertEqual(decision["action"], "read")
-        self.assertEqual(decision["_planned_action"], "endorse")
-        self.assertEqual(decision["scheduled_step"], 4)
+        self.assertEqual(decision["action"], "endorse")
+        self.assertIsNone(decision["scheduled_step"])
         self.assertEqual(report["summary"]["corrected_decisions"], 1)
         self.assertEqual(report["summary"]["call_count"], 1)
 

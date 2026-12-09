@@ -15,10 +15,13 @@ import urllib.request
 import uuid
 
 BASE_URL = "http://127.0.0.1:8765"
+TEST_API_KEY = "sk-http-acceptance-no-external-calls"
 
 
-def request(path: str, payload=None, *, raw: bytes | None = None):
+def request(path: str, payload=None, *, raw: bytes | None = None, api_key=None):
     headers = {"Accept": "application/json"}
+    if api_key is not None:
+        headers["X-Model-Api-Key"] = api_key
     data = raw
     if payload is not None:
         data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -29,17 +32,26 @@ def request(path: str, payload=None, *, raw: bytes | None = None):
         with urllib.request.urlopen(req, timeout=10) as response:
             return response.status, json.load(response)
     except urllib.error.HTTPError as exc:
-        return exc.code, json.loads(exc.read().decode("utf-8"))
+        with exc:
+            return exc.code, json.load(exc)
 
 
 class HTTPAcceptance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        status, dataset = request("/api/v1/example-dataset")
-        if status != 200:
-            raise RuntimeError("无法取得服务样例数据，请确认服务已启动。")
-        cls.dataset = copy.deepcopy(dataset)
-        cls.dataset["dataset_id"] = "http-acceptance-" + uuid.uuid4().hex[:16]
+        # A zero-probability relation exercises the HTTP result flow without sending a paid API call.
+        cls.dataset = {
+            "schema_version": "1.0", "dataset_id": "http-acceptance-" + uuid.uuid4().hex[:16],
+            "data_version": "v1", "provenance": {"kind": "synthetic", "description": "HTTP 验收样例"},
+            "platform": {"platform_id": "demo", "name": "验收演示"},
+            "event": {"event_id": "e1", "title": "验收事件", "fact_anchor": "合成案例"},
+            "contents": [{"content_id": "c1", "modality": "text", "title": "验收帖子",
+                          "text": "合成验收用内容", "stance": 0.5}],
+            "cohorts": [{"cohort_id": "g1", "name": "验收圈层"}],
+            "users": [{"user_id": uid, "display_name": uid, "cohort_id": "g1",
+                       "role": "audience", "opinion": 0.0} for uid in ("u1", "u2")],
+            "relations": [{"source_user_id": "u1", "target_user_id": "u2", "activation_probability": 0}],
+        }
         status, imported = request("/api/v1/datasets", cls.dataset)
         if status != 201:
             raise RuntimeError(f"导入验收数据失败：HTTP {status} {imported}")
@@ -50,12 +62,13 @@ class HTTPAcceptance(unittest.TestCase):
             "publisher_ids": [cls.dataset["users"][0]["user_id"]],
             "steps": 12,
             "random_seed": 20261029,
-            "engine": "ic_demo",
+            "engine": "ollama_agent_demo",
+            "llm_parameters": {"provider": "deepseek", "model": "deepseek-flash"},
             "scenario_name": "独立 HTTP 验收",
         }
 
     def submit_and_wait(self, scenario=None):
-        code, submitted = request("/api/v1/simulations", scenario or self.scenario)
+        code, submitted = request("/api/v1/simulations", scenario or self.scenario, api_key=TEST_API_KEY)
         self.assertEqual(code, 202, submitted)
         self.assertIn(submitted["status"], ("queued", "running", "completed"))
         job_id = submitted["job_id"]
@@ -112,11 +125,13 @@ class HTTPAcceptance(unittest.TestCase):
         summary = bundle["summary"]
         metadata = bundle["metadata"]
         self.assertEqual(summary, status["summary"])
-        self.assertEqual(metadata["engine"], "ic_demo")
+        self.assertEqual(metadata["engine"], "ollama_agent_demo")
+        self.assertEqual(metadata["llm_provider"], "deepseek")
+        self.assertEqual(bundle["llm"]["summary"]["call_count"], 0)
         self.assertEqual(metadata["data_kind"], "synthetic")
         self.assertEqual(metadata["dataset_id"], self.dataset["dataset_id"])
         self.assertEqual(metadata["data_version"], self.dataset["data_version"])
-        self.assertFalse(metadata["content_effect_modeled"])
+        self.assertTrue(metadata["content_effect_modeled"])
         self.assertTrue(metadata["limitations"])
         self.assertEqual(metadata["time_unit"], "step")
 
@@ -220,33 +235,7 @@ class HTTPAcceptance(unittest.TestCase):
         self.assert_error(code, result, 404)
 
     def test_07_agent_hotness_evaluation_endpoint(self):
-        code, dataset = request("/api/v1/example-agent-dataset")
-        self.assertEqual(code, 200, dataset)
-        dataset["dataset_id"] = "http-hotness-" + uuid.uuid4().hex[:16]
-        code, imported = request("/api/v1/datasets", dataset)
-        self.assertEqual(code, 201, imported)
-        scenario = {
-            "dataset_id": dataset["dataset_id"],
-            "content_id": dataset["contents"][0]["content_id"],
-            "publisher_ids": [dataset["users"][0]["user_id"]],
-            "steps": 3,
-            "random_seed": 20261122,
-            "engine": "local_agent_demo",
-            "scenario_name": "POSIM热度接口验收",
-        }
-        code, submitted = request("/api/v1/simulations", scenario)
-        self.assertEqual(code, 202, submitted)
-        job_id = submitted["job_id"]
-        for _ in range(200):
-            code, state = request(f"/api/v1/simulations/{job_id}")
-            self.assertEqual(code, 200, state)
-            if state["status"] == "completed":
-                break
-            self.assertNotEqual(state["status"], "failed", state)
-            time.sleep(0.05)
-        else:
-            self.fail("Agent热度接口验收任务未及时完成")
-
+        job_id, state = self.submit_and_wait()
         self.assertIn("evaluation", state["outputs"])
         code, evaluation = request(f"/api/v1/simulations/{job_id}/evaluation")
         self.assertEqual(code, 200, evaluation)
@@ -257,6 +246,25 @@ class HTTPAcceptance(unittest.TestCase):
             evaluation["hotness"]["simulation"]["stats"]["total_activity"],
             state["summary"]["total_posts"],
         )
+
+    def test_08_submission_requires_deepseek_and_key(self):
+        path = "/api/v1/simulations"
+        code, result = request(path, self.scenario)
+        self.assert_error(code, result, 422)
+        self.assertEqual(result["error"]["code"], "api_key_required")
+
+        local = dict(self.scenario, engine="local_agent_demo")
+        local.pop("llm_parameters")
+        code, result = request(path, local, api_key=TEST_API_KEY)
+        self.assert_error(code, result, 422)
+        self.assertEqual(result["error"]["code"], "deepseek_required")
+
+        for provider in ("openai", "qwen"):
+            with self.subTest(provider=provider):
+                payload = dict(self.scenario, llm_parameters={"provider": provider, "model": "other-model"})
+                code, result = request(path, payload, api_key=TEST_API_KEY)
+                self.assert_error(code, result, 422)
+                self.assertEqual(result["error"]["code"], "deepseek_required")
 
 
 def main():

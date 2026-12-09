@@ -27,7 +27,7 @@ GET /api/v1/simulations/{job_id}/evaluation
 ρ = Σ(Sᵢ-S̄)(Rᵢ-R̄) / √[Σ(Sᵢ-S̄)² · Σ(Rᵢ-R̄)²]
 ```
 
-接口字段为 `hotness.comparison.hotness_correlation_coefficient`，网页显示为 `Activity ρ`。同时返回 `pearson_by_series`，分别记录总热度、原创、转发和评论的系数。
+接口字段为 `hotness.comparison.hotness_correlation_coefficient`。同时返回 `pearson_by_series`，分别记录总热度、原创、转发和评论的系数。
 
 - 越接近1：两条曲线的升降走势越一致；
 - 越接近0：线性走势关系较弱；
@@ -67,7 +67,7 @@ GET /api/v1/simulations/{job_id}/evaluation
 1. `provenance.kind` 必须是 `observed` 或 `mixed`；合成数据不能声明真实对照。
 2. `points` 至少2项，从 `elapsed_minutes=0` 开始，严格按 `bin_minutes` 连续递增。
 3. 三类计数必须是非负整数，并使用同一统计范围、去重规则和事件起点。
-4. 若没有可靠真实序列，应省略 `evaluation_reference`；网页仍显示模拟热度图，系数显示“待真实数据”。
+4. 若没有可靠真实序列，应省略 `evaluation_reference`。网页展示模拟热度图。
 
 ## 4 当前边界
 

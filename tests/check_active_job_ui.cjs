@@ -18,7 +18,7 @@ from contracts import validate_dataset,validate_simulation
 from test_agent_model import fixture,request,ZeroRandom,EagerPolicy
 data=validate_dataset(fixture(values=(.8,.8,.8,.8)))
 data['dataset_id']='active-job-browser-fixture'
-raw=request(data,steps=12,max_posts_per_agent=2,cooldown_steps=3)
+raw=request(data,steps=12,reflection_threshold=175)
 raw.update(scenario_name='恢复运行的明确离线夹具',random_seed=20261105,run_until_extinct=False)
 raw['time_parameters']={'step_minutes':30,'half_life_minutes':180,'duration_minutes':360}
 body=validate_simulation(raw,data)
@@ -110,13 +110,14 @@ async function restoredForm(page,recommendationMode='off'){
   try{return JSON.parse(document.querySelector('#datasetEditor').value).dataset_id===expected.datasetId&&document.querySelector('#scenarioInput').value===expected.scenarioName&&document.querySelector('#recommendationModeInput').value===expected.recommendationMode}catch(error){return false}
  },{datasetId:fixture.data.dataset_id,scenarioName:body.scenario_name,recommendationMode});
  assert.equal(await page.locator('#scenarioInput').inputValue(),body.scenario_name);
- assert.equal(await page.locator('#seedInput').inputValue(),String(body.random_seed));
+ assert.equal(await page.locator('#seedInput').count(),0);
  assert.equal(await page.locator('#contentSelect').inputValue(),body.content_id);
  assert.equal(await page.locator('#stepMinutesInput').inputValue(),'30');
  assert.equal(await page.locator('#halfLifeValueInput').inputValue(),'3');
  assert.equal(await page.locator('#durationDaysInput').inputValue(),'0.25');
  assert.equal(await page.locator('#maxPostsInput').count(),0);
- assert.equal(await page.locator('#cooldownInput').inputValue(),'3');
+ assert.equal(await page.locator('#cooldownInput').count(),0);
+ assert.equal(await page.locator('#reflectionThresholdInput').inputValue(),'175');
  assert.equal(await page.locator('#recommendationModeInput').inputValue(),recommendationMode);
  assert.ok(await page.locator('#publisherList input[value="u1"]').isChecked());
  assert.ok(await page.locator('#scenarioInput').isDisabled());

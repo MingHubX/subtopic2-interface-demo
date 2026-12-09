@@ -1,6 +1,7 @@
 """机器可读的当前能力边界；不是正式课题二验收声明。"""
 
-from contracts import AGENT_ENGINE, AGENT_DEFAULTS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_STEPS, MAX_USERS, MAX_USERS_BY_PLATFORM, SCHEMA_VERSION, RECOMMENDATION_MODE, XHS_RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
+from contracts import AGENT_ENGINE, AGENT_DEFAULTS, AGENT_PARAMETER_BOUNDS, OLLAMA_ENGINE, LLM_DEFAULTS, ENGINE, OPINION_ENGINE, MAX_REQUEST_BYTES, MAX_STEPS, SCHEMA_VERSION, RECOMMENDATION_MODE, XHS_RECOMMENDATION_MODES, RECOMMENDATION_DEFAULTS
+from contracts import DEMO_API_PROVIDER
 from api_policy import API_ENDPOINTS, PROMPT_VERSION, POSIM_BDI_CONCURRENCY, WEIBO_DEEPSEEK_DIRECT_CONCURRENCY
 from bdi_policy import BDI_VERSION
 from model import AGENT_ENGINE_VERSION, OLLAMA_ENGINE_VERSION, ENGINE_VERSION, OPINION_ENGINE_VERSION
@@ -14,6 +15,7 @@ def service_capabilities():
     return {
         'schema_version': SCHEMA_VERSION,
         'stage': 'interface_demo',
+        'simulation_submission': {'engine': OLLAMA_ENGINE, 'provider': DEMO_API_PROVIDER, 'api_key_required': True},
         'engine': ENGINE,
         'engine_version': ENGINE_VERSION,
         'available_engines': [
@@ -39,7 +41,7 @@ def service_capabilities():
                 'modeled_features': {'opinion_dynamics': True, 'numeric_content_stance': True,
                                      'endorse_criticize_actions': True, 'text_semantics': False,
                                      'time_decay': True, 'individual_memory': True,
-                                     'rule_based_reflection': True, 'deferred_planning': True,
+                                     'rule_based_reflection': True, 'deferred_planning': False,
                                      'repeated_publication': True, 'profile_based_decisions': True,
                                      'llm_decisions': False, 'natural_extinction': True,
                                      'cooperative_cancellation': True, 'time_horizon': True,
@@ -52,7 +54,7 @@ def service_capabilities():
                 'modeled_features': {'opinion_dynamics': True, 'numeric_content_stance': True,
                                      'endorse_criticize_actions': True, 'text_semantics': True,
                                      'time_decay': True, 'individual_memory': True,
-                                     'rule_based_reflection': True, 'deferred_planning': True,
+                                     'rule_based_reflection': True, 'deferred_planning': False,
                                      'repeated_publication': True, 'profile_based_decisions': True,
                                      'llm_decisions': True, 'external_api': True, 'local_model': False, 'llm_generated_posts': False,
                                      'llm_generated_reflections': False, 'natural_extinction': True,
@@ -74,8 +76,8 @@ def service_capabilities():
                                  'offline_shares_queued': True, 'excitation_source': 'executed_publications',
                                  'recommendation_uses_same_online_set': True},
             'platforms_per_dataset': 1, 'events_per_dataset': 1,
-            'max_users': MAX_USERS, 'max_users_by_platform': dict(MAX_USERS_BY_PLATFORM),
-            'max_relations': MAX_RELATIONS,
+            'max_users': None, 'max_users_by_platform': {}, 'max_relations': None,
+            'max_dataset_import_bytes': None,
             'max_steps': MAX_STEPS, 'max_request_bytes': MAX_REQUEST_BYTES,
             'max_steps_applies_to': 'legacy_fixed_step_requests',
             'time_unit': 'step', 'population_scope': 'imported_users',
@@ -94,10 +96,10 @@ def service_capabilities():
                                   'legacy_engine_versions': {AGENT_ENGINE: AGENT_ENGINE_VERSION,
                                                              OLLAMA_ENGINE: OLLAMA_ENGINE_VERSION}},
             'local_agents': {'policy': 'local_rules', 'default_parameters': dict(AGENT_DEFAULTS),
-                             'max_posts_per_agent': None, 'memory_limit_per_agent': 100,
+                             'max_posts_per_agent': None, 'memory_limit_per_agent': AGENT_PARAMETER_BOUNDS['memory_limit'][1],
                              'future_llm_policy_implemented': True, 'llm_policy_engine': OLLAMA_ENGINE},
-            'model_api': {'providers': list(API_ENDPOINTS),
-                          'provider_endpoints': dict(API_ENDPOINTS),
+            'model_api': {'providers': [DEMO_API_PROVIDER],
+                          'provider_endpoints': {DEMO_API_PROVIDER: API_ENDPOINTS[DEMO_API_PROVIDER]},
                           'api_key_header': 'X-Model-Api-Key',
                           'api_key_required': True,
                           'max_concurrent_jobs': 1,

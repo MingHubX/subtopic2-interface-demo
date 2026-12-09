@@ -4,6 +4,8 @@
   const POPULATION = 5000;
   const DEFAULT_SEED = 20261203;
   const CALIBRATION_SEEDS = [20250601, 20250602, 20250603];
+  // Existing offline calibration output, reused for every browser run.
+  const BROWSER_WEIGHTS = { publication: 0.9405920862144698, comment: 1.0506758821620372 };
   const REFERENCE = {
     source: '新华网报道 · 2025 微博 V 影响力大会',
     url: 'https://www3.xinhuanet.com/tech/20251018/2a5ba3e3daf54dc6975e86d8587e8730/c.html',
@@ -40,9 +42,7 @@
     return { original_posts: 0, reposts: 0, published_posts: 0, comments: 0, impressions: 0, opens: 0, sessions: 0 };
   }
 
-  function simulateDay(seed, weights) {
-    const random = randomGenerator(seed);
-    const scheduleRandom = randomGenerator(seed ^ 0x6A09E667);
+  function simulateDay(weights, random, scheduleRandom) {
     const dayTopics = TOPICS.map(() => []);
     const topicPosts = TOPICS.map(() => 0);
     const next = values => values[Math.floor(random() * values.length)];
@@ -128,12 +128,16 @@
     return { ...daily, groups: groupCounts, topics: TOPICS.map((topic, index) => ({ topic, published_posts: topicPosts[index] })) };
   }
 
+  function simulateSeededDay(seed, weights) {
+    return simulateDay(weights, randomGenerator(seed), randomGenerator(seed ^ 0x6A09E667));
+  }
+
   let calibratedWeights;
   function calibrate() {
     if (calibratedWeights) return calibratedWeights;
     const weights = { publication: 1, comment: 1 };
     for (let iteration = 0; iteration < 3; iteration++) {
-      const trials = CALIBRATION_SEEDS.map(seed => simulateDay(seed, weights));
+      const trials = CALIBRATION_SEEDS.map(seed => simulateSeededDay(seed, weights));
       const active = trials.reduce((total, sample) => total + sample.active_users, 0);
       const publications = trials.reduce((total, sample) => total + sample.published_posts, 0);
       const comments = trials.reduce((total, sample) => total + sample.comments, 0);
@@ -144,14 +148,21 @@
     return calibratedWeights;
   }
 
+  function runSimulation() {
+    return {
+      population: POPULATION, simulated_hours: 24,
+      simulation: simulateDay(BROWSER_WEIGHTS, Math.random, Math.random)
+    };
+  }
+
   function run(seed = DEFAULT_SEED) {
     if (!Number.isInteger(seed) || seed < 0 || seed > 0xFFFFFFFF) {
       throw new RangeError('随机种子范围为 0 至 4294967295。');
     }
     if (CALIBRATION_SEEDS.includes(seed)) throw new RangeError('此随机种子用于校准，请选择其他种子复跑。');
     const weights = calibrate();
-    const initial = simulateDay(seed, { publication: 1, comment: 1 });
-    const calibrated = simulateDay(seed, weights);
+    const calibrated = simulateSeededDay(seed, weights);
+    const initial = simulateSeededDay(seed, { publication: 1, comment: 1 });
     const compare = key => {
       const simulated = calibrated[key];
       const actual = REFERENCE[key];
@@ -171,7 +182,7 @@
   }
 
   if (typeof module === 'undefined') {
-    window.weiboDailyBaseline = { run };
+    window.runWeiboDailySimulation = runSimulation;
   } else {
     module.exports = { run };
     if (require.main === module) {

@@ -22,7 +22,7 @@ class ActivityScheduler:
     def __init__(self, profiles, parameters, seed):
         self.profiles = profiles
         self.parameters = dict(parameters)
-        self.rng = random.Random(str(seed) + ":hawkes-online-v1")
+        self.rng = random.SystemRandom() if seed is None else random.Random(f"{seed}:hawkes-online-v1")
         self.time = 0.0
         self.mass = 0.0
         self.beta = math.log(2) / parameters["excitation_half_life_minutes"]

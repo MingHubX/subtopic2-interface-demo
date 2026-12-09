@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "课题二输入输出接口 Demo",
-    "version": "2.7.0",
-    "description": "课题一标准JSON输入，课题三候选方案与结果接口。网页按平台注册表选择数据：平台用户画像数据和推荐算法固定绑定，首版只支持小红书；合成数据与课题一真实数据使用独立目录。当前页面以2,000名合成用户、外部模型 API（OpenAI/DeepSeek/通义）和可设置的模拟总时长运行，默认3天；本机 Ollama 调用已移除，POST /simulations 必须提供 X-Model-Api-Key。小红书式推荐是公开研究启发的实验近似，模拟展示、打开、合成观看／点赞／收藏／不感兴趣和后续Agent发表分开记录；权重与反馈概率未经校准，不是平台私有算法或真实行为。历史固定步数、自然模式和旧数据请求继续兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
+    "version": "2.8.0",
+    "description": "课题一标准JSON输入，课题三候选方案与结果接口。网页按平台注册表选择数据：平台用户画像数据和推荐算法固定绑定，首版只支持小红书；合成数据与课题一真实数据使用独立目录。当前页面使用 DeepSeek API，模拟总时长默认3天。POST /simulations 仅接受 DeepSeek 仿真，提交时必须提供 X-Model-Api-Key。小红书式推荐是公开研究启发的实验近似，模拟展示、打开、合成观看／点赞／收藏／不感兴趣和后续Agent发表分开记录；权重与反馈概率未经校准，不是平台私有算法或真实行为。接口保留固定步数和自然结束模式。历史任务仍可读取。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。"
   },
   "servers": [
     {
@@ -190,6 +190,253 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/platforms/weibo/release-plans": {
+      "get": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "读取微博历史原帖待发布方案索引",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "content_id",
+                          "title",
+                          "publish_time",
+                          "source_url",
+                          "candidate_labels"
+                        ],
+                        "properties": {
+                          "content_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 300
+                          },
+                          "publish_time": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "source_url": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          "candidate_labels": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "minItems": 1,
+                            "maxItems": 100
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "minItems": 0
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过16 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platforms/weibo/release-plans/{content_id}": {
+      "get": {
+        "tags": [
+          "课题一输入"
+        ],
+        "summary": "将一条微博待发布方案组装为仿真输入",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dataset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON语法错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据集编号冲突或结果尚未完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求超过16 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "请求类型应为application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "字段或引用校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "演示队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ]
       }
     },
     "/api/v1/platforms/{platform_id}/datasets/{dataset_id}": {
@@ -615,16 +862,6 @@
           },
           "409": {
             "description": "数据集编号冲突或结果尚未完成",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "请求超过16 MiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1346,7 +1583,7 @@
         "tags": [
           "课题三输出"
         ],
-        "summary": "提交候选发布方案",
+        "summary": "提交 DeepSeek 仿真方案",
         "responses": {
           "202": {
             "description": "成功",
@@ -1452,7 +1689,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SimulationRequest"
+                "$ref": "#/components/schemas/DeepSeekSimulationRequest"
               }
             }
           }
@@ -1467,7 +1704,7 @@
               "minLength": 1,
               "maxLength": 512
             },
-            "description": "所选外部模型 API 的密钥；只在本任务内存中使用，不写入请求快照、审计或结果。"
+            "description": "本次任务的 DeepSeek API 密钥，仅在任务内存中使用。"
           }
         ]
       }
@@ -3054,7 +3291,7 @@
                   "type": "number",
                   "minimum": -1,
                   "maximum": 1,
-                  "description": "对统一话题命题的内容立场；态度引擎所选内容必须提供。"
+                  "description": "对话题的发布参考立场；态度引擎所选内容必须提供。"
                 },
                 "metadata": {
                   "type": "object",
@@ -3155,11 +3392,49 @@
                   "type": "number",
                   "minimum": -1,
                   "maximum": 1,
-                  "description": "用户初始态度；态度引擎要求每个用户提供，缺失不补零。"
+                  "description": "用户初始态度。启用个人量尺时视为本人量尺上的分数；态度引擎要求每个用户提供。"
                 },
                 "profile": {
                   "type": "object",
                   "properties": {
+                    "opinion_neutral_point": {
+                      "type": "number",
+                      "exclusiveMinimum": -1,
+                      "exclusiveMaximum": 1,
+                      "description": "用户在参考量尺上视为中立的分数；个人量尺模式下映射为个人分0。"
+                    },
+                    "opinion_parameters": {
+                      "type": "object",
+                      "required": [],
+                      "properties": {
+                        "confidence_threshold": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+                        },
+                        "convergence_rate": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "接收者向可接受消息平均立场靠近的比例。"
+                        },
+                        "endorse_probability": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                        },
+                        "criticize_probability": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "画像显式提供的个人参数。缺项使用 simulation.opinion_parameters 中对应的场景默认值。"
+                    },
                     "identity_description": {
                       "type": "string",
                       "minLength": 1,
@@ -3223,7 +3498,7 @@
                       "additionalProperties": false
                     }
                   },
-                  "description": "画像对象。Agent读取活跃度与兴趣；BDI另读取identity_description（1..600字）、psychological_traits和initial_event_opinions（各最多5条、每条1..160字）、initial_emotions（六类0..1强度）。其他扩展字段仅保存。"
+                  "description": "画像对象。态度与用户 Agent 引擎读取 opinion_parameters。个人量尺模式读取 opinion_neutral_point。Agent 读取活跃度与兴趣。BDI 还读取身份描述、心理倾向、初始事件观点及初始情绪。"
                 },
                 "metadata": {
                   "type": "object",
@@ -3232,8 +3507,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 1,
-            "maxItems": 5000
+            "minItems": 1
           },
           "relations": {
             "type": "array",
@@ -3269,8 +3543,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 0,
-            "maxItems": 40000
+            "minItems": 0
           },
           "behavior_rules": {
             "type": "object",
@@ -3388,53 +3661,7 @@
         },
         "additionalProperties": false,
         "title": "课题一输入课题二的数据结构 v1.0",
-        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。",
-        "allOf": [
-          {
-            "if": {
-              "not": {
-                "properties": {
-                  "platform": {
-                    "properties": {
-                      "platform_id": {
-                        "enum": [
-                          "weibo"
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "users": {
-                  "maxItems": 2000
-                }
-              }
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "platform": {
-                  "properties": {
-                    "platform_id": {
-                      "const": "weibo"
-                    }
-                  }
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "users": {
-                  "maxItems": 5000
-                }
-              }
-            }
-          }
-        ]
+        "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。"
       },
       "SimulationRequest": {
         "type": "object",
@@ -3472,7 +3699,6 @@
               "maxLength": 80
             },
             "minItems": 1,
-            "maxItems": 5000,
             "uniqueItems": true,
             "description": "发布用户必须存在于本次数据集，数量不得超过该数据集的用户数。"
           },
@@ -3488,13 +3714,13 @@
           "run_until_extinct": {
             "type": "boolean",
             "default": false,
-            "description": "仅两个Agent引擎支持的旧自然结束模式。true表示直到无新帖且无待办或用户取消，不能与duration_minutes并用；当前页面使用模拟总时长结束。"
+            "description": "仅两个Agent引擎支持的旧自然结束模式。true表示直到无新帖且当前渠道无法继续投递，或用户主动取消，不能与duration_minutes并用；当前页面使用模拟总时长结束。"
           },
           "random_seed": {
             "type": "integer",
             "minimum": 0,
             "maximum": 4294967295,
-            "default": 20261029
+            "description": "研究复跑可选字段。新网页任务省略，分享与探索等环节使用系统随机来源。"
           },
           "engine": {
             "type": "string",
@@ -3529,17 +3755,23 @@
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.6,
-                "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+                "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
               },
               "criticize_probability": {
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.2,
-                "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+                "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
               }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "description": "场景默认值，用于接收者画像未提供的参数。"
+          },
+          "stance_perception": {
+            "const": "personal_neutral_point_v1",
+            "type": "string",
+            "description": "启用接收者个人量尺。网页新任务自动启用；既有 API 请求省略时沿用统一立场分。"
           },
           "time_parameters": {
             "type": "object",
@@ -3563,7 +3795,7 @@
                 "type": "number",
                 "minimum": 1,
                 "maximum": 43200,
-                "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖或待办也继续到时长终点，最后不足整轮时按此时间精确截止。"
+                "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖也继续到时长终点，最后不足整轮时按此时间精确截止。"
               }
             },
             "additionalProperties": false
@@ -3575,32 +3807,33 @@
               "memory_limit": {
                 "type": "integer",
                 "minimum": 5,
-                "maximum": 100,
-                "default": 40,
-                "description": "每个用户保留的外部接触记忆上限；完整接触账本另行保存。"
+                "maximum": 1000,
+                "default": 1000,
+                "description": "每个用户保留的最近外部接触记忆条数；完整接触账本另行保存。"
               },
               "retrieval_count": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 10,
                 "default": 5,
-                "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
+                "description": "从接触记忆中检索的条数上限，不得大于memory_limit；BDI可另外纳入当步感知。"
               },
-              "cooldown_steps": {
+              "reflection_threshold": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 10,
-                "default": 2,
-                "description": "同一用户两次发表之间的最小轮次间隔。"
-              },
-              "reflection_interval": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "default": 3,
-                "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+                "maximum": 9007199254740991,
+                "default": 150,
+                "description": "同一用户自上次反思以来的新接触重要性（每条1至10分）累计超过该值时生成规则摘要。"
               },
               "max_posts_per_agent": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+              },
+              "cooldown_steps": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+              },
+              "reflection_interval": {
                 "deprecated": true,
                 "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
               }
@@ -3752,7 +3985,7 @@
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.25,
-                "description": "模拟展示后打开的基础概率；再乘原始话题半衰期新鲜度。不是平台实测CTR。"
+                "description": "小红书仿真基础打开概率。微博由用户 Agent 决定是否点开，兼容旧请求中的此字段。"
               }
             },
             "additionalProperties": false
@@ -3896,6 +4129,11 @@
                   {
                     "required": [
                       "opinion_parameters"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "stance_perception"
                     ]
                   },
                   {
@@ -4277,17 +4515,22 @@
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.6,
-                "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+                "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
               },
               "criticize_probability": {
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.2,
-                "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+                "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
               }
             },
             "additionalProperties": false
+          },
+          "stance_perception": {
+            "const": "personal_neutral_point_v1",
+            "type": "string",
+            "description": "启用接收者个人量尺。网页新任务自动启用；既有 API 请求省略时沿用统一立场分。"
           },
           "time_parameters": {
             "type": "object",
@@ -4314,7 +4557,7 @@
                 "type": "number",
                 "minimum": 1,
                 "maximum": 43200,
-                "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖或待办也继续到时长终点，最后不足整轮时按此时间精确截止。"
+                "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖也继续到时长终点，最后不足整轮时按此时间精确截止。"
               }
             },
             "additionalProperties": false
@@ -4326,45 +4569,57 @@
             "type": "object",
             "required": [
               "memory_limit",
-              "retrieval_count",
-              "cooldown_steps",
-              "reflection_interval"
+              "retrieval_count"
             ],
             "properties": {
               "memory_limit": {
                 "type": "integer",
                 "minimum": 5,
-                "maximum": 100,
-                "default": 40,
-                "description": "每个用户保留的外部接触记忆上限；完整接触账本另行保存。"
+                "maximum": 1000,
+                "default": 1000,
+                "description": "每个用户保留的最近外部接触记忆条数；完整接触账本另行保存。"
               },
               "retrieval_count": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 10,
                 "default": 5,
-                "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
+                "description": "从接触记忆中检索的条数上限，不得大于memory_limit；BDI可另外纳入当步感知。"
               },
-              "cooldown_steps": {
+              "reflection_threshold": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 10,
-                "default": 2,
-                "description": "同一用户两次发表之间的最小轮次间隔。"
-              },
-              "reflection_interval": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "default": 3,
-                "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+                "maximum": 9007199254740991,
+                "default": 150,
+                "description": "同一用户自上次反思以来的新接触重要性（每条1至10分）累计超过该值时生成规则摘要。"
               },
               "max_posts_per_agent": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+              },
+              "cooldown_steps": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+              },
+              "reflection_interval": {
                 "deprecated": true,
                 "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
               }
             },
             "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "reflection_threshold"
+                ]
+              },
+              {
+                "required": [
+                  "cooldown_steps",
+                  "reflection_interval"
+                ]
+              }
+            ],
             "allOf": [
               {
                 "if": {
@@ -4470,8 +4725,7 @@
               "feed_size",
               "max_impressions_per_step",
               "daily_sessions_at_full_activity",
-              "exploration_rate",
-              "open_probability"
+              "exploration_rate"
             ],
             "properties": {
               "mode": {
@@ -4518,7 +4772,7 @@
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.25,
-                "description": "模拟展示后打开的基础概率；再乘原始话题半衰期新鲜度。不是平台实测CTR。"
+                "description": "小红书仿真基础打开概率。微博由用户 Agent 决定是否点开，兼容旧请求中的此字段。"
               }
             },
             "additionalProperties": false
@@ -4731,6 +4985,12 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100
+          },
+          "weibo_open_policy": {
+            "enum": [
+              "local_rules",
+              "compatible_api"
+            ]
           },
           "elapsed_time_unit": {
             "const": "minute"
@@ -5118,6 +5378,32 @@
         },
         "additionalProperties": true
       },
+      "DeepSeekSimulationRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SimulationRequest"
+          },
+          {
+            "type": "object",
+            "required": [
+              "engine",
+              "llm_parameters"
+            ],
+            "properties": {
+              "engine": {
+                "const": "ollama_agent_demo"
+              },
+              "llm_parameters": {
+                "properties": {
+                  "provider": {
+                    "const": "deepseek"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
       "ImportReceipt": {
         "type": "object",
         "required": [
@@ -5294,6 +5580,11 @@
         "example": {
           "schema_version": "1.0",
           "stage": "interface_demo",
+          "simulation_submission": {
+            "engine": "ollama_agent_demo",
+            "provider": "deepseek",
+            "api_key_required": true
+          },
           "engine": "ic_demo",
           "engine_version": "ic-demo-1.0",
           "available_engines": [
@@ -5332,7 +5623,7 @@
             },
             {
               "engine": "local_agent_demo",
-              "engine_version": "local-agent-demo-1.2",
+              "engine_version": "local-agent-demo-1.3-time",
               "required_inputs": [
                 "users[].opinion",
                 "contents[selected].stance",
@@ -5347,7 +5638,7 @@
                 "time_decay": true,
                 "individual_memory": true,
                 "rule_based_reflection": true,
-                "deferred_planning": true,
+                "deferred_planning": false,
                 "repeated_publication": true,
                 "profile_based_decisions": true,
                 "llm_decisions": false,
@@ -5360,7 +5651,7 @@
             },
             {
               "engine": "ollama_agent_demo",
-              "engine_version": "ollama-agent-demo-2.1-api-time",
+              "engine_version": "ollama-agent-demo-2.5-api-time",
               "required_inputs": [
                 "users[].opinion",
                 "contents[selected].stance",
@@ -5375,7 +5666,7 @@
                 "time_decay": true,
                 "individual_memory": true,
                 "rule_based_reflection": true,
-                "deferred_planning": true,
+                "deferred_planning": false,
                 "repeated_publication": true,
                 "profile_based_decisions": true,
                 "llm_decisions": true,
@@ -5433,11 +5724,10 @@
             },
             "platforms_per_dataset": 1,
             "events_per_dataset": 1,
-            "max_users": 2000,
-            "max_users_by_platform": {
-              "weibo": 5000
-            },
-            "max_relations": 40000,
+            "max_users": null,
+            "max_users_by_platform": {},
+            "max_relations": null,
+            "max_dataset_import_bytes": null,
             "max_steps": 100,
             "max_request_bytes": 16777216,
             "max_steps_applies_to": "legacy_fixed_step_requests",
@@ -5487,38 +5777,34 @@
             "local_agents": {
               "policy": "local_rules",
               "default_parameters": {
-                "memory_limit": 40,
+                "memory_limit": 1000,
                 "retrieval_count": 5,
-                "cooldown_steps": 2,
-                "reflection_interval": 3
+                "reflection_threshold": 150
               },
               "max_posts_per_agent": null,
-              "memory_limit_per_agent": 100,
+              "memory_limit_per_agent": 1000,
               "future_llm_policy_implemented": true,
               "llm_policy_engine": "ollama_agent_demo"
             },
             "model_api": {
               "providers": [
-                "openai",
-                "deepseek",
-                "qwen"
+                "deepseek"
               ],
               "provider_endpoints": {
-                "openai": "https://api.openai.com/v1/chat/completions",
-                "deepseek": "https://api.deepseek.com/chat/completions",
-                "qwen": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+                "deepseek": "https://api.deepseek.com/chat/completions"
               },
               "api_key_header": "X-Model-Api-Key",
               "api_key_required": true,
               "max_concurrent_jobs": 1,
               "weibo_deepseek_direct_max_concurrent_calls": 16,
+              "posim_bdi_max_concurrent_calls": 16,
               "default_parameters": {
                 "max_calls": 80,
                 "timeout_seconds": 60,
                 "temperature": 0.2,
                 "max_output_tokens": 384
               },
-              "prompt_version": "yunnan-api-agent-2.1-contact",
+              "prompt_version": "yunnan-api-agent-2.2-contact",
               "provider_endpoints_fixed": true,
               "automatic_model_download": false,
               "local_ollama_removed": true,
@@ -5529,7 +5815,7 @@
               "default_architecture_on_api": "direct",
               "default_architecture_on_web": "posim_bdi",
               "bdi": {
-                "version": "posim-social-bdi-adapter-2-step-batch",
+                "version": "posim-social-bdi-adapter-3-step-batch-phase-parallel",
                 "stages": [
                   "belief",
                   "desire",
@@ -5537,6 +5823,7 @@
                 ],
                 "separate_model_calls": true,
                 "persistent_private_beliefs": true,
+                "call_schedule": "phase_parallel_across_active_users",
                 "decision_trigger": "per_active_user_step_exposure_batch",
                 "partial_failure_commits_state": false,
                 "emotion_half_life_minutes": 180
@@ -5570,8 +5857,8 @@
                 "open_probability": 0.25
               },
               "engine_versions": {
-                "local_agent_demo": "local-agent-demo-1.6-xhs-feedback",
-                "ollama_agent_demo": "ollama-agent-demo-2.4-api-xhs-feedback"
+                "local_agent_demo": "local-agent-demo-1.7-xhs-feedback",
+                "ollama_agent_demo": "ollama-agent-demo-2.5-api-xhs-feedback"
               },
               "evidence_level": "public_filing_and_xiaohongshu_authored_research_approximation_uncalibrated",
               "pipeline": [
@@ -5604,8 +5891,8 @@
               ],
               "requires_duration_minutes": true,
               "engine_versions": {
-                "local_agent_demo": "local-agent-demo-1.2-weibo",
-                "ollama_agent_demo": "api-agent-demo-1.2-weibo"
+                "local_agent_demo": "local-agent-demo-1.5-weibo",
+                "ollama_agent_demo": "api-agent-demo-1.4-weibo"
               },
               "weights": {
                 "relation_strength": 0.35,
@@ -5921,14 +6208,14 @@
             "minimum": 0,
             "maximum": 1,
             "default": 0.6,
-            "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+            "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
           },
           "criticize_probability": {
             "type": "number",
             "minimum": 0,
             "maximum": 1,
             "default": 0.2,
-            "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+            "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
           }
         },
         "additionalProperties": false
@@ -5975,14 +6262,14 @@
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.6,
-                "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+                "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
               },
               "criticize_probability": {
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.2,
-                "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+                "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
               }
             },
             "additionalProperties": false
@@ -5991,6 +6278,11 @@
             "type": "number",
             "minimum": -1,
             "maximum": 1
+          },
+          "stance_perception": {
+            "const": "personal_neutral_point_v1",
+            "type": "string",
+            "description": "启用接收者个人量尺。网页新任务自动启用；既有 API 请求省略时沿用统一立场分。"
           },
           "items": {
             "type": "array",
@@ -6021,6 +6313,44 @@
                   "minimum": -1,
                   "maximum": 1
                 },
+                "opinion_neutral_point": {
+                  "type": "number",
+                  "exclusiveMinimum": -1,
+                  "exclusiveMaximum": 1,
+                  "description": "用户在参考量尺上视为中立的分数；个人量尺模式下映射为个人分0。"
+                },
+                "opinion_parameter_overrides": {
+                  "type": "object",
+                  "required": [],
+                  "properties": {
+                    "confidence_threshold": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2,
+                      "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+                    },
+                    "convergence_rate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "接收者向可接受消息平均立场靠近的比例。"
+                    },
+                    "endorse_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                    },
+                    "criticize_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "画像显式提供的个人参数。缺项使用 simulation.opinion_parameters 中对应的场景默认值。"
+                },
                 "opinion_change": {
                   "type": "number",
                   "minimum": -2,
@@ -6037,8 +6367,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 1,
-            "maxItems": 5000
+            "minItems": 1
           },
           "timeseries": {
             "type": "array",
@@ -6060,17 +6389,18 @@
                 "mean_opinion": {
                   "type": "number",
                   "minimum": -1,
-                  "maximum": 1
+                  "maximum": 1,
+                  "description": "启用个人量尺时，先将各人的态度换算为参考分再取均值。"
                 },
                 "mean_absolute_opinion": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 1
+                  "maximum": 1,
+                  "description": "启用个人量尺时使用换算后的参考分绝对值。"
                 },
                 "changed_users": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "contact_count": {
                   "type": "integer",
@@ -6078,8 +6408,7 @@
                 },
                 "updates": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
@@ -6143,7 +6472,8 @@
                     "null"
                   ],
                   "minimum": -1,
-                  "maximum": 1
+                  "maximum": 1,
+                  "description": "可接受消息的平均立场。启用个人量尺时使用该接收者的解读分。"
                 },
                 "elapsed_minutes": {
                   "type": "number",
@@ -6187,7 +6517,7 @@
             "type": "number",
             "minimum": 1,
             "maximum": 43200,
-            "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖或待办也继续到时长终点，最后不足整轮时按此时间精确截止。"
+            "description": "仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖也继续到时长终点，最后不足整轮时按此时间精确截止。"
           }
         },
         "additionalProperties": false
@@ -6199,8 +6529,7 @@
           "feed_size",
           "max_impressions_per_step",
           "daily_sessions_at_full_activity",
-          "exploration_rate",
-          "open_probability"
+          "exploration_rate"
         ],
         "properties": {
           "mode": {
@@ -6247,7 +6576,7 @@
             "minimum": 0,
             "maximum": 1,
             "default": 0.25,
-            "description": "模拟展示后打开的基础概率；再乘原始话题半衰期新鲜度。不是平台实测CTR。"
+            "description": "小红书仿真基础打开概率。微博由用户 Agent 决定是否点开，兼容旧请求中的此字段。"
           }
         },
         "additionalProperties": false
@@ -6256,45 +6585,57 @@
         "type": "object",
         "required": [
           "memory_limit",
-          "retrieval_count",
-          "cooldown_steps",
-          "reflection_interval"
+          "retrieval_count"
         ],
         "properties": {
           "memory_limit": {
             "type": "integer",
             "minimum": 5,
-            "maximum": 100,
-            "default": 40,
-            "description": "每个用户保留的外部接触记忆上限；完整接触账本另行保存。"
+            "maximum": 1000,
+            "default": 1000,
+            "description": "每个用户保留的最近外部接触记忆条数；完整接触账本另行保存。"
           },
           "retrieval_count": {
             "type": "integer",
             "minimum": 1,
             "maximum": 10,
             "default": 5,
-            "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
+            "description": "从接触记忆中检索的条数上限，不得大于memory_limit；BDI可另外纳入当步感知。"
           },
-          "cooldown_steps": {
+          "reflection_threshold": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 10,
-            "default": 2,
-            "description": "同一用户两次发表之间的最小轮次间隔。"
-          },
-          "reflection_interval": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 20,
-            "default": 3,
-            "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+            "maximum": 9007199254740991,
+            "default": 150,
+            "description": "同一用户自上次反思以来的新接触重要性（每条1至10分）累计超过该值时生成规则摘要。"
           },
           "max_posts_per_agent": {
+            "deprecated": true,
+            "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+          },
+          "cooldown_steps": {
+            "deprecated": true,
+            "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+          },
+          "reflection_interval": {
             "deprecated": true,
             "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
           }
         },
         "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "reflection_threshold"
+            ]
+          },
+          {
+            "required": [
+              "cooldown_steps",
+              "reflection_interval"
+            ]
+          }
+        ],
         "allOf": [
           {
             "if": {
@@ -6413,45 +6754,57 @@
             "type": "object",
             "required": [
               "memory_limit",
-              "retrieval_count",
-              "cooldown_steps",
-              "reflection_interval"
+              "retrieval_count"
             ],
             "properties": {
               "memory_limit": {
                 "type": "integer",
                 "minimum": 5,
-                "maximum": 100,
-                "default": 40,
-                "description": "每个用户保留的外部接触记忆上限；完整接触账本另行保存。"
+                "maximum": 1000,
+                "default": 1000,
+                "description": "每个用户保留的最近外部接触记忆条数；完整接触账本另行保存。"
               },
               "retrieval_count": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 10,
                 "default": 5,
-                "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
+                "description": "从接触记忆中检索的条数上限，不得大于memory_limit；BDI可另外纳入当步感知。"
               },
-              "cooldown_steps": {
+              "reflection_threshold": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 10,
-                "default": 2,
-                "description": "同一用户两次发表之间的最小轮次间隔。"
-              },
-              "reflection_interval": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "default": 3,
-                "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+                "maximum": 9007199254740991,
+                "default": 150,
+                "description": "同一用户自上次反思以来的新接触重要性（每条1至10分）累计超过该值时生成规则摘要。"
               },
               "max_posts_per_agent": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+              },
+              "cooldown_steps": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+              },
+              "reflection_interval": {
                 "deprecated": true,
                 "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
               }
             },
             "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "reflection_threshold"
+                ]
+              },
+              {
+                "required": [
+                  "cooldown_steps",
+                  "reflection_interval"
+                ]
+              }
+            ],
             "allOf": [
               {
                 "if": {
@@ -6764,6 +7117,12 @@
                         "minimum": -1,
                         "maximum": 1
                       },
+                      "perceived_stance": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1,
+                        "description": "记忆持有者按自己的量尺解读到的立场。stance保留帖子参考分。"
+                      },
                       "importance": {
                         "type": "number",
                         "minimum": 0,
@@ -6905,8 +7264,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 1,
-            "maxItems": 5000
+            "minItems": 1
           },
           "decisions": {
             "type": "array",
@@ -7508,12 +7866,18 @@
                   "minimum": 0
                 },
                 "base_contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
                 "contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
@@ -7521,6 +7885,12 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "perceived_stance": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1,
+                  "description": "该接收者对已接触帖子的解读分，按接收者量尺计算。"
                 },
                 "delivery_channel": {
                   "enum": [
@@ -7755,14 +8125,58 @@
                   "maximum": 1
                 },
                 "base_contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
                 "contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
+                },
+                "open_decision": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "action",
+                    "reason"
+                  ],
+                  "properties": {
+                    "source": {
+                      "enum": [
+                        "local_rules",
+                        "compatible_api"
+                      ]
+                    },
+                    "action": {
+                      "enum": [
+                        "open",
+                        "skip",
+                        "undecided"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "model_call_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "additionalProperties": false
                 },
                 "opened": {
                   "type": "boolean",
@@ -8180,18 +8594,15 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 5000,
                   "uniqueItems": true
                 },
                 "online_users": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "expected_online_users": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "excitation_mass": {
                   "type": "number",
@@ -8319,18 +8730,15 @@
                     "maxLength": 80
                   },
                   "minItems": 0,
-                  "maxItems": 5000,
                   "uniqueItems": true
                 },
                 "online_users": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "expected_online_users": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "excitation_mass": {
                   "type": "number",
@@ -9245,10 +9653,9 @@
             "maxLength": 200
           },
           "prompt_version": {
-            "enum": [
-              "yunnan-api-agent-2.1-contact",
-              "yunnan-posim-bdi-1.2-step-batch"
-            ]
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "endpoint": {
             "type": "string",
@@ -9379,7 +9786,8 @@
                   "enum": [
                     "belief",
                     "desire",
-                    "intention"
+                    "intention",
+                    "recommendation_open"
                   ]
                 },
                 "stage_output": {
@@ -9485,7 +9893,7 @@
                     "null"
                   ],
                   "additionalProperties": true,
-                  "description": "适配并核验的策略提案；失败时为null，内部计划／概率标记可保留。"
+                  "description": "适配并核验的策略提案；失败时为null，内部概率标记可保留。"
                 },
                 "error": {
                   "anyOf": [
@@ -9938,8 +10346,7 @@
                 },
                 "new_posts": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "cumulative_posts": {
                   "type": "integer",
@@ -9983,13 +10390,11 @@
                 },
                 "online_users": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "expected_online_users": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "circadian_factor": {
                   "type": "number",
@@ -10127,8 +10532,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 1,
-            "maxItems": 5000
+            "minItems": 1
           },
           "edges": {
             "type": "array",
@@ -10182,7 +10586,10 @@
                   "maximum": 1
                 },
                 "contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
@@ -10199,10 +10606,13 @@
                     "not_estimated",
                     "conditional_on_display_not_marginal"
                   ],
-                  "description": "not_estimated表示千问行为概率未估计；conditional_on_display_not_marginal表示推荐模式只记录展示后条件概率，不估计整体传播概率。"
+                  "description": "not_estimated表示模型行为未估计概率；conditional_on_display_not_marginal表示推荐模式只记录展示后条件概率，不估计整体传播概率。"
                 },
                 "base_contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
@@ -10323,8 +10733,7 @@
                 }
               ]
             },
-            "minItems": 0,
-            "maxItems": 4999
+            "minItems": 0
           },
           "job_id": {
             "type": "string"
@@ -10463,14 +10872,14 @@
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.6,
-                "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+                "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
               },
               "criticize_probability": {
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.2,
-                "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+                "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
               }
             },
             "additionalProperties": false
@@ -10479,6 +10888,11 @@
             "type": "number",
             "minimum": -1,
             "maximum": 1
+          },
+          "stance_perception": {
+            "const": "personal_neutral_point_v1",
+            "type": "string",
+            "description": "启用接收者个人量尺。网页新任务自动启用；既有 API 请求省略时沿用统一立场分。"
           },
           "items": {
             "type": "array",
@@ -10509,6 +10923,44 @@
                   "minimum": -1,
                   "maximum": 1
                 },
+                "opinion_neutral_point": {
+                  "type": "number",
+                  "exclusiveMinimum": -1,
+                  "exclusiveMaximum": 1,
+                  "description": "用户在参考量尺上视为中立的分数；个人量尺模式下映射为个人分0。"
+                },
+                "opinion_parameter_overrides": {
+                  "type": "object",
+                  "required": [],
+                  "properties": {
+                    "confidence_threshold": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2,
+                      "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+                    },
+                    "convergence_rate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "接收者向可接受消息平均立场靠近的比例。"
+                    },
+                    "endorse_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                    },
+                    "criticize_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "画像显式提供的个人参数。缺项使用 simulation.opinion_parameters 中对应的场景默认值。"
+                },
                 "opinion_change": {
                   "type": "number",
                   "minimum": -2,
@@ -10525,8 +10977,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 1,
-            "maxItems": 5000
+            "minItems": 1
           },
           "timeseries": {
             "type": "array",
@@ -10548,17 +10999,18 @@
                 "mean_opinion": {
                   "type": "number",
                   "minimum": -1,
-                  "maximum": 1
+                  "maximum": 1,
+                  "description": "启用个人量尺时，先将各人的态度换算为参考分再取均值。"
                 },
                 "mean_absolute_opinion": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 1
+                  "maximum": 1,
+                  "description": "启用个人量尺时使用换算后的参考分绝对值。"
                 },
                 "changed_users": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "contact_count": {
                   "type": "integer",
@@ -10566,8 +11018,7 @@
                 },
                 "updates": {
                   "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                  "minimum": 0
                 },
                 "elapsed_minutes": {
                   "type": "number",
@@ -10631,7 +11082,8 @@
                     "null"
                   ],
                   "minimum": -1,
-                  "maximum": 1
+                  "maximum": 1,
+                  "description": "可接受消息的平均立场。启用个人量尺时使用该接收者的解读分。"
                 },
                 "elapsed_minutes": {
                   "type": "number",
@@ -10678,45 +11130,57 @@
             "type": "object",
             "required": [
               "memory_limit",
-              "retrieval_count",
-              "cooldown_steps",
-              "reflection_interval"
+              "retrieval_count"
             ],
             "properties": {
               "memory_limit": {
                 "type": "integer",
                 "minimum": 5,
-                "maximum": 100,
-                "default": 40,
-                "description": "每个用户保留的外部接触记忆上限；完整接触账本另行保存。"
+                "maximum": 1000,
+                "default": 1000,
+                "description": "每个用户保留的最近外部接触记忆条数；完整接触账本另行保存。"
               },
               "retrieval_count": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 10,
                 "default": 5,
-                "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
+                "description": "从接触记忆中检索的条数上限，不得大于memory_limit；BDI可另外纳入当步感知。"
               },
-              "cooldown_steps": {
+              "reflection_threshold": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 10,
-                "default": 2,
-                "description": "同一用户两次发表之间的最小轮次间隔。"
-              },
-              "reflection_interval": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "default": 3,
-                "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+                "maximum": 9007199254740991,
+                "default": 150,
+                "description": "同一用户自上次反思以来的新接触重要性（每条1至10分）累计超过该值时生成规则摘要。"
               },
               "max_posts_per_agent": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+              },
+              "cooldown_steps": {
+                "deprecated": true,
+                "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+              },
+              "reflection_interval": {
                 "deprecated": true,
                 "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
               }
             },
             "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "reflection_threshold"
+                ]
+              },
+              {
+                "required": [
+                  "cooldown_steps",
+                  "reflection_interval"
+                ]
+              }
+            ],
             "allOf": [
               {
                 "if": {
@@ -11029,6 +11493,12 @@
                         "minimum": -1,
                         "maximum": 1
                       },
+                      "perceived_stance": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1,
+                        "description": "记忆持有者按自己的量尺解读到的立场。stance保留帖子参考分。"
+                      },
                       "importance": {
                         "type": "number",
                         "minimum": 0,
@@ -11170,8 +11640,7 @@
               },
               "additionalProperties": false
             },
-            "minItems": 1,
-            "maxItems": 5000
+            "minItems": 1
           },
           "decisions": {
             "type": "array",
@@ -11781,12 +12250,18 @@
                   "minimum": 0
                 },
                 "base_contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
                 "contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
@@ -11794,6 +12269,12 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "perceived_stance": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1,
+                  "description": "该接收者对已接触帖子的解读分，按接收者量尺计算。"
                 },
                 "delivery_channel": {
                   "enum": [
@@ -12028,14 +12509,58 @@
                   "maximum": 1
                 },
                 "base_contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
                 },
                 "contact_probability": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "minimum": 0,
                   "maximum": 1
+                },
+                "open_decision": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "action",
+                    "reason"
+                  ],
+                  "properties": {
+                    "source": {
+                      "enum": [
+                        "local_rules",
+                        "compatible_api"
+                      ]
+                    },
+                    "action": {
+                      "enum": [
+                        "open",
+                        "skip",
+                        "undecided"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "model_call_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "additionalProperties": false
                 },
                 "opened": {
                   "type": "boolean",
@@ -12348,10 +12873,9 @@
             "maxLength": 200
           },
           "prompt_version": {
-            "enum": [
-              "yunnan-api-agent-2.1-contact",
-              "yunnan-posim-bdi-1.2-step-batch"
-            ]
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "endpoint": {
             "type": "string",
@@ -12482,7 +13006,8 @@
                   "enum": [
                     "belief",
                     "desire",
-                    "intention"
+                    "intention",
+                    "recommendation_open"
                   ]
                 },
                 "stage_output": {
@@ -12588,7 +13113,7 @@
                     "null"
                   ],
                   "additionalProperties": true,
-                  "description": "适配并核验的策略提案；失败时为null，内部计划／概率标记可保留。"
+                  "description": "适配并核验的策略提案；失败时为null，内部概率标记可保留。"
                 },
                 "error": {
                   "anyOf": [
@@ -12790,8 +13315,7 @@
                     },
                     "new_posts": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 5000
+                      "minimum": 0
                     },
                     "cumulative_posts": {
                       "type": "integer",
@@ -12835,13 +13359,11 @@
                     },
                     "online_users": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 5000
+                      "minimum": 0
                     },
                     "expected_online_users": {
                       "type": "number",
-                      "minimum": 0,
-                      "maximum": 5000
+                      "minimum": 0
                     },
                     "circadian_factor": {
                       "type": "number",
@@ -12971,8 +13493,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 1,
-                "maxItems": 5000
+                "minItems": 1
               },
               "edges": {
                 "type": "array",
@@ -13026,7 +13547,10 @@
                       "maximum": 1
                     },
                     "contact_probability": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 1
                     },
@@ -13043,10 +13567,13 @@
                         "not_estimated",
                         "conditional_on_display_not_marginal"
                       ],
-                      "description": "not_estimated表示千问行为概率未估计；conditional_on_display_not_marginal表示推荐模式只记录展示后条件概率，不估计整体传播概率。"
+                      "description": "not_estimated表示模型行为未估计概率；conditional_on_display_not_marginal表示推荐模式只记录展示后条件概率，不估计整体传播概率。"
                     },
                     "base_contact_probability": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 1
                     },
@@ -13167,8 +13694,7 @@
                     }
                   ]
                 },
-                "minItems": 0,
-                "maxItems": 4999
+                "minItems": 0
               }
             },
             "additionalProperties": false
@@ -13291,14 +13817,14 @@
                     "minimum": 0,
                     "maximum": 1,
                     "default": 0.6,
-                    "description": "赞同式传播概率系数；实际概率还乘以立场接近程度。"
+                    "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
                   },
                   "criticize_probability": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
                     "default": 0.2,
-                    "description": "反驳式传播概率系数；实际概率还乘以立场差异程度。"
+                    "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
                   }
                 },
                 "additionalProperties": false
@@ -13307,6 +13833,11 @@
                 "type": "number",
                 "minimum": -1,
                 "maximum": 1
+              },
+              "stance_perception": {
+                "const": "personal_neutral_point_v1",
+                "type": "string",
+                "description": "启用接收者个人量尺。网页新任务自动启用；既有 API 请求省略时沿用统一立场分。"
               },
               "items": {
                 "type": "array",
@@ -13337,6 +13868,44 @@
                       "minimum": -1,
                       "maximum": 1
                     },
+                    "opinion_neutral_point": {
+                      "type": "number",
+                      "exclusiveMinimum": -1,
+                      "exclusiveMaximum": 1,
+                      "description": "用户在参考量尺上视为中立的分数；个人量尺模式下映射为个人分0。"
+                    },
+                    "opinion_parameter_overrides": {
+                      "type": "object",
+                      "required": [],
+                      "properties": {
+                        "confidence_threshold": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+                        },
+                        "convergence_rate": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "接收者向可接受消息平均立场靠近的比例。"
+                        },
+                        "endorse_probability": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                        },
+                        "criticize_probability": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "画像显式提供的个人参数。缺项使用 simulation.opinion_parameters 中对应的场景默认值。"
+                    },
                     "opinion_change": {
                       "type": "number",
                       "minimum": -2,
@@ -13353,8 +13922,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 1,
-                "maxItems": 5000
+                "minItems": 1
               },
               "timeseries": {
                 "type": "array",
@@ -13376,17 +13944,18 @@
                     "mean_opinion": {
                       "type": "number",
                       "minimum": -1,
-                      "maximum": 1
+                      "maximum": 1,
+                      "description": "启用个人量尺时，先将各人的态度换算为参考分再取均值。"
                     },
                     "mean_absolute_opinion": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 1
+                      "maximum": 1,
+                      "description": "启用个人量尺时使用换算后的参考分绝对值。"
                     },
                     "changed_users": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 5000
+                      "minimum": 0
                     },
                     "contact_count": {
                       "type": "integer",
@@ -13394,8 +13963,7 @@
                     },
                     "updates": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 5000
+                      "minimum": 0
                     },
                     "elapsed_minutes": {
                       "type": "number",
@@ -13459,7 +14027,8 @@
                         "null"
                       ],
                       "minimum": -1,
-                      "maximum": 1
+                      "maximum": 1,
+                      "description": "可接受消息的平均立场。启用个人量尺时使用该接收者的解读分。"
                     },
                     "elapsed_minutes": {
                       "type": "number",
@@ -13498,45 +14067,57 @@
                 "type": "object",
                 "required": [
                   "memory_limit",
-                  "retrieval_count",
-                  "cooldown_steps",
-                  "reflection_interval"
+                  "retrieval_count"
                 ],
                 "properties": {
                   "memory_limit": {
                     "type": "integer",
                     "minimum": 5,
-                    "maximum": 100,
-                    "default": 40,
-                    "description": "每个用户保留的外部接触记忆上限；完整接触账本另行保存。"
+                    "maximum": 1000,
+                    "default": 1000,
+                    "description": "每个用户保留的最近外部接触记忆条数；完整接触账本另行保存。"
                   },
                   "retrieval_count": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 10,
                     "default": 5,
-                    "description": "一次决策最多检索的记忆数，不得大于memory_limit。"
+                    "description": "从接触记忆中检索的条数上限，不得大于memory_limit；BDI可另外纳入当步感知。"
                   },
-                  "cooldown_steps": {
+                  "reflection_threshold": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10,
-                    "default": 2,
-                    "description": "同一用户两次发表之间的最小轮次间隔。"
-                  },
-                  "reflection_interval": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 20,
-                    "default": 3,
-                    "description": "规则反思的轮次间隔；需要至少两条已接触消息作为依据。"
+                    "maximum": 9007199254740991,
+                    "default": 150,
+                    "description": "同一用户自上次反思以来的新接触重要性（每条1至10分）累计超过该值时生成规则摘要。"
                   },
                   "max_posts_per_agent": {
+                    "deprecated": true,
+                    "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+                  },
+                  "cooldown_steps": {
+                    "deprecated": true,
+                    "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
+                  },
+                  "reflection_interval": {
                     "deprecated": true,
                     "description": "供旧请求和历史结果兼容，新任务提交时忽略此字段。"
                   }
                 },
                 "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "reflection_threshold"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "cooldown_steps",
+                      "reflection_interval"
+                    ]
+                  }
+                ],
                 "allOf": [
                   {
                     "if": {
@@ -13849,6 +14430,12 @@
                             "minimum": -1,
                             "maximum": 1
                           },
+                          "perceived_stance": {
+                            "type": "number",
+                            "minimum": -1,
+                            "maximum": 1,
+                            "description": "记忆持有者按自己的量尺解读到的立场。stance保留帖子参考分。"
+                          },
                           "importance": {
                             "type": "number",
                             "minimum": 0,
@@ -13990,8 +14577,7 @@
                   },
                   "additionalProperties": false
                 },
-                "minItems": 1,
-                "maxItems": 5000
+                "minItems": 1
               },
               "decisions": {
                 "type": "array",
@@ -14593,12 +15179,18 @@
                       "minimum": 0
                     },
                     "base_contact_probability": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 1
                     },
                     "contact_probability": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 1
                     },
@@ -14606,6 +15198,12 @@
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "perceived_stance": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1,
+                      "description": "该接收者对已接触帖子的解读分，按接收者量尺计算。"
                     },
                     "delivery_channel": {
                       "enum": [
@@ -14840,14 +15438,58 @@
                       "maximum": 1
                     },
                     "base_contact_probability": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 1
                     },
                     "contact_probability": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "open_decision": {
+                      "type": "object",
+                      "required": [
+                        "source",
+                        "action",
+                        "reason"
+                      ],
+                      "properties": {
+                        "source": {
+                          "enum": [
+                            "local_rules",
+                            "compatible_api"
+                          ]
+                        },
+                        "action": {
+                          "enum": [
+                            "open",
+                            "skip",
+                            "undecided"
+                          ]
+                        },
+                        "reason": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "model_call_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+                          "minLength": 1,
+                          "maxLength": 80
+                        }
+                      },
+                      "additionalProperties": false
                     },
                     "opened": {
                       "type": "boolean",
@@ -15152,10 +15794,9 @@
                 "maxLength": 200
               },
               "prompt_version": {
-                "enum": [
-                  "yunnan-api-agent-2.1-contact",
-                  "yunnan-posim-bdi-1.2-step-batch"
-                ]
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
               },
               "endpoint": {
                 "type": "string",
@@ -15286,7 +15927,8 @@
                       "enum": [
                         "belief",
                         "desire",
-                        "intention"
+                        "intention",
+                        "recommendation_open"
                       ]
                     },
                     "stage_output": {
@@ -15392,7 +16034,7 @@
                         "null"
                       ],
                       "additionalProperties": true,
-                      "description": "适配并核验的策略提案；失败时为null，内部计划／概率标记可保留。"
+                      "description": "适配并核验的策略提案；失败时为null，内部概率标记可保留。"
                     },
                     "error": {
                       "anyOf": [
@@ -15610,18 +16252,15 @@
                         "maxLength": 80
                       },
                       "minItems": 0,
-                      "maxItems": 5000,
                       "uniqueItems": true
                     },
                     "online_users": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 5000
+                      "minimum": 0
                     },
                     "expected_online_users": {
                       "type": "number",
-                      "minimum": 0,
-                      "maximum": 5000
+                      "minimum": 0
                     },
                     "excitation_mass": {
                       "type": "number",

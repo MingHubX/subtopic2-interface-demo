@@ -51,6 +51,7 @@ class BDIPolicyTests(unittest.TestCase):
         policy = APIPolicy(PARAMS, KEY)
         transport = BDITransport()
         source = context()
+        source["memories"][0]["perceived_stance"] = -0.3
         source["profile_used"].update(identity_description="合成旅行爱好者",
                                       psychological_traits=["表达前先核查"],
                                       initial_event_opinions=["先观望"])
@@ -58,6 +59,10 @@ class BDIPolicyTests(unittest.TestCase):
         with patch.object(policy, "_request_json", side_effect=transport):
             decision = policy.decide(source, random.Random(1))
         self.assertEqual([v["stage"] for v in transport.payloads], ["belief", "desire", "intention"])
+        for payload in transport.payloads:
+            source_seen = payload["context"]["received_sources"][0]
+            self.assertEqual(source_seen["stance"], source["memories"][0]["stance"])
+            self.assertEqual(source_seen["perceived_stance"], -0.3)
         self.assertIsNone(transport.payloads[0]["updated_beliefs"])
         self.assertEqual(transport.payloads[1]["updated_beliefs"]["event_opinions"], ["先核对消息再评价旅游服务。"])
         self.assertEqual(transport.payloads[2]["current_desires"]["desires"][0]["intensity"], .4)
@@ -102,18 +107,6 @@ class BDIPolicyTests(unittest.TestCase):
         self.assertTrue(all(len(value["bdi"]["model_call_ids"]) == 3
                             for value in decisions.values()))
         self.assertEqual(model_api_concurrency("weibo", PARAMS), 16)
-
-    def test_posim_parallel_batch_still_executes_due_environment_plan_without_api(self):
-        source = context()
-        source["plan"] = {"action": "comment", "source_post_id": "p1", "observation_id": "o1",
-                          "evidence_memory_ids": ["m-o1"], "scheduled_step": source["step"],
-                          "reason": "先前计划"}
-        with closing(APIPolicy(PARAMS, KEY, max_concurrent_calls=2)) as policy:
-            with patch.object(policy, "_request_json") as network:
-                decision = policy.decide_batch({"u2": source})["u2"]
-        network.assert_not_called()
-        self.assertEqual(decision["decision_source"], "environment")
-        self.assertEqual(decision["action"], "comment")
 
     def test_state_persists_privately_and_time_decay_is_applied(self):
         policy = APIPolicy(PARAMS, KEY)
@@ -202,6 +195,7 @@ class BDIPolicyTests(unittest.TestCase):
     def test_full_environment_preserves_bdi_state_decisions_and_source_edges(self):
         data = fixture(values=(.8, .8, .8))
         data["users"][1]["profile"]["identity_description"] = "只属于u2的合成身份"
+        data["users"][1]["profile"]["opinion_parameters"] = {"endorse_probability": 0.4}
         value = request(data, steps=3)
         value.update(engine="ollama_agent_demo", llm_parameters=PARAMS)
         policy = APIPolicy(PARAMS, KEY)
@@ -212,6 +206,11 @@ class BDIPolicyTests(unittest.TestCase):
         self.assertEqual(result["metadata"]["llm_prompt_version"], BDI_PROMPT_VERSION)
         u2 = next(u for u in result["agents"]["items"] if u["user_id"] == "u2")
         self.assertEqual(u2["bdi_state"]["identity"], "只属于u2的合成身份")
+        preferences = {payload["context"]["user_id"]: payload["context"]["behavior_preferences"]
+                       for payload in transport.payloads}
+        self.assertEqual(preferences["u2"]["endorse_probability"], 0.4)
+        self.assertEqual(preferences["u2"]["criticize_probability"], 1)
+        self.assertEqual(preferences["u3"]["endorse_probability"], 1)
         decisions = [d for d in result["agents"]["decisions"] if d.get("bdi")]
         self.assertTrue(decisions)
         self.assertTrue(all(len(d["bdi"]["model_call_ids"]) == 3 for d in decisions))
@@ -220,7 +219,7 @@ class BDIPolicyTests(unittest.TestCase):
 
     def test_same_step_exposures_share_one_posim_three_stage_cycle(self):
         data = fixture(values=(.8, .8, .8, .8), edges=[(1, 3)])
-        value = request(data, steps=1, cooldown_steps=1)
+        value = request(data, steps=1)
         value.update(engine="ollama_agent_demo", llm_parameters=PARAMS,
                      publisher_ids=["u1", "u2"])
         value["time_parameters"] = {"step_minutes": 30, "half_life_minutes": 180,

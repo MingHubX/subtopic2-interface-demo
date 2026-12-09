@@ -4,7 +4,7 @@ import math
 from collections import Counter, defaultdict
 
 
-VERSION = "weibo-public-mechanism-1.1"
+VERSION = "weibo-public-mechanism-1.2"
 WEIGHTS = {"relation_strength": 0.35, "topic_interest": 0.30, "recent_heat": 0.20, "recency": 0.15}
 HEAT_WINDOW_MINUTES = 360
 RECENCY_HALF_LIFE_MINUTES = 180
@@ -56,7 +56,6 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
     ]
     active.sort(key=lambda uid: (rng.random(), uid))
     tags = content_topics(content)
-    base_open = parameters["open_probability"]
     post_features = {
         pid: (1 - math.exp(-heat[pid] / 8),
               post_freshness(post, elapsed_minutes, RECENCY_HALF_LIFE_MINUTES))
@@ -91,10 +90,7 @@ def recommend_step(*, posts, users, profiles, relations, content, shown_posts,
             explore = len(candidates) > 1 and rng.random() < parameters["exploration_rate"]
             index = rng.randrange(1, len(candidates)) if explore else 0
             row = candidates.pop(index)
-            row.update(selection_mode="explore" if explore else "ranked",
-                       base_contact_probability=base_open * (0.5 + 0.5 * row["ranking_score"]))
-            row["contact_probability"] = row["base_contact_probability"] * post_freshness(
-                eligible[row["post_id"]], elapsed_minutes, half_life_minutes)
+            row["selection_mode"] = "explore" if explore else "ranked"
             feed.append(row)
 
     displays = []

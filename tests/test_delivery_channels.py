@@ -19,7 +19,7 @@ from xhs_recommendation import recommend_step
 def case(*, count=4, edges=((1, 2), (2, 3), (3, 4)), steps=4,
          recommendation=True, seed=7, **feed_changes):
     data = fixture(values=tuple([0.8] * count), edges=list(edges))
-    body = request(data, steps=steps, cooldown_steps=1, max_posts_per_agent=2)
+    body = request(data, steps=steps)
     body["random_seed"] = seed
     body["time_parameters"] = {"step_minutes": 30, "half_life_minutes": 180,
                                "duration_minutes": steps * 30}

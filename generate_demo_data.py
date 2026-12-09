@@ -14,7 +14,7 @@ from pathlib import Path
 import random
 from statistics import mean
 
-from contracts import MAX_REQUEST_BYTES, validate_dataset, validate_simulation
+from contracts import validate_dataset, validate_simulation
 
 GENERATOR_VERSION = "structured-opinion-demo-2.0"
 DEFAULT_SEED = 20261031
@@ -293,7 +293,7 @@ def build_demo(seed=DEFAULT_SEED, *, population=240):
                     "default_publisher_out_degree": out_degree["u001"]},
         "contact_probability": _distribution([edge["activation_probability"] for edge in relations]),
         "limits": {"serialized_dataset_bytes": len((json.dumps(dataset, ensure_ascii=False, indent=2) + "\n").encode("utf-8")),
-                   "max_request_bytes": MAX_REQUEST_BYTES},
+                   "max_request_bytes": None},
         "interpretation": "这些统计只描述云南背景的合成样例，不是云南行政人群、实际平台或现实社交网络测量值；单次仿真结果与真实传播预测能力无等价关系。",
     }
     return dataset, request, audit

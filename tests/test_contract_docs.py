@@ -25,6 +25,12 @@ class ContractDocumentTests(unittest.TestCase):
         self.assertEqual(request['additionalProperties'], False)
 
     def test_submit_requires_api_key_header(self):
+        submit = self.spec['paths']['/api/v1/simulations']['post']
+        schema = submit['requestBody']['content']['application/json']['schema']
+        self.assertEqual(schema['$ref'], '#/components/schemas/DeepSeekSimulationRequest')
+        rules = self.schemas['DeepSeekSimulationRequest']['allOf'][1]
+        self.assertEqual(rules['properties']['engine']['const'], 'ollama_agent_demo')
+        self.assertEqual(rules['properties']['llm_parameters']['properties']['provider']['const'], 'deepseek')
         parameters = self.spec['paths']['/api/v1/simulations']['post']['parameters']
         header = next(item for item in parameters if item.get('in') == 'header')
         self.assertEqual(header['name'], 'X-Model-Api-Key')
@@ -38,12 +44,11 @@ class ContractDocumentTests(unittest.TestCase):
         self.assertIn('compatible_api', metadata['agent_policy']['enum'])
         report = self.schemas['LlmReport']['properties']
         self.assertEqual(report['provider']['enum'], ['openai', 'deepseek', 'qwen'])
-        self.assertEqual(report['prompt_version']['enum'],
-                         ['yunnan-api-agent-2.1-contact', 'yunnan-posim-bdi-1.2-step-batch'])
+        self.assertEqual(report['prompt_version']['type'], 'string')
         self.assertEqual(self.schemas['LlmParameters']['properties']['decision_architecture']['enum'], ['direct', 'posim_bdi'])
 
     def test_version_matches_external_api_contract(self):
-        self.assertEqual(self.spec['info']['version'], '2.7.0')
+        self.assertEqual(self.spec['info']['version'], '2.8.0')
         self.assertEqual(self.spec['openapi'], '3.1.0')
 
     def test_input_schema_still_uses_schema_version_one(self):

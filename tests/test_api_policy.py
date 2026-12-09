@@ -23,8 +23,7 @@ KEY = "sk-unit-test-secret-not-to-save"
 def context():
     return {"user_id": "u2", "role": "audience", "opinion": 0.2, "step": 1, "elapsed_minutes": 30,
             "profile_used": {"activity_level": 0.6, "interests": ["云南文旅"]},
-            "post_count": 0, "next_allowed_step": 0, "plan": None, "plan_publication_probability": None,
-            "agent_parameters": {"cooldown_steps": 2},
+            "post_count": 0,
             "opinion_parameters": {"confidence_threshold": .5, "convergence_rate": .25,
                                    "endorse_probability": .6, "criticize_probability": .2},
             "memories": [{"memory_id": "m-o1", "post_id": "p1", "observation_id": "o1", "source_user_id": "u1",
@@ -80,18 +79,6 @@ class APIPolicyTests(unittest.TestCase):
         self.assertEqual(payload["context"]["post_count"], 6)
         self.assertNotIn("max_posts", payload["context"])
 
-    def test_existing_plan_is_executed_without_another_model_request(self):
-        policy = APIPolicy(PARAMETERS, KEY)
-        source = context()
-        source.update(step=3, next_allowed_step=3, plan={"action": "criticize", "source_post_id": "p1", "observation_id": "o1",
-                                                       "evidence_memory_ids": ["m-o1"], "scheduled_step": 3})
-        with patch.object(policy, "_request_json") as network:
-            decision = policy.decide(source, random.Random(1))
-        network.assert_not_called()
-        self.assertEqual(decision["action"], "criticize")
-        self.assertEqual(decision["decision_source"], "environment")
-        self.assertIsNone(decision["model_call_id"])
-
     def test_dynamic_schema_private_prompt_and_source_mapping(self):
         progress = []
         policy = APIPolicy(PARAMETERS, KEY, progress_callback=progress.append)
@@ -132,14 +119,14 @@ class APIPolicyTests(unittest.TestCase):
         self.assertEqual(policy.report()["calls"][0]["decision"]["action"], "endorse")
         self.assertNotIn(KEY, json.dumps(policy.report(), ensure_ascii=False))
 
-    def test_cooldown_maps_model_intent_to_a_recorded_plan(self):
+    def test_model_publication_is_immediate_and_prompt_has_no_cooldown(self):
         policy = APIPolicy(PARAMETERS, KEY)
-        source = context()
-        source["next_allowed_step"] = 4
-        with patch.object(policy, "_request_json", side_effect=FakeHTTP([response("comment")])):
-            decision = policy.decide(source, random.Random(1))
-        self.assertEqual((decision["action"], decision["_planned_action"], decision["scheduled_step"]), ("read", "comment", 4))
-        self.assertEqual(decision["decision_source"], "api")
+        fake = FakeHTTP([response("comment")])
+        with patch.object(policy, "_request_json", side_effect=fake):
+            decision = policy.decide(context(), random.Random(1))
+        self.assertEqual((decision["action"], decision["scheduled_step"]), ("comment", None))
+        payload = json.loads(fake.requests[-1][1]["messages"][1]["content"])
+        self.assertNotIn("cooldown_until_step", payload["context"])
 
     def test_timeout_is_audited_and_never_falls_back_or_retries(self):
         progress = []

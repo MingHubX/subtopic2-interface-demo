@@ -6,8 +6,9 @@ import math
 from pathlib import Path
 import unittest
 
-from contracts import OPINION_ENGINE
+from contracts import OPINION_ENGINE, ValidationError, validate_dataset
 from model import run_simulation
+from opinion_scale import PERSONAL_SCALE
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,6 +46,61 @@ def node(result, uid):
 
 
 class OpinionModelTests(unittest.TestCase):
+    def test_profile_parameters_apply_to_each_receiver_and_missing_fields_use_defaults(self):
+        data = fixture((0, 0.2, 0.2, -1, 0.2), stance=0.6)
+        for relation in data["relations"]:
+            relation["source_user_id"] = "u1"
+        first = {"confidence_threshold": 0.5, "convergence_rate": 0.5, "endorse_probability": 1}
+        data["users"][1]["profile"] = {"opinion_parameters": first}
+        data["users"][2]["profile"] = {"opinion_parameters": {"confidence_threshold": 0.3}}
+        data["users"][3]["profile"] = {"opinion_parameters": {"criticize_probability": 1}}
+        result = run_simulation(data, request(data, endorse_probability=0, criticize_probability=0))
+
+        self.assertAlmostEqual(user(result, "u2")["final_opinion"], 0.4)
+        self.assertEqual(user(result, "u3")["final_opinion"], 0.2)
+        self.assertAlmostEqual(user(result, "u5")["final_opinion"], 0.3)
+        self.assertEqual(node(result, "u2")["propagation_action"], "endorse")
+        self.assertEqual(node(result, "u4")["propagation_action"], "criticize")
+        self.assertFalse(node(result, "u5")["activated"])
+        self.assertEqual(user(result, "u2")["opinion_parameter_overrides"], first)
+        self.assertNotIn("opinion_parameter_overrides", user(result, "u5"))
+        self.assertEqual(result["opinions"]["parameters"]["endorse_probability"], 0)
+        self.assertTrue(result["metadata"]["profile_effect_modeled"])
+
+    def test_profile_parameters_are_validated_without_filling_missing_values(self):
+        data = fixture()
+        for invalid in (None, [], {"unknown": 0}, {"convergence_rate": True},
+                        {"confidence_threshold": 2.1}, {"criticize_probability": -0.1}):
+            with self.subTest(invalid=invalid):
+                data["users"][0]["profile"] = {"opinion_parameters": invalid}
+                with self.assertRaisesRegex(ValidationError, r"profile\.opinion_parameters"):
+                    validate_dataset(data)
+        data["users"][0]["profile"] = {"opinion_parameters": {"criticize_probability": 0}}
+        self.assertEqual(validate_dataset(data)["users"][0]["profile"]["opinion_parameters"],
+                         {"criticize_probability": 0})
+
+    def test_personal_scale_changes_bounded_confidence_on_the_same_message(self):
+        data = fixture((0.0, 0.2, 0.2), stance=0.2)
+        data["relations"][1]["source_user_id"] = "u1"
+        for person, neutral in zip(data["users"], (0.0, -0.2, 0.5)):
+            person["profile"] = {"opinion_neutral_point": neutral}
+        body = request(data, confidence_threshold=0.25, endorse_probability=0, criticize_probability=0)
+        result = run_simulation(data, {**body, "stance_perception": PERSONAL_SCALE})
+        self.assertAlmostEqual(user(result, "u2")["final_opinion"], 7 / 30)
+        self.assertEqual(user(result, "u3")["final_opinion"], 0.2)
+        self.assertEqual([row["accepted_message_count"] for row in result["opinions"]["events"]], [1, 0])
+        legacy = run_simulation(data, body)
+        self.assertEqual(user(legacy, "u2")["final_opinion"], 0.2)
+        self.assertNotIn("stance_perception", legacy["opinions"])
+
+    def test_personal_neutral_point_must_leave_room_on_both_sides(self):
+        for invalid in (-1, 1, True, None):
+            with self.subTest(invalid=invalid):
+                data = fixture()
+                data["users"][0]["profile"] = {"opinion_neutral_point": invalid}
+                with self.assertRaisesRegex(ValidationError, r"profile\.opinion_neutral_point"):
+                    validate_dataset(data)
+
     def test_reading_changes_opinion_without_publication_and_then_stops(self):
         data = fixture()
         result = run_simulation(data, request(data, endorse_probability=0, criticize_probability=0))

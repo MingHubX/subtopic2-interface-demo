@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from agent_model import run_agent_simulation, validate_decision
 from agent_policy import RulePolicy
-from contracts import validate_simulation
+from contracts import AGENT_DEFAULTS, validate_simulation
+from opinion_scale import PERSONAL_SCALE
 
 
 def fixture(values=(0.8, 0.2, -0.2), edges=None):
@@ -33,8 +34,7 @@ def request(data, steps=8, **agent_parameters):
             "opinion_parameters": {"confidence_threshold": 2, "convergence_rate": 0.25,
                                    "endorse_probability": 1, "criticize_probability": 1},
             "time_parameters": {"step_minutes": 1, "half_life_minutes": 43200},
-            "agent_parameters": {"memory_limit": 40, "retrieval_count": 5,
-                                 "cooldown_steps": 2, "reflection_interval": 3, **agent_parameters}}
+            "agent_parameters": {**AGENT_DEFAULTS, **agent_parameters}}
 
 
 class ZeroRandom:
@@ -60,17 +60,13 @@ class EagerPolicy:
 
     def decide(self, context, rng):
         self.contexts.append(copy.deepcopy(context))
-        if context["plan"]:
-            return RulePolicy().decide(context, rng)
         source = context["memories"][0]
         decision = {"action": "read", "source_post_id": source["post_id"], "observation_id": source["observation_id"],
                     "evidence_memory_ids": [item["memory_id"] for item in context["memories"]],
                     "scheduled_step": None, "reason": "受控测试策略", "_publication_probability": 1.0}
         if not self.publish or (self.stop_after is not None and context["post_count"] >= self.stop_after):
             return decision
-        if context["step"] < context["next_allowed_step"]:
-            decision.update(scheduled_step=context["next_allowed_step"], _planned_action=self.action)
-        else:
+        if not context.get("publication_blocked"):
             decision["action"] = self.action
         return decision
 
@@ -81,6 +77,28 @@ def run(data, body=None, policy=None):
 
 
 class AgentModelTests(unittest.TestCase):
+    def test_profile_parameters_reach_rule_decisions_and_attitude_updates(self):
+        data = fixture((0.8, 0.2, 0.2, 0.2), edges=[(1, 2), (1, 3), (1, 4)])
+        data["users"][1]["profile"]["opinion_parameters"] = {
+            "confidence_threshold": 0.6, "convergence_rate": 0.5,
+            "endorse_probability": 0, "criticize_probability": 0,
+        }
+        data["users"][2]["profile"]["opinion_parameters"] = {"confidence_threshold": 0.5}
+        policy = RulePolicy()
+        with patch.object(policy, "decide", wraps=policy.decide) as decide:
+            result = run(data, request(data, steps=1), policy)
+
+        opinions = {item["user_id"]: item for item in result["opinions"]["items"]}
+        self.assertAlmostEqual(opinions["u2"]["final_opinion"], 0.5)
+        self.assertEqual(opinions["u3"]["final_opinion"], 0.2)
+        self.assertAlmostEqual(opinions["u4"]["final_opinion"], 0.35)
+        decisions = {item["user_id"]: item["action"] for item in result["agents"]["decisions"]}
+        self.assertEqual(decisions, {"u2": "read", "u3": "endorse", "u4": "endorse"})
+        contexts = {call.args[0]["user_id"]: call.args[0]["opinion_parameters"] for call in decide.call_args_list}
+        self.assertEqual(contexts["u2"], data["users"][1]["profile"]["opinion_parameters"])
+        self.assertEqual(contexts["u3"]["convergence_rate"], 0.25)
+        self.assertEqual(opinions["u3"]["opinion_parameter_overrides"], {"confidence_threshold": 0.5})
+
     def test_every_nonseed_post_has_a_real_earlier_contact_and_parent(self):
         data = fixture(edges=[(1, 2), (2, 3), (3, 1)])
         result = run(data, policy=EagerPolicy())
@@ -104,7 +122,7 @@ class AgentModelTests(unittest.TestCase):
 
     def test_repeated_publications_are_posts_not_duplicate_first_participation(self):
         data = fixture(edges=[(1, 2), (2, 3), (3, 1)])
-        body = validate_simulation(request(data, steps=18, cooldown_steps=1, max_posts_per_agent=1), data)
+        body = validate_simulation(request(data, steps=18, max_posts_per_agent=1), data)
         self.assertNotIn("max_posts_per_agent", body["agent_parameters"])
         result = run(data, body, EagerPolicy())
         self.assertEqual(result["summary"]["total_activated_users"], 3)
@@ -115,34 +133,25 @@ class AgentModelTests(unittest.TestCase):
         self.assertEqual(result["summary"]["endorse_transmissions"], 18)
         self.assertEqual(sorted(item["post_count"] for item in result["agents"]["items"]), [6, 6, 7])
 
-    def test_cooldown_creates_a_plan_and_executes_without_new_contact(self):
-        data = fixture((0.8, 0.2), edges=[(1, 2), (2, 1)])
-        result = run(data, request(data, cooldown_steps=3), EagerPolicy())
-        decision = next(row for row in result["agents"]["decisions"] if row["user_id"] == "u1" and row["step"] == 2)
-        self.assertEqual((decision["action"], decision["scheduled_step"], decision["executed"]), ("read", 3, False))
-        execution = next(row for row in result["agents"]["decisions"] if row["user_id"] == "u1" and row["step"] == 3)
-        self.assertEqual((execution["action"], execution["executed"]), ("endorse", True))
-        self.assertEqual(execution["observation_id"], decision["observation_id"])
-        self.assertEqual(result["timeseries"]["items"][2]["new_posts"], 0)
-        self.assertEqual(result["timeseries"]["items"][3]["new_posts"], 1)
-        self.assertNotEqual(result["summary"]["extinct_step"], 2)
-        self.assertFalse(any(row["target_user_id"] == "u1" and row["step"] == 3 for row in result["propagation"]["observations"]))
+    def test_adjacent_publications_execute_at_contact_even_with_legacy_cooldown(self):
+        data = fixture(edges=[(1, 2), (2, 1)])
+        original = request(data, steps=2, cooldown_steps=3, reflection_interval=3)
+        original["publisher_ids"] = ["u1", "u2"]
+        body = validate_simulation(original, data)
+        self.assertEqual(body["agent_parameters"], AGENT_DEFAULTS)
+        result = run(data, body, EagerPolicy())
+        for uid in ("u1", "u2"):
+            posts = [row for row in result["propagation"]["posts"] if row["author_id"] == uid]
+            self.assertEqual([row["step"] for row in posts], [0, 1, 2])
+        self.assertTrue(all(row["scheduled_step"] is None and row["executed"]
+                            for row in result["agents"]["decisions"]))
 
-    def test_pending_plan_past_horizon_is_preserved_and_not_extinct(self):
-        data = fixture((0.8, 0.2), edges=[(1, 2), (2, 1)])
-        result = run(data, request(data, steps=2, cooldown_steps=3), EagerPolicy())
-        self.assertEqual(result["summary"]["finished_reason"], "horizon_reached")
-        self.assertIsNone(result["summary"]["extinct_step"])
-        agent = next(row for row in result["agents"]["items"] if row["user_id"] == "u1")
-        self.assertEqual(agent["plan"]["scheduled_step"], 3)
-
-    def test_user_has_at_most_one_post_each_step_and_cooldown_is_respected(self):
+    def test_user_has_at_most_one_post_each_step(self):
         data = fixture(edges=[(1, 2), (2, 3), (3, 1), (1, 3), (2, 1), (3, 2)])
-        result = run(data, request(data, steps=15, cooldown_steps=4), EagerPolicy())
+        result = run(data, request(data, steps=15), EagerPolicy())
         for uid in ("u1", "u2", "u3"):
             steps = [post["step"] for post in result["propagation"]["posts"] if post["author_id"] == uid]
             self.assertEqual(len(steps), len(set(steps)))
-            self.assertTrue(all(b - a >= 4 for a, b in zip(steps, steps[1:])))
 
     def test_memory_and_observed_text_are_private_even_for_multiple_sources(self):
         data = fixture((0.8, 0.8, 0.2, -0.2), edges=[(1, 3), (2, 4)])
@@ -179,7 +188,7 @@ class AgentModelTests(unittest.TestCase):
 
     def test_memory_eviction_retains_auditable_reflection_and_decision_evidence(self):
         data = fixture(tuple([0.8] * 8), edges=[(i, 8) for i in range(1, 8)])
-        body = request(data, memory_limit=5, retrieval_count=2, reflection_interval=1)
+        body = request(data, memory_limit=5, retrieval_count=2, reflection_threshold=35)
         body["publisher_ids"] = ["u" + str(i) for i in range(1, 8)]
         result = run(data, body, EagerPolicy(publish=False))
         target = next(row for row in result["agents"]["items"] if row["user_id"] == "u8")
@@ -196,15 +205,20 @@ class AgentModelTests(unittest.TestCase):
     def test_used_reflection_evidence_survives_eviction_in_later_decisions(self):
         edges = [(1, index) for index in range(2, 8)] + [(index, 8) for index in range(2, 8)]
         edges += [(index, index + 1 if index < 7 else 2) for index in range(2, 8)]
-        data = fixture(tuple([0.8] * 8), edges=edges)
+        data = fixture((0.8,) + (0.0,) * 7, edges=edges)
         data["users"][-1]["profile"]["activity_level"] = 0
-        body = request(data, steps=4, cooldown_steps=1, memory_limit=5, retrieval_count=2, reflection_interval=2)
+        body = request(data, steps=4, memory_limit=5, retrieval_count=2, reflection_threshold=40)
+        body["opinion_parameters"]["convergence_rate"] = 0
+
         class MixedPolicy(EagerPolicy):
             def decide(self, context, rng):
                 if context["user_id"] == "u8":
                     self.contexts.append(copy.deepcopy(context))
                     return RulePolicy().decide(context, ConstantRandom(.99))
-                return super().decide(context, rng)
+                decision = super().decide(context, rng)
+                if context["step"] == 2:
+                    decision["action"] = "comment"
+                return decision
         policy = MixedPolicy()
         result = run(data, body, policy)
         context = next(row for row in policy.contexts if row["user_id"] == "u8" and row["step"] == 3)
@@ -218,33 +232,33 @@ class AgentModelTests(unittest.TestCase):
         final_agent = next(row for row in result["agents"]["items"] if row["user_id"] == "u8")
         self.assertFalse(reflected & {row["memory_id"] for row in final_agent["memories"]})
 
-    def test_deferred_execution_keeps_original_plan_evidence_after_new_reflection(self):
-        data = fixture((0.8, 0.8, 0.2), edges=[(1, 3), (2, 3), (3, 1), (3, 2)])
-        body = request(data, steps=5, cooldown_steps=3, reflection_interval=1)
-        body["publisher_ids"] = ["u1", "u2"]
-        result = run(data, body, EagerPolicy())
-        plans = [row for row in result["agents"]["decisions"] if row["scheduled_step"] is not None]
-        self.assertTrue(plans)
-        matches = 0
-        for pending in plans:
-            executed = next((row for row in result["agents"]["decisions"] if row["user_id"] == pending["user_id"] and
-                             row["step"] == pending["scheduled_step"] and row["executed"]), None)
-            if executed:
-                self.assertEqual(executed["evidence_memory_ids"], pending["evidence_memory_ids"])
-                matches += 1
-        self.assertGreater(matches, 0)
-
-    def test_reflection_requires_two_messages_and_is_periodic(self):
-        data = fixture((0.8, 0.8, 0.2), edges=[(1, 3), (2, 3)])
-        body = request(data, steps=4, reflection_interval=3)
-        body["publisher_ids"] = ["u1", "u2"]
+    def test_reflection_triggers_only_above_the_paper_threshold(self):
+        data = fixture((1.0,) * 17, edges=[(index, 17) for index in range(1, 17)])
+        data["contents"][0]["stance"] = 1
+        for user in data["users"][:16]:
+            user["role"] = "media"
+            user["profile"]["activity_level"] = 1
+        body = request(data, steps=4)
+        body["publisher_ids"] = ["u" + str(index) for index in range(1, 16)]
         result = run(data, body, EagerPolicy(publish=False))
-        reflections = next(row for row in result["agents"]["items"] if row["user_id"] == "u3")["reflections"]
-        self.assertEqual(len(reflections), 1)
-        self.assertEqual(reflections[0]["step"], 3)
-        self.assertEqual(reflections[0]["mean_stance"], 0.8)
-        one = run(fixture((0.8, 0.2)), policy=EagerPolicy(publish=False))
-        self.assertEqual(one["summary"]["agent_reflections"], 0)
+        self.assertEqual(result["summary"]["agent_reflections"], 0)  # Exactly 150.
+        body["publisher_ids"].append("u16")
+        result = run(data, body, EagerPolicy(publish=False))
+        reflections = next(row["reflections"] for row in result["agents"]["items"] if row["user_id"] == "u17")
+        self.assertEqual([(row["step"], row["mean_stance"]) for row in reflections], [(1, 1)])
+
+    def test_reflection_counts_each_contact_once_and_resets_after_triggering(self):
+        data = fixture((1.0, 1.0), edges=[(1, 2), (2, 1)])
+        data["contents"][0]["stance"] = 1
+        for user in data["users"]:
+            user["role"] = "media"
+            user["profile"]["activity_level"] = 1
+        body = request(data, steps=6, reflection_threshold=15)
+        body["publisher_ids"] = ["u1", "u2"]
+        result = run(data, body, EagerPolicy(stop_after=5))
+        for agent in result["agents"]["items"]:
+            self.assertEqual([row["step"] for row in agent["reflections"]], [2, 4])
+            self.assertTrue(all(len(row["evidence_memory_ids"]) == 2 for row in agent["reflections"]))
 
     def test_maximum_length_user_ids_have_short_unique_reflection_ids(self):
         data = fixture((0.8, 0.8, 0.2, 0.2), edges=[(1, 3), (2, 3), (1, 4), (2, 4)])
@@ -255,7 +269,7 @@ class AgentModelTests(unittest.TestCase):
         for edge in data["relations"]:
             edge["source_user_id"] = mapping[edge["source_user_id"]]
             edge["target_user_id"] = mapping[edge["target_user_id"]]
-        body = request(data, steps=3)
+        body = request(data, steps=3, reflection_threshold=10)
         body["publisher_ids"] = [mapping["u1"], mapping["u2"]]
         result = run(data, body, EagerPolicy(publish=False))
         ids = [reflection["reflection_id"] for agent in result["agents"]["items"] for reflection in agent["reflections"]]
@@ -273,6 +287,31 @@ class AgentModelTests(unittest.TestCase):
         self.assertEqual((target["contact_count"], target["update_count"]), (2, 1))
         self.assertEqual(result["opinions"]["events"][0]["accepted_message_count"], 2)
 
+    def test_personal_scales_yield_opposite_readings_of_the_same_post(self):
+        data = fixture((0.0, 0.2, 0.2), edges=[(1, 2), (1, 3)])
+        data["contents"][0]["stance"] = 0.2
+        for user, neutral in zip(data["users"], (0.0, -0.2, 0.5)):
+            user["profile"]["opinion_neutral_point"] = neutral
+        body = request(data, steps=1)
+        body["stance_perception"] = PERSONAL_SCALE
+        body["opinion_parameters"]["confidence_threshold"] = 0.5
+        result = run(data, validate_simulation(body, data), EagerPolicy("criticize"))
+
+        posts = result["propagation"]["posts"]
+        self.assertEqual(posts[0]["stance"], 0.2)
+        self.assertAlmostEqual(posts[1]["stance"], 0.04)
+        self.assertAlmostEqual(posts[2]["stance"], 0.6)
+        contacts = result["propagation"]["observations"]
+        self.assertEqual({row["post_id"] for row in contacts}, {posts[0]["post_id"]})
+        for index, perceived, final in ((1, 1 / 3, 7 / 30), (2, -0.2, 0.1)):
+            with self.subTest(user=index):
+                self.assertAlmostEqual(contacts[index - 1]["perceived_stance"], perceived)
+                memory = result["agents"]["items"][index]["memories"][0]
+                self.assertEqual(memory["stance"], posts[0]["stance"])
+                self.assertAlmostEqual(memory["perceived_stance"], perceived)
+                self.assertAlmostEqual(result["opinions"]["items"][index]["final_opinion"], final)
+        self.assertAlmostEqual(result["summary"]["final_mean_opinion"], (0 + 0.08 + 0.55) / 3)
+
     def test_criticism_and_comment_express_round_start_opinion_not_post_update(self):
         data = fixture((0.8, 0.2))
         for action in ("criticize", "comment"):
@@ -282,17 +321,14 @@ class AgentModelTests(unittest.TestCase):
                 self.assertAlmostEqual(result["opinions"]["items"][1]["final_opinion"], 0.35)
                 self.assertEqual(result["summary"][action + "_transmissions"], 1)
 
-    def test_topic_age_never_resets_on_reposts_comments_or_deferred_actions(self):
+    def test_topic_age_never_resets_on_reposts_or_comments(self):
         data = fixture((0.8, 0.2), edges=[(1, 2), (2, 1)])
-        body = request(data, steps=8, cooldown_steps=3)
+        body = request(data, steps=8)
         body["time_parameters"] = {"step_minutes": 30, "half_life_minutes": 60}
         result = run(data, body, EagerPolicy("comment"))
         for observation in result["propagation"]["observations"]:
             self.assertEqual(observation["freshness_factor"], 2 ** (-observation["step"] / 2))
             self.assertEqual(observation["contact_probability"], observation["base_contact_probability"] * observation["freshness_factor"])
-        deferred = next(row for row in result["agents"]["decisions"] if row["scheduled_step"] is not None)
-        execution = next(row for row in result["agents"]["decisions"] if row["user_id"] == deferred["user_id"] and row["step"] == deferred["scheduled_step"])
-        self.assertEqual(execution["observation_id"], deferred["observation_id"])
         self.assertEqual(result["summary"]["final_freshness_factor"], 1 / 16)
 
     def test_zero_contact_probability_never_creates_evidence_even_with_zero_draw(self):
@@ -341,16 +377,6 @@ class AgentModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "another agent"):
             run(data, policy=ImpersonatingPolicy())
 
-    def test_policy_cannot_remove_its_own_cooldown(self):
-        data = fixture((0.8, 0.2), edges=[(1, 2), (2, 1)])
-        class OverpostingPolicy(EagerPolicy):
-            def decide(self, context, rng):
-                context["next_allowed_step"] = 0
-                context["plan"] = None
-                return super().decide(context, rng)
-        with self.assertRaisesRegex(ValueError, "publication violates cooldown"):
-            run(data, request(data, cooldown_steps=3), OverpostingPolicy())
-
     def test_invalid_policy_action_and_fabricated_source_fail_explicitly(self):
         data = fixture((0.8, 0.2))
         class InvalidPolicy(EagerPolicy):
@@ -393,9 +419,9 @@ class AgentModelTests(unittest.TestCase):
 class RulePolicyTests(unittest.TestCase):
     def context(self):
         return {"user_id": "u2", "role": "audience", "profile_used": {"activity_level": 1, "interests": ["文旅"]},
-                "opinion": 1.0, "step": 2, "post_count": 0, "next_allowed_step": 0,
+                "opinion": 1.0, "step": 2, "post_count": 0,
                 "opinion_parameters": {"endorse_probability": 1, "criticize_probability": 0},
-                "agent_parameters": {"cooldown_steps": 2}, "plan": None,
+                "agent_parameters": AGENT_DEFAULTS,
                 "memories": [{"memory_id": "m-o1", "post_id": "p1", "observation_id": "o1", "stance": 1, "relevance": 1}],
                 "reflections": []}
 

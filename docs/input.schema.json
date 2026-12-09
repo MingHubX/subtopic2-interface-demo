@@ -155,7 +155,7 @@
             "type": "number",
             "minimum": -1,
             "maximum": 1,
-            "description": "对统一话题命题的内容立场；态度引擎所选内容必须提供。"
+            "description": "对话题的发布参考立场；态度引擎所选内容必须提供。"
           },
           "metadata": {
             "type": "object",
@@ -256,11 +256,49 @@
             "type": "number",
             "minimum": -1,
             "maximum": 1,
-            "description": "用户初始态度；态度引擎要求每个用户提供，缺失不补零。"
+            "description": "用户初始态度。启用个人量尺时视为本人量尺上的分数；态度引擎要求每个用户提供。"
           },
           "profile": {
             "type": "object",
             "properties": {
+              "opinion_neutral_point": {
+                "type": "number",
+                "exclusiveMinimum": -1,
+                "exclusiveMaximum": 1,
+                "description": "用户在参考量尺上视为中立的分数；个人量尺模式下映射为个人分0。"
+              },
+              "opinion_parameters": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "confidence_threshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 2,
+                    "description": "仅接受与轮初态度差值不大于此值的接触消息。"
+                  },
+                  "convergence_rate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "接收者向可接受消息平均立场靠近的比例。"
+                  },
+                  "endorse_probability": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                  },
+                  "criticize_probability": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "画像显式提供的个人参数。缺项使用 simulation.opinion_parameters 中对应的场景默认值。"
+              },
               "identity_description": {
                 "type": "string",
                 "minLength": 1,
@@ -324,7 +362,7 @@
                 "additionalProperties": false
               }
             },
-            "description": "画像对象。Agent读取活跃度与兴趣；BDI另读取identity_description（1..600字）、psychological_traits和initial_event_opinions（各最多5条、每条1..160字）、initial_emotions（六类0..1强度）。其他扩展字段仅保存。"
+            "description": "画像对象。态度与用户 Agent 引擎读取 opinion_parameters。个人量尺模式读取 opinion_neutral_point。Agent 读取活跃度与兴趣。BDI 还读取身份描述、心理倾向、初始事件观点及初始情绪。"
           },
           "metadata": {
             "type": "object",
@@ -333,8 +371,7 @@
         },
         "additionalProperties": false
       },
-      "minItems": 1,
-      "maxItems": 5000
+      "minItems": 1
     },
     "relations": {
       "type": "array",
@@ -370,8 +407,7 @@
         },
         "additionalProperties": false
       },
-      "minItems": 0,
-      "maxItems": 40000
+      "minItems": 0
     },
     "behavior_rules": {
       "type": "object",
@@ -490,51 +526,5 @@
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "课题一输入课题二的数据结构 v1.0",
-  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。",
-  "allOf": [
-    {
-      "if": {
-        "not": {
-          "properties": {
-            "platform": {
-              "properties": {
-                "platform_id": {
-                  "enum": [
-                    "weibo"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "users": {
-            "maxItems": 2000
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "platform": {
-            "properties": {
-              "platform_id": {
-                "const": "weibo"
-              }
-            }
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "users": {
-            "maxItems": 5000
-          }
-        }
-      }
-    }
-  ]
+  "description": "结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。"
 }

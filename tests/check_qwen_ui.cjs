@@ -16,7 +16,7 @@ async function done(page){await page.waitForFunction(()=>document.querySelector(
 function assertTimedDefaults(request){assert.equal(request.run_until_extinct,false);assert.ok(!Object.hasOwn(request,'steps'));assert.equal(request.time_parameters.duration_minutes,4320)}
 async function ruleFixture(context,dataset){
   const imported=await context.request.post(BASE+'/api/v1/datasets',{data:dataset});assert.equal(imported.status(),201);
-  const request={dataset_id:dataset.dataset_id,content_id:dataset.contents[0].content_id,publisher_ids:[dataset.users[0].user_id],steps:6,random_seed:20261029,engine:'local_agent_demo',opinion_parameters:{confidence_threshold:.5,convergence_rate:.25,endorse_probability:.6,criticize_probability:.2},time_parameters:{step_minutes:30,half_life_minutes:180},agent_parameters:{memory_limit:40,retrieval_count:5,max_posts_per_agent:2,cooldown_steps:2,reflection_interval:3}};
+  const request={dataset_id:dataset.dataset_id,content_id:dataset.contents[0].content_id,publisher_ids:[dataset.users[0].user_id],steps:6,random_seed:20261029,engine:'local_agent_demo',opinion_parameters:{confidence_threshold:.5,convergence_rate:.25,endorse_probability:.6,criticize_probability:.2},time_parameters:{step_minutes:30,half_life_minutes:180},agent_parameters:{memory_limit:1000,retrieval_count:5,reflection_threshold:150}};
   const submitted=await context.request.post(BASE+'/api/v1/simulations',{data:request});assert.equal(submitted.status(),202);const job=await submitted.json();
   for(let attempt=0;attempt<100;attempt++){const response=await context.request.get(BASE+job.status_url),state=await response.json();if(state.status==='completed'){const result=await context.request.get(BASE+job.status_url+'/bundle');return result.json()}assert.notEqual(state.status,'failed');await new Promise(resolve=>setTimeout(resolve,50))}
   throw new Error('rule fixture did not finish');
@@ -71,7 +71,7 @@ async function ruleFixture(context,dataset){
       assert.equal(await page.locator('#maxPostsInput').count(),0);
       await page.locator('#opinionExampleBtn').click();await ready(page);
       assert.equal(Number((await page.locator('#statUsers').textContent()).replaceAll(',','')),sample.users.length);
-      assert.ok((await page.locator('#agentSettingsTitle').textContent()).includes('反思摘要与发表模板仍由程序执行'));
+      assert.equal(await page.locator('#agentSettingsTitle').textContent(),'记忆与反思设置');
     });
     await record('real page requests Qwen and displays individual model progress while controls lock',async()=>{
       release=false;await page.locator('#runBtn').click();
@@ -80,7 +80,7 @@ async function ruleFixture(context,dataset){
       assertTimedDefaults(requests.at(-1));assert.equal(currentRequest.steps,6);assert.ok(!Object.hasOwn(currentRequest.time_parameters,'duration_minutes'));
       assert.ok(!('endpoint' in currentRequest.llm_parameters));assert.ok(!('api_key' in currentRequest.llm_parameters));
       assert.ok((await page.locator('#runStatus').textContent()).includes(sample.users[1].user_id));assert.ok((await page.locator('#runStatus').textContent()).includes('已完成 1 次模型调用'));assert.ok((await page.locator('#runStatus').textContent()).includes('不设总上限'));
-      assert.ok(await page.locator('#cancelBtn').isEnabled());assert.ok(await page.locator('#cooldownInput').isDisabled());
+      assert.ok(await page.locator('#cancelBtn').isEnabled());assert.ok(await page.locator('#reflectionThresholdInput').isDisabled());
       release=true;await done(page);
     });
     await record('Qwen audit summary distinguishes real runtime, action source and unestimated probabilities',async()=>{
@@ -95,7 +95,7 @@ async function ruleFixture(context,dataset){
       const pending=page.waitForEvent('download');await page.locator('#downloadResults').click();const download=await pending,value=JSON.parse(await fs.readFile(await download.path(),'utf8'));assert.deepEqual(value.llm,currentBundle.llm);assert.ok(value.graph.edges.every(edge=>edge.probability===null&&edge.action_probability===null));
     });
     await record('plan edits clear old Qwen records while calls remain unbounded',async()=>{
-      await page.locator('#seedInput').fill('20261030');assert.ok(await page.locator('#llmResults').isHidden());assert.equal(await page.locator('#llmCallCount').textContent(),'—');assert.ok(await page.locator('#apiLlm').isDisabled());await ready(page);
+      await page.locator('#scenarioInput').fill('更新模型测试方案');assert.ok(await page.locator('#llmResults').isHidden());assert.equal(await page.locator('#llmCallCount').textContent(),'—');assert.ok(await page.locator('#apiLlm').isDisabled());await ready(page);
       assert.equal(currentRequest.llm_parameters.max_calls,null);assertTimedDefaults(requests.at(-1));
     });
     await record('missing service and model failures remain failures without rule fallback',async()=>{

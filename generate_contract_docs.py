@@ -2,9 +2,10 @@
 import json
 from pathlib import Path
 from capabilities import service_capabilities
-from api_policy import API_ENDPOINTS, PROMPT_VERSION
-from bdi_policy import BDI_PROMPT_VERSION, EMOTIONS
-from contracts import MAX_RELATIONS, MAX_REQUEST_BYTES, MAX_SUPPORTED_USERS, MAX_USERS, MAX_USERS_BY_PLATFORM, RECOMMENDATION_MODES
+from api_policy import API_ENDPOINTS
+from bdi_policy import EMOTIONS
+from contracts import AGENT_DEFAULTS, AGENT_PARAMETER_BOUNDS, DEMO_API_PROVIDER, OLLAMA_ENGINE, RETIRED_AGENT_PARAMETERS, MAX_REQUEST_BYTES, RECOMMENDATION_MODES
+from opinion_scale import PERSONAL_SCALE
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / 'docs'
@@ -13,6 +14,10 @@ DOCS.mkdir(exist_ok=True)
 IDENTIFIER = {'type': 'string', 'pattern': '^[A-Za-z0-9_-]{1,80}$', 'minLength': 1, 'maxLength': 80}
 ENGINES = ['ic_demo', 'ic_deffuant_demo', 'local_agent_demo', 'ollama_agent_demo']
 OPINION = {'type': 'number', 'minimum': -1, 'maximum': 1}
+OPINION_NEUTRAL_POINT = {'type': 'number', 'exclusiveMinimum': -1, 'exclusiveMaximum': 1,
+                         'description': '用户在参考量尺上视为中立的分数；个人量尺模式下映射为个人分0。'}
+STANCE_PERCEPTION = {'const': PERSONAL_SCALE, 'type': 'string',
+                     'description': '启用接收者个人量尺。网页新任务自动启用；既有 API 请求省略时沿用统一立场分。'}
 PROBABILITY = {'type': 'number', 'minimum': 0, 'maximum': 1}
 
 
@@ -32,6 +37,20 @@ def array(items, minimum=0, maximum=100):
     if maximum is not None:
         result['maxItems'] = maximum
     return result
+
+
+opinion_parameter_properties = {
+    'confidence_threshold': {'type': 'number', 'minimum': 0, 'maximum': 2, 'default': 0.5,
+                             'description': '仅接受与轮初态度差值不大于此值的接触消息。'},
+    'convergence_rate': {**PROBABILITY, 'default': 0.25, 'description': '接收者向可接受消息平均立场靠近的比例。'},
+    'endorse_probability': {**PROBABILITY, 'default': 0.6, 'description': '赞同式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。'},
+    'criticize_probability': {**PROBABILITY, 'default': 0.2, 'description': '反驳式传播倾向。规则引擎用作系数，外部模型读取为行为偏好。'},
+}
+profile_opinion_parameters = {
+    **obj({key: {name: value for name, value in field.items() if name != 'default'}
+           for key, field in opinion_parameter_properties.items()}, []),
+    'description': '画像显式提供的个人参数。缺项使用 simulation.opinion_parameters 中对应的场景默认值。',
+}
 
 
 hotness_reference_point = obj({
@@ -62,18 +81,20 @@ schema = obj({
     'event': obj({'event_id': IDENTIFIER, 'title': text(300), 'fact_anchor': text(8000)}, ['event_id', 'title', 'fact_anchor'], True),
     'contents': array(obj({'content_id': IDENTIFIER, 'modality': {'type': 'string', 'enum': ['text', 'image_text', 'short_video']},
                            'title': text(300), 'text': text(20000, 0),
-                           'stance': {**OPINION, 'description': '对统一话题命题的内容立场；态度引擎所选内容必须提供。'}}, ['content_id', 'modality', 'title', 'text'], True), 1, 30),
+                           'stance': {**OPINION, 'description': '对话题的发布参考立场；态度引擎所选内容必须提供。'}}, ['content_id', 'modality', 'title', 'text'], True), 1, 30),
     'cohorts': array(obj({'cohort_id': IDENTIFIER, 'name': text()}, ['cohort_id', 'name'], True), 1, 100),
     'users': array(obj({'user_id': IDENTIFIER, 'display_name': text(), 'cohort_id': IDENTIFIER,
-                        'role': IDENTIFIER, 'opinion': {**OPINION, 'description': '用户初始态度；态度引擎要求每个用户提供，缺失不补零。'},
+                        'role': IDENTIFIER, 'opinion': {**OPINION, 'description': '用户初始态度。启用个人量尺时视为本人量尺上的分数；态度引擎要求每个用户提供。'},
                         'profile': {'type': 'object', 'properties': {
+                            'opinion_neutral_point': OPINION_NEUTRAL_POINT,
+                            'opinion_parameters': profile_opinion_parameters,
                             'identity_description': text(600), 'psychological_traits': array(text(160), 0, 5),
                             'initial_event_opinions': array(text(160), 0, 5),
-                            'initial_emotions': obj({key: PROBABILITY for key in EMOTIONS}, [])}, 'description': '画像对象。Agent读取活跃度与兴趣；BDI另读取identity_description（1..600字）、psychological_traits和initial_event_opinions（各最多5条、每条1..160字）、initial_emotions（六类0..1强度）。其他扩展字段仅保存。'}},
-                       ['user_id', 'display_name', 'cohort_id', 'role'], True), 1, MAX_SUPPORTED_USERS),
+                            'initial_emotions': obj({key: PROBABILITY for key in EMOTIONS}, [])}, 'description': '画像对象。态度与用户 Agent 引擎读取 opinion_parameters。个人量尺模式读取 opinion_neutral_point。Agent 读取活跃度与兴趣。BDI 还读取身份描述、心理倾向、初始事件观点及初始情绪。'}},
+                       ['user_id', 'display_name', 'cohort_id', 'role'], True), 1, None),
     'relations': array(obj({'source_user_id': IDENTIFIER, 'target_user_id': IDENTIFIER,
                             'activation_probability': {'type': 'number', 'minimum': 0, 'maximum': 1}},
-                           ['source_user_id', 'target_user_id', 'activation_probability'], True), 0, MAX_RELATIONS),
+                           ['source_user_id', 'target_user_id', 'activation_probability'], True), 0, None),
     'behavior_rules': {'type': 'object', 'description': '预留规则元数据，当前不参与概率计算。'},
     'evaluation_reference': {**evaluation_reference,
                              'description': '可选真实观测对照。POSIM热度口径为固定时间窗内原创、转发、评论之和，不含点赞；仅observed或mixed数据集可提供。'},
@@ -83,22 +104,6 @@ schema.update({
     'title': '课题一输入课题二的数据结构 v1.0',
     'description': '结构校验之外，服务还检查唯一ID、引用完整性、重复边、自环、元数据深度和有限数值。文本模态的text不可为空；一个用户归属一个主圈层。态度及两个Agent引擎要求每个用户提供opinion、所选内容提供stance；Agent另按引擎检查计算画像字段。可选evaluation_reference.hotness用于POSIM口径热度曲线对照和Pearson系数，synthetic数据不能冒充真实观测。已注册平台的数据必须使用该平台固定绑定的推荐算法；小红书式推荐可读取所选内容metadata.recommendation_topics和visual_tags人工标签，不识别图像像素。',
 })
-dataset_platform_match = {'properties': {'platform': {'properties': {
-    'platform_id': {'enum': list(MAX_USERS_BY_PLATFORM)},
-}}}}
-schema['allOf'] = [
-    {
-        'if': {'not': dataset_platform_match},
-        'then': {'properties': {'users': {'maxItems': MAX_USERS}}},
-    },
-    *[
-        {
-            'if': {'properties': {'platform': {'properties': {'platform_id': {'const': platform_id}}}}},
-            'then': {'properties': {'users': {'maxItems': max_users}}},
-        }
-        for platform_id, max_users in MAX_USERS_BY_PLATFORM.items()
-    ],
-]
 schema['properties']['contents']['items']['properties']['metadata']['description'] = (
     '可选 recommendation_topics 和 visual_tags 字符串数组，供小红书式实验推荐做人工主题匹配；不包含图像像素识别。'
 )
@@ -108,14 +113,10 @@ schema['properties']['contents']['items']['allOf'] = [{
 }]
 (DOCS / 'input.schema.json').write_text(json.dumps(schema, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
-opinion_parameter_properties = {
-    'confidence_threshold': {'type': 'number', 'minimum': 0, 'maximum': 2, 'default': 0.5,
-                             'description': '仅接受与轮初态度差值不大于此值的接触消息。'},
-    'convergence_rate': {**PROBABILITY, 'default': 0.25, 'description': '接收者向可接受消息平均立场靠近的比例。'},
-    'endorse_probability': {**PROBABILITY, 'default': 0.6, 'description': '赞同式传播概率系数；实际概率还乘以立场接近程度。'},
-    'criticize_probability': {**PROBABILITY, 'default': 0.2, 'description': '反驳式传播概率系数；实际概率还乘以立场差异程度。'},
+opinion_parameters = {
+    **obj(opinion_parameter_properties, []),
+    'description': '场景默认值，用于接收者画像未提供的参数。',
 }
-opinion_parameters = obj(opinion_parameter_properties, [])
 normalized_opinion_parameters = obj(opinion_parameter_properties, opinion_parameter_properties)
 time_parameter_properties = {
     'step_minutes': {'type': 'number', 'minimum': 1, 'maximum': 1440, 'default': 30,
@@ -123,26 +124,29 @@ time_parameter_properties = {
     'half_life_minutes': {'type': 'number', 'minimum': 1, 'maximum': 43200, 'default': 180,
                           'description': '原始信息自首发计龄的指数新鲜度半衰期；转发不重置。'},
     'duration_minutes': {'type': 'number', 'minimum': 1, 'maximum': 43200,
-                         'description': '仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖或待办也继续到时长终点，最后不足整轮时按此时间精确截止。'},
+                         'description': '仅两个Agent引擎支持的模拟总时长。页面默认4320分钟（3天），与半衰期分别设置。服务派生ceil(duration_minutes/step_minutes)轮，允许超过旧100步；没有新帖也继续到时长终点，最后不足整轮时按此时间精确截止。'},
 }
 time_parameters = obj(time_parameter_properties, [])
 normalized_time_parameters = obj(time_parameter_properties, ['step_minutes', 'half_life_minutes'])
+agent_parameter_descriptions = {
+    'memory_limit': '每个用户保留的最近外部接触记忆条数；完整接触账本另行保存。',
+    'retrieval_count': '从接触记忆中检索的条数上限，不得大于memory_limit；BDI可另外纳入当步感知。',
+    'reflection_threshold': '同一用户自上次反思以来的新接触重要性（每条1至10分）累计超过该值时生成规则摘要。',
+}
 agent_parameter_properties = {
-    'memory_limit': {'type': 'integer', 'minimum': 5, 'maximum': 100, 'default': 40,
-                     'description': '每个用户保留的外部接触记忆上限；完整接触账本另行保存。'},
-    'retrieval_count': {'type': 'integer', 'minimum': 1, 'maximum': 10, 'default': 5,
-                        'description': '一次决策最多检索的记忆数，不得大于memory_limit。'},
-    'cooldown_steps': {'type': 'integer', 'minimum': 1, 'maximum': 10, 'default': 2,
-                       'description': '同一用户两次发表之间的最小轮次间隔。'},
-    'reflection_interval': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 3,
-                            'description': '规则反思的轮次间隔；需要至少两条已接触消息作为依据。'},
+    name: {'type': 'integer', 'minimum': limits[0], 'maximum': limits[1],
+           'default': AGENT_DEFAULTS[name], 'description': agent_parameter_descriptions[name]}
+    for name, limits in AGENT_PARAMETER_BOUNDS.items()
 }
 compatible_agent_parameters = {
     **agent_parameter_properties,
-    'max_posts_per_agent': {'deprecated': True, 'description': '供旧请求和历史结果兼容，新任务提交时忽略此字段。'},
+    **{name: {'deprecated': True, 'description': '供旧请求和历史结果兼容，新任务提交时忽略此字段。'}
+       for name in RETIRED_AGENT_PARAMETERS},
 }
 agent_parameters = obj(compatible_agent_parameters, [])
-normalized_agent_parameters = obj(compatible_agent_parameters, agent_parameter_properties)
+normalized_agent_parameters = obj(compatible_agent_parameters, ['memory_limit', 'retrieval_count'])
+normalized_agent_parameters['anyOf'] = [{'required': ['reflection_threshold']},
+                                        {'required': ['cooldown_steps', 'reflection_interval']}]
 # There are only five valid memory limits below the retrieval maximum.
 agent_parameter_constraints = [{
     'if': {'properties': {'memory_limit': {'const': limit}}, 'required': ['memory_limit']},
@@ -162,10 +166,11 @@ recommendation_parameter_properties = {
     'exploration_rate': {**PROBABILITY, 'default': 0.15,
                          'description': '从非最高分候选中探索展示的合成概率。'},
     'open_probability': {**PROBABILITY, 'default': 0.25,
-                         'description': '模拟展示后打开的基础概率；再乘原始话题半衰期新鲜度。不是平台实测CTR。'},
+                         'description': '小红书仿真基础打开概率。微博由用户 Agent 决定是否点开，兼容旧请求中的此字段。'},
 }
 recommendation_parameters = obj(recommendation_parameter_properties, [])
-normalized_recommendation_parameters = obj(recommendation_parameter_properties, recommendation_parameter_properties)
+normalized_recommendation_parameters = obj(recommendation_parameter_properties,
+                                           [name for name in recommendation_parameter_properties if name != 'open_probability'])
 llm_parameter_properties = {
     'provider': {'type': 'string', 'enum': list(API_ENDPOINTS),
                  'description': '外部模型 API 服务商；本机 Ollama 调用已移除，不接受 ollama。'},
@@ -184,15 +189,17 @@ normalized_llm_parameters = obj(llm_parameter_properties, [name for name in llm_
 simulation = obj({
     'dataset_id': IDENTIFIER, 'content_id': IDENTIFIER,
     'platform_id': {**IDENTIFIER, 'description': '指定数据集所属平台。同编号跨平台存在时必须提供。'},
-    'publisher_ids': {**array(IDENTIFIER, 1, MAX_SUPPORTED_USERS), 'uniqueItems': True,
+    'publisher_ids': {**array(IDENTIFIER, 1, None), 'uniqueItems': True,
                       'description': '发布用户必须存在于本次数据集，数量不得超过该数据集的用户数。'},
     'steps': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 43200,
               'description': '旧固定窗口为1..100（省略默认12）；自然模式省略或传null。提供duration_minutes时可省略或传null，由服务派生；若显式提供整数，服务另检查必须等于ceil(duration_minutes/step_minutes)，允许超过100。'},
     'run_until_extinct': {'type': 'boolean', 'default': False,
-                          'description': '仅两个Agent引擎支持的旧自然结束模式。true表示直到无新帖且无待办或用户取消，不能与duration_minutes并用；当前页面使用模拟总时长结束。'},
-    'random_seed': {'type': 'integer', 'minimum': 0, 'maximum': 4294967295, 'default': 20261029},
+                          'description': '仅两个Agent引擎支持的旧自然结束模式。true表示直到无新帖且当前渠道无法继续投递，或用户主动取消，不能与duration_minutes并用；当前页面使用模拟总时长结束。'},
+    'random_seed': {'type': 'integer', 'minimum': 0, 'maximum': 4294967295,
+                    'description': '研究复跑可选字段。新网页任务省略，分享与探索等环节使用系统随机来源。'},
     'engine': {'type': 'string', 'enum': ENGINES, 'default': 'ic_demo'},
     'opinion_parameters': opinion_parameters,
+    'stance_perception': STANCE_PERCEPTION,
     'time_parameters': time_parameters,
     'agent_parameters': agent_parameters,
     'recommendation_parameters': recommendation_parameters,
@@ -202,7 +209,7 @@ simulation = obj({
 simulation['allOf'] = [{
     'if': {'properties': {'engine': {'enum': ['ic_deffuant_demo', 'local_agent_demo', 'ollama_agent_demo']}}, 'required': ['engine']},
     'then': {'description': '服务另检查每个用户有opinion且所选内容有stance。两个Agent引擎补齐时间参数；历史态度引擎省略整个时间对象时仍无衰减。'},
-    'else': {'not': {'anyOf': [{'required': ['opinion_parameters']}, {'required': ['time_parameters']}]}},
+    'else': {'not': {'anyOf': [{'required': [key]} for key in ('opinion_parameters', 'stance_perception', 'time_parameters')]}},
 }, {
     'if': {'properties': {'engine': {'enum': ['local_agent_demo', 'ollama_agent_demo']}}, 'required': ['engine']},
     'then': {'description': '按任务引擎选择本地规则或外部 API 策略；Agent参数缺少项补默认。'},
@@ -265,6 +272,7 @@ metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version
                            'content_effect_modeled': {'type': 'boolean', 'description': '态度与Agent引擎计算显式数值立场；千问引擎另使用本人已见文本作决策，尚无语义准确性验证。'},
                            'opinion_effect_modeled': {'type': 'boolean'}, 'text_semantics_modeled': {'type': 'boolean'},
                            'opinion_parameters': normalized_opinion_parameters,
+                           'stance_perception': STANCE_PERCEPTION,
                            'time_parameters': normalized_time_parameters,
                            'time_decay_modeled': {'type': 'boolean'},
                            'agent_parameters': normalized_agent_parameters,
@@ -296,6 +304,7 @@ metadata = {'type': 'object', 'required': ['engine', 'dataset_id', 'data_version
                            'evaluation_version': text(80),
                            'hotness_reference_available': {'type': 'boolean'},
                            'weibo_engagement_model': text(100),
+                           'weibo_open_policy': {'enum': ['local_rules', 'compatible_api']},
                            'elapsed_time_unit': {'const': 'minute'},
                            'limitations': array({'type': 'string'}, 0, 30)},
             'additionalProperties': True}
@@ -337,7 +346,7 @@ time_item = obj({
     **{k: {'type': 'integer', 'minimum': 0} for k in ['step', 'new_activated_users', 'cumulative_activated_users', 'active_spreaders']},
     'activation_rate': {'type': 'number', 'minimum': 0, 'maximum': 1},
     'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
-    'new_posts': {'type': 'integer', 'minimum': 0, 'maximum': MAX_SUPPORTED_USERS},
+    'new_posts': {'type': 'integer', 'minimum': 0},
     'cumulative_posts': {'type': 'integer', 'minimum': 0},
     'new_impressions': {'type': 'integer', 'minimum': 0},
     'cumulative_impressions': {'type': 'integer', 'minimum': 0},
@@ -361,10 +370,10 @@ node['properties']['activated_at_minutes'] = {'type': ['number', 'null'], 'minim
 edge = obj({'source': IDENTIFIER, 'target': IDENTIFIER, 'step': {'type': 'integer', 'minimum': 1},
             'kind': {'const': 'simulated_activation'}, 'probability': {**PROBABILITY, 'type': ['number', 'null']},
             'action': {'enum': ['endorse', 'criticize', 'comment']}, 'message_stance': OPINION,
-            'contact_probability': PROBABILITY, 'action_probability': {**PROBABILITY, 'type': ['number', 'null']},
+            'contact_probability': {**PROBABILITY, 'type': ['number', 'null']}, 'action_probability': {**PROBABILITY, 'type': ['number', 'null']},
             'probability_kind': {'enum': ['not_estimated', 'conditional_on_display_not_marginal'],
-                                 'description': 'not_estimated表示千问行为概率未估计；conditional_on_display_not_marginal表示推荐模式只记录展示后条件概率，不估计整体传播概率。'},
-            'base_contact_probability': PROBABILITY, 'freshness_factor': PROBABILITY,
+                                 'description': 'not_estimated表示模型行为未估计概率；conditional_on_display_not_marginal表示推荐模式只记录展示后条件概率，不估计整体传播概率。'},
+            'base_contact_probability': {**PROBABILITY, 'type': ['number', 'null']}, 'freshness_factor': PROBABILITY,
             'elapsed_minutes': {'type': 'number', 'minimum': 0},
             'contact_step': {'type': 'integer', 'minimum': 1},
             'contact_elapsed_minutes': {'type': 'number', 'minimum': 0},
@@ -394,7 +403,7 @@ series = {'type': 'object', 'required': ['time_unit', 'items'], 'properties': {
     'step_minutes': {'type': 'number', 'minimum': 1, 'maximum': 1440},
 }, 'additionalProperties': False}
 graph = {'type': 'object', 'required': ['nodes', 'edges'], 'properties': {
-    'graph_type': {'const': 'simulated_activation_forest'}, 'nodes': array(node, 1, MAX_SUPPORTED_USERS), 'edges': array(edge, 0, MAX_SUPPORTED_USERS - 1),
+    'graph_type': {'const': 'simulated_activation_forest'}, 'nodes': array(node, 1, None), 'edges': array(edge, 0, None),
 }, 'additionalProperties': False}
 cohorts = {'type': 'object', 'required': ['population_scope', 'items'], 'properties': {
     'population_scope': {'const': 'imported_users'}, 'deduplication_key': {'const': 'user_id'},
@@ -403,16 +412,19 @@ cohorts = {'type': 'object', 'required': ['population_scope', 'items'], 'propert
 
 opinion_item = obj({
     'user_id': IDENTIFIER, 'initial_opinion': OPINION, 'final_opinion': OPINION,
+    'opinion_neutral_point': OPINION_NEUTRAL_POINT,
+    'opinion_parameter_overrides': profile_opinion_parameters,
     'opinion_change': {'type': 'number', 'minimum': -2, 'maximum': 2},
     'contact_count': {'type': 'integer', 'minimum': 0},
     'update_count': {'type': 'integer', 'minimum': 0},
 }, ['user_id', 'initial_opinion', 'final_opinion', 'opinion_change', 'contact_count', 'update_count'])
 opinion_time = obj({
     'step': {'type': 'integer', 'minimum': 0},
-    'mean_opinion': OPINION, 'mean_absolute_opinion': PROBABILITY,
-    'changed_users': {'type': 'integer', 'minimum': 0, 'maximum': MAX_SUPPORTED_USERS},
+    'mean_opinion': {**OPINION, 'description': '启用个人量尺时，先将各人的态度换算为参考分再取均值。'},
+    'mean_absolute_opinion': {**PROBABILITY, 'description': '启用个人量尺时使用换算后的参考分绝对值。'},
+    'changed_users': {'type': 'integer', 'minimum': 0},
     'contact_count': {'type': 'integer', 'minimum': 0},
-    'updates': {'type': 'integer', 'minimum': 0, 'maximum': MAX_SUPPORTED_USERS},
+    'updates': {'type': 'integer', 'minimum': 0},
     'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
 }, ['step', 'mean_opinion', 'mean_absolute_opinion', 'changed_users', 'contact_count', 'updates'])
 opinion_event = obj({
@@ -420,13 +432,15 @@ opinion_event = obj({
     'opinion_before': OPINION, 'opinion_after': OPINION,
     'contact_count': {'type': 'integer', 'minimum': 1},
     'accepted_message_count': {'type': 'integer', 'minimum': 0},
-    'accepted_mean_stance': {**OPINION, 'type': ['number', 'null']},
+    'accepted_mean_stance': {**OPINION, 'type': ['number', 'null'],
+                             'description': '可接受消息的平均立场。启用个人量尺时使用该接收者的解读分。'},
     'elapsed_minutes': {'type': 'number', 'minimum': 0}, 'freshness_factor': PROBABILITY,
 }, ['target', 'step', 'opinion_before', 'opinion_after', 'contact_count', 'accepted_message_count', 'accepted_mean_stance'])
 opinions = obj({
     'model': {'const': 'deffuant_inspired_one_sided'},
     'parameters': normalized_opinion_parameters, 'content_stance': OPINION,
-    'items': array(opinion_item, 1, MAX_SUPPORTED_USERS), 'timeseries': array(opinion_time, 1, None),
+    'stance_perception': STANCE_PERCEPTION,
+    'items': array(opinion_item, 1, None), 'timeseries': array(opinion_time, 1, None),
     'events': array(opinion_event, 0, None),
 }, ['model', 'parameters', 'content_stance', 'items', 'timeseries', 'events'])
 
@@ -439,6 +453,7 @@ evidence_ids = {**array(IDENTIFIER, 0, 100), 'uniqueItems': True}
 memory = obj({
     'memory_id': IDENTIFIER, 'post_id': IDENTIFIER, 'observation_id': IDENTIFIER,
     'source_user_id': IDENTIFIER, 'step': STEP, 'stance': OPINION,
+    'perceived_stance': {**OPINION, 'description': '记忆持有者按自己的量尺解读到的立场。stance保留帖子参考分。'},
     'importance': PROBABILITY, 'summary': text(25000),
 }, ['memory_id', 'post_id', 'observation_id', 'source_user_id', 'step', 'stance', 'importance', 'summary'])
 reflection = obj({
@@ -501,7 +516,7 @@ decision['allOf'] = [{
 }]
 agents = obj({
     'policy': {'enum': ['local_rules', 'compatible_api', 'ollama_qwen25']}, 'parameters': normalized_agent_parameters,
-    'items': array(agent_item, 1, MAX_SUPPORTED_USERS), 'decisions': array(decision, 0, None),
+    'items': array(agent_item, 1, None), 'decisions': array(decision, 0, None),
 }, ['policy', 'parameters', 'items', 'decisions'])
 post = obj({
     'post_id': IDENTIFIER, 'author_id': IDENTIFIER, 'parent_post_id': NULL_ID,
@@ -520,8 +535,9 @@ post_edge = obj({
 observation = obj({
     'observation_id': IDENTIFIER, 'memory_id': IDENTIFIER, 'post_id': IDENTIFIER,
     'source_user_id': IDENTIFIER, 'target_user_id': IDENTIFIER,
-    'step': STEP, 'elapsed_minutes': MINUTES, 'base_contact_probability': PROBABILITY,
-    'contact_probability': PROBABILITY, 'freshness_factor': PROBABILITY,
+    'step': STEP, 'elapsed_minutes': MINUTES, 'base_contact_probability': {**PROBABILITY, 'type': ['number', 'null']},
+    'contact_probability': {**PROBABILITY, 'type': ['number', 'null']}, 'freshness_factor': PROBABILITY,
+    'perceived_stance': {**OPINION, 'description': '该接收者对已接触帖子的解读分，按接收者量尺计算。'},
     'delivery_channel': {'enum': ['share', 'relation', 'recommendation']}, 'impression_id': NULL_ID,
     'ranking_score': {'type': 'number', 'minimum': 0, 'maximum': 1,
                       'description': '启发式排序分，不是行为或传播概率。'},
@@ -545,7 +561,13 @@ recommendation_impression = obj({
     'rank_position': {'type': 'integer', 'minimum': 1, 'maximum': 5},
     'configured_open_probability': PROBABILITY, 'score_multiplier': {'type': 'number', 'minimum': 0},
     'position_bias': PROBABILITY, 'session_fatigue': PROBABILITY,
-    'base_contact_probability': PROBABILITY, 'contact_probability': PROBABILITY,
+    'base_contact_probability': {**PROBABILITY, 'type': ['number', 'null']},
+    'contact_probability': {**PROBABILITY, 'type': ['number', 'null']},
+    'open_decision': obj({
+        'source': {'enum': ['local_rules', 'compatible_api']},
+        'action': {'enum': ['open', 'skip', 'undecided']}, 'reason': text(120),
+        'model_call_id': NULL_ID,
+    }, ['source', 'action', 'reason']),
     'opened': {'type': 'boolean', 'description': '模拟打开后才生成 observation 和个人记忆；展示本身不等于打开。'},
     'feedback_event_id': IDENTIFIER,
 }, ['impression_id', 'target_user_id', 'post_id', 'source_user_id', 'channel', 'step', 'elapsed_minutes',
@@ -592,17 +614,17 @@ llm_call = obj({
     'request': {'type': 'object', 'additionalProperties': True, 'description': '实际发往所选外部模型 API 的请求；含本用户的受限上下文与输出schema。'},
     'response': {'type': ['object', 'null'], 'additionalProperties': True, 'description': '实际外部模型 API 响应；无响应的失败请求为null。'},
     'elapsed_seconds': {'type': 'number', 'minimum': 0},
-    'stage': {'enum': ['belief', 'desire', 'intention']},
+    'stage': {'enum': ['belief', 'desire', 'intention', 'recommendation_open']},
     'stage_output': {'type': ['object', 'null'], 'additionalProperties': True},
     'attempt': {'type': 'integer', 'minimum': 1, 'maximum': 3},
     'validation_issues': validation_issues, 'repairs': validation_repairs,
     'skipped': {'type': 'boolean'},
-    'decision': {'type': ['object', 'null'], 'additionalProperties': True, 'description': '适配并核验的策略提案；失败时为null，内部计划／概率标记可保留。'},
+    'decision': {'type': ['object', 'null'], 'additionalProperties': True, 'description': '适配并核验的策略提案；失败时为null，内部概率标记可保留。'},
     'error': {'anyOf': [llm_call_error, {'type': 'null'}]},
 }, ['call_id', 'user_id', 'step', 'request', 'response', 'elapsed_seconds', 'decision', 'error'])
 llm = obj({
     'provider': {'enum': list(API_ENDPOINTS)}, 'model': text(100),
-    'model_digest': text(200, 0), 'prompt_version': {'enum': [PROMPT_VERSION, BDI_PROMPT_VERSION]},
+    'model_digest': text(200, 0), 'prompt_version': text(200),
     'endpoint': text(500),
     'parameters': normalized_llm_parameters,
     'cognitive_architecture': {'enum': ['direct', 'posim_bdi']},
@@ -661,7 +683,7 @@ job_list = obj({
 job_list['description'] = '当前服务运行目录中已恢复或创建的任务摘要，按创建时间从新到旧排列；不分页，不触发推理或新建任务。'
 
 
-def endpoint(tag, summary_text, success_code='200', output=None, input_name=None, job=False, api_key=False):
+def endpoint(tag, summary_text, success_code='200', output=None, input_name=None, job=False, api_key=False, request_size_limit=True):
     item = {'tags': [tag], 'summary': summary_text,
             'responses': {success_code: response(output or {'type': 'object'})}}
     if input_name:
@@ -671,10 +693,11 @@ def endpoint(tag, summary_text, success_code='200', output=None, input_name=None
     if api_key:
         item.setdefault('parameters', []).append({'in': 'header', 'name': 'X-Model-Api-Key', 'required': True,
                                                   'schema': {'type': 'string', 'minLength': 1, 'maxLength': 512},
-                                                  'description': '所选外部模型 API 的密钥；只在本任务内存中使用，不写入请求快照、审计或结果。'})
+                                                  'description': '本次任务的 DeepSeek API 密钥，仅在任务内存中使用。'})
     for code, description in [('400', 'JSON语法错误'), ('404', '资源不存在'), ('409', '数据集编号冲突或结果尚未完成'),
                               ('413', f'请求超过{MAX_REQUEST_BYTES // (1024 * 1024)} MiB'), ('415', '请求类型应为application/json'), ('422', '字段或引用校验失败'), ('429', '演示队列已满')]:
-        item['responses'][code] = response(ref('Error'), description)
+        if code != '413' or request_size_limit:
+            item['responses'][code] = response(ref('Error'), description)
     return item
 
 
@@ -702,15 +725,15 @@ metadata['properties'].update(activity_model={'const': 'hawkes_circadian_v1'}, a
                                activity_parameters=activity_parameters)
 for key in ('online_sessions', 'unique_online_users', 'pending_share_deliveries'):
     summary['properties'][key] = {'type': 'integer', 'minimum': 0}
-time_item['properties'].update(online_users={'type': 'integer', 'minimum': 0, 'maximum': MAX_SUPPORTED_USERS},
-                               expected_online_users={'type': 'number', 'minimum': 0, 'maximum': MAX_SUPPORTED_USERS},
+time_item['properties'].update(online_users={'type': 'integer', 'minimum': 0},
+                               expected_online_users={'type': 'number', 'minimum': 0},
                                circadian_factor={'type': 'number', 'minimum': 0})
 activity_row = obj({
     'step': {'type': 'integer', 'minimum': 1}, 'elapsed_minutes': {'type': 'number', 'minimum': 0},
     'clock_hour': {'type': 'number', 'minimum': 0, 'exclusiveMaximum': 24},
-    'online_user_ids': {**array(IDENTIFIER, 0, MAX_SUPPORTED_USERS), 'uniqueItems': True},
-    'online_users': {'type': 'integer', 'minimum': 0, 'maximum': MAX_SUPPORTED_USERS},
-    'expected_online_users': {'type': 'number', 'minimum': 0, 'maximum': MAX_SUPPORTED_USERS},
+    'online_user_ids': {**array(IDENTIFIER, 0, None), 'uniqueItems': True},
+    'online_users': {'type': 'integer', 'minimum': 0},
+    'expected_online_users': {'type': 'number', 'minimum': 0},
     **{key: {'type': 'number', 'minimum': 0} for key in
        ('excitation_mass', 'baseline_hazard', 'excitation_hazard', 'circadian_factor')},
 }, ['step', 'elapsed_minutes', 'clock_hour', 'online_user_ids', 'online_users', 'expected_online_users',
@@ -814,15 +837,28 @@ platform_catalog = obj({
     }, ['platform_id', 'name', 'recommendation_mode', 'recommendation_name', 'datasets']), 1, None),
     'errors': array({'type': 'object', 'additionalProperties': True}, 0, None),
 }, ['items', 'errors'])
+weibo_plan_index = obj({
+    'items': array(obj({
+        'content_id': IDENTIFIER, 'title': text(300), 'publish_time': text(80), 'source_url': text(1000),
+        'candidate_labels': array(text(200), 1, 100),
+    }, ['content_id', 'title', 'publish_time', 'source_url', 'candidate_labels']), 0, None),
+}, ['items'])
 platform_query = {'in': 'query', 'name': 'platform_id', 'required': False, 'schema': IDENTIFIER}
 spec = {
     'openapi': '3.1.0',
-    'info': {'title': '课题二输入输出接口 Demo', 'version': '2.7.0',
-             'description': '课题一标准JSON输入，课题三候选方案与结果接口。网页按平台注册表选择数据：平台用户画像数据和推荐算法固定绑定，首版只支持小红书；合成数据与课题一真实数据使用独立目录。当前页面以2,000名合成用户、外部模型 API（OpenAI/DeepSeek/通义）和可设置的模拟总时长运行，默认3天；本机 Ollama 调用已移除，POST /simulations 必须提供 X-Model-Api-Key。小红书式推荐是公开研究启发的实验近似，模拟展示、打开、合成观看／点赞／收藏／不感兴趣和后续Agent发表分开记录；权重与反馈概率未经校准，不是平台私有算法或真实行为。历史固定步数、自然模式和旧数据请求继续兼容。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。'},
+    'info': {'title': '课题二输入输出接口 Demo', 'version': '2.8.0',
+             'description': '课题一标准JSON输入，课题三候选方案与结果接口。网页按平台注册表选择数据：平台用户画像数据和推荐算法固定绑定，首版只支持小红书；合成数据与课题一真实数据使用独立目录。当前页面使用 DeepSeek API，模拟总时长默认3天。POST /simulations 仅接受 DeepSeek 仿真，提交时必须提供 X-Model-Api-Key。小红书式推荐是公开研究启发的实验近似，模拟展示、打开、合成观看／点赞／收藏／不感兴趣和后续Agent发表分开记录；权重与反馈概率未经校准，不是平台私有算法或真实行为。接口保留固定步数和自然结束模式。历史任务仍可读取。模拟路径不等于真实曝光或转发，LLM决策不当作行为概率估计。'},
     'servers': [{'url': 'http://127.0.0.1:8765', 'description': '默认本机地址；若端口占用，以启动器实际显示地址为准。'}],
     'paths': {
         '/api/v1/health': {'get': endpoint('服务信息', '读取本机服务身份与健康状态')},
         '/api/v1/platforms': {'get': endpoint('课题一输入', '读取平台注册表、固定推荐算法和可选数据集', output=ref('PlatformCatalog'))},
+        '/api/v1/platforms/weibo/release-plans': {
+            'get': endpoint('课题一输入', '读取微博历史原帖待发布方案索引', output=weibo_plan_index),
+        },
+        '/api/v1/platforms/weibo/release-plans/{content_id}': {'get': {
+            **endpoint('课题一输入', '将一条微博待发布方案组装为仿真输入', output=ref('Dataset')),
+            'parameters': [{'in': 'path', 'name': 'content_id', 'required': True, 'schema': IDENTIFIER}],
+        }},
         '/api/v1/platforms/{platform_id}/datasets/{dataset_id}': {'get': {
             **endpoint('课题一输入', '读取与所选平台绑定的合成或真实数据集', output=ref('Dataset')),
             'parameters': [
@@ -833,7 +869,7 @@ spec = {
         '/api/v1/capabilities': {'get': endpoint('服务信息', '调用前读取模型能力、限制与指标口径', output=ref('Capabilities'))},
         '/api/v1/input-schema': {'get': endpoint('服务信息', '读取课题一输入的JSON Schema')},
         '/api/v1/openapi.json': {'get': endpoint('服务信息', '读取本接口说明')},
-        '/api/v1/datasets': {'post': endpoint('课题一输入', '导入标准数据集', '201', output=ref('ImportReceipt'), input_name='Dataset')},
+        '/api/v1/datasets': {'post': endpoint('课题一输入', '导入标准数据集', '201', output=ref('ImportReceipt'), input_name='Dataset', request_size_limit=False)},
         '/api/v1/datasets/{dataset_id}': {'get': {
             **endpoint('课题一输入', '读取已导入数据集', output=ref('Dataset')),
             'parameters': [{'in': 'path', 'name': 'dataset_id', 'required': True, 'schema': IDENTIFIER}, platform_query],
@@ -847,10 +883,10 @@ spec = {
             **endpoint('课题三输出', '按可选平台筛选已保存的任务与摘要', output=ref('JobList')),
             'parameters': [platform_query],
         },
-                              'post': endpoint('课题三输出', '提交候选发布方案', '202', api_key=True, output={
+                              'post': endpoint('课题三输出', '提交 DeepSeek 仿真方案', '202', api_key=True, output={
             'type': 'object', 'required': ['job_id', 'status', 'status_url'], 'properties': {
                 'job_id': {'type': 'string'}, 'status': {'enum': ['queued']}, 'status_url': {'type': 'string'},
-            }}, input_name='SimulationRequest')},
+            }}, input_name='DeepSeekSimulationRequest')},
         '/api/v1/simulations/{job_id}': {
             'get': endpoint('课题三输出', '查询运行状态与摘要', job=True, output=ref('JobState')),
             'delete': endpoint('课题三输出', '删除指定的已完成、已停止或失败的模拟记录及保存结果；运行中的任务返回409', job=True, output=ref('DeleteReceipt')),
@@ -870,6 +906,11 @@ spec = {
     },
     'components': {'schemas': {
         'Dataset': dataset_schema, 'SimulationRequest': simulation, 'Error': error, 'Metadata': metadata, 'Summary': summary,
+        'DeepSeekSimulationRequest': {'allOf': [ref('SimulationRequest'), {
+            'type': 'object', 'required': ['engine', 'llm_parameters'],
+            'properties': {'engine': {'const': OLLAMA_ENGINE},
+                           'llm_parameters': {'properties': {'provider': {'const': DEMO_API_PROVIDER}}}},
+        }]},
         'ImportReceipt': import_receipt, 'Capabilities': capabilities_schema, 'PlatformCatalog': platform_catalog,
         'OpinionParameters': normalized_opinion_parameters, 'Opinions': opinions,
         'TimeParameters': normalized_time_parameters,

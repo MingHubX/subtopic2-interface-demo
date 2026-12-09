@@ -10,7 +10,7 @@ import json
 import math
 
 BDI_VERSION = "posim-social-bdi-adapter-3-step-batch-phase-parallel"
-BDI_PROMPT_VERSION = "yunnan-posim-bdi-1.2-step-batch"
+BDI_PROMPT_VERSION = "yunnan-posim-bdi-1.3-step-batch"
 EMOTIONS = ("happiness", "sadness", "anger", "fear", "surprise", "disgust")
 EMOTION_HALF_LIFE_MINUTES = 180.0  # An explicit, uncalibrated adapter assumption.
 
@@ -138,6 +138,10 @@ def _run_stage(policy, session, stage, rng):
             "只使用本人本次可见信息；不得创造事实、来源或未来事件；不从地区、年龄或职业推断立场。"
             "数值态度由环境更新，不得自行改写。返回符合结构的JSON，不输出完整思维过程。"
             + instructions[stage])
+        if any("perceived_stance" in source for source in session["visible"]["received_sources"]):
+            system += "stance是帖子参考分，perceived_stance是本人量尺上的解读。判断与自己的数值态度有多接近时使用perceived_stance。"
+        if stage in ("desire", "intention") and ctx.get("opinion_parameter_overrides"):
+            system += "结合本人在behavior_preferences中的赞同转发和反驳倾向（endorse_probability、criticize_probability）及已见证据。"
         if correction:
             system += "上一次响应未通过校验，请按纠错信息重新输出完整JSON。"
         payload = {"stage": stage, "context": session["visible"],
