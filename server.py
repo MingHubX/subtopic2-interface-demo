@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import logging
@@ -67,6 +68,9 @@ def write_json(path, value):
 
 
 def read_json(path):
+    if path.suffix == '.gz':
+        with gzip.open(path, 'rt', encoding='utf-8') as stream:
+            return json.load(stream)
     with path.open(encoding='utf-8') as stream:
         return json.load(stream)
 
@@ -193,30 +197,41 @@ class Store:
             root = root / platform_id
         return root / (dataset_id + '.json')
 
+    def _weibo_population_files(self):
+        roots = (self.runtime / 'populations' / 'weibo', ROOT / POPULATION_FILE.parent)
+        populations = {}
+        for root in roots:
+            for manifest in sorted(root.glob('*.manifest.json')):
+                try:
+                    item = read_json(manifest)
+                    identifier = item['population_id']
+                    if (not ID_PATTERN.fullmatch(identifier)
+                            or manifest.name != identifier + '.manifest.json'
+                            or not isinstance(item['users'], int) or item['users'] < 1):
+                        continue
+                    path = root / (identifier + '.json')
+                    if not path.is_file():
+                        path = root / (identifier + '.json.gz')
+                    if path.is_file():
+                        populations.setdefault(identifier, (item['users'], path))
+                except (OSError, TypeError, ValueError, KeyError):
+                    logging.warning('Invalid Weibo population manifest: %s', manifest)
+        return populations
+
     def weibo_populations(self):
-        """Return local population choices without loading the user and edge arrays."""
-        options = []
-        for path in sorted((self.runtime / 'populations' / 'weibo').glob('*.manifest.json')):
-            try:
-                item = read_json(path)
-                identifier = item['population_id']
-                if path.name != identifier + '.manifest.json' or not ID_PATTERN.fullmatch(identifier):
-                    continue
-                if (not isinstance(item['users'], int) or item['users'] < 1
-                        or not path.with_name(identifier + '.json').is_file()):
-                    continue
-                options.append({'population_id': identifier, 'users': item['users']})
-            except (OSError, TypeError, ValueError, KeyError):
-                logging.warning('Invalid Weibo population manifest: %s', path)
-        return options
+        """Return population choices without loading the user and edge arrays."""
+        return [
+            {'population_id': identifier, 'users': users}
+            for identifier, (users, _) in sorted(self._weibo_population_files().items())
+        ]
 
     def with_weibo_population(self, dataset, identifier):
-        option = next((item for item in self.weibo_populations() if item['population_id'] == identifier), None)
+        option = self._weibo_population_files().get(identifier)
         if option is None or dataset['platform']['platform_id'] != 'weibo':
             raise APIError(404, 'population_not_found', '没有找到该微博人群。')
-        path = self.runtime / 'populations' / 'weibo' / (identifier + '.json')
+        users, path = option
         population = validate_dataset(read_json(path))
-        if population['platform']['platform_id'] != 'weibo' or len(population['users']) != option['users']:
+        if population['platform']['platform_id'] != 'weibo' or len(population['users']) != users:
             raise APIError(422, 'population_mismatch', '微博人群文件与目录信息不一致。')
 
         fingerprint = content_hash([dataset['dataset_id'], dataset['data_version'],
@@ -232,7 +247,7 @@ class Store:
             simulation_sample={'source_dataset_id': dataset['dataset_id'], 'source_data_version': dataset['data_version'],
                                'source_users': len(dataset['users'])},
             weibo_population={'population_id': identifier, 'data_version': population['data_version'],
-                              'users': option['users'], 'source': population['provenance'].get('source', '')},
+                              'users': users, 'source': population['provenance'].get('source', '')},
         )
         region_calibration = population.get('metadata', {}).get('region_calibration')
         if isinstance(region_calibration, dict):
@@ -244,7 +259,7 @@ class Store:
             'provenance': {
                 **provenance,
                 'kind': 'synthetic' if provenance['kind'] == 'synthetic' else 'mixed',
-                'description': f"保留原数据集的事件、内容及观测对照，使用 {option['users']:,} 名合成用户及其关注网络。",
+                'description': f"保留原数据集的事件、内容及观测对照，使用 {users:,} 名合成用户及其关注网络。",
                 'metadata': {**provenance.get('metadata', {}), 'synthetic_users': True, 'synthetic_relations': True},
             },
             'users': population['users'],

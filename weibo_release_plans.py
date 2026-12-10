@@ -14,7 +14,7 @@ from platform_registry import WEIBO_RECOMMENDATION_MODE
 
 
 PLAN_FILE = Path("data/local/weibo/release_plans/weibo-release-plans-v2.json")
-POPULATION_FILE = Path("data/synthetic/weibo/weibo-synthetic-55100-20261208.json")
+POPULATION_FILE = Path("data/synthetic/weibo/populations/weibo-synthetic-55100-20261208.json.gz")
 PLAN_DATA_VERSION = "delivery-v1-release-plan-2"
 DEFAULT_DURATION_MINUTES = 3 * 1440
 SNAPSHOT_FIELDS = ("snapshot_at", "like", "share", "comment", "collect", "play")
