@@ -1,0 +1,2278 @@
+[
+  {
+    "user_id": "WB13527",
+    "display_name": "在月台捡叶子的阿旸",
+    "basic_attributes": {
+      "age": 20,
+      "age_group": "22岁及以下",
+      "gender": "女性",
+      "education_level": "大专",
+      "occupation": "在校学生",
+      "region": "浙江"
+    },
+    "interests": {
+      "primary_community_id": "C01",
+      "secondary_community_ids": [
+        "C06"
+      ],
+      "interest_tags": [
+        "漫画",
+        "综艺"
+      ],
+      "topic_attention_weights": {
+        "漫画": 0.232,
+        "综艺": 0.768
+      },
+      "content_format_preferences": {
+        "文字": 0.179,
+        "图文": 0.171,
+        "短视频": 0.271,
+        "长视频": 0.188,
+        "直播": 0.191
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 17,
+      "daily_active_probability": 0.5666666666666667,
+      "hourly_activity_weights": [
+        0.00661,
+        0.00661,
+        0.00661,
+        0.00661,
+        0.00661,
+        0.00668,
+        0.0072,
+        0.00978,
+        0.01804,
+        0.03478,
+        0.05519,
+        0.06829,
+        0.0693,
+        0.06268,
+        0.05385,
+        0.0474,
+        0.04851,
+        0.05919,
+        0.07491,
+        0.08706,
+        0.08841,
+        0.07752,
+        0.05886,
+        0.0393
+      ],
+      "view_probability_given_exposure": 0.2505,
+      "like_probability_given_view": 0.0544,
+      "comment_probability_given_view": 0.012,
+      "repost_probability_given_view": 0.0083,
+      "expected_original_posts_per_active_day": 0.3326,
+      "interaction_multiplier_by_format": {
+        "文字": 0.912,
+        "图文": 0.875,
+        "短视频": 1.387,
+        "长视频": 0.963,
+        "直播": 0.975
+      }
+    },
+    "social_network": {
+      "role": "偶尔互动者",
+      "subgroup_id": "C01-G13",
+      "following_count": 14,
+      "follower_count": 7,
+      "total_degree": 21,
+      "influence_proxy": 0.3395
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.496,
+      "sharing_willingness": 0.129,
+      "stance_topic": null,
+      "initial_stance_prior": 0.17,
+      "stance_strength": 0.17,
+      "peer_opinion_sensitivity": 0.58,
+      "repeat_exposure_sensitivity": 0.557,
+      "timeliness_half_life_hours": 23.61
+    }
+  },
+  {
+    "user_id": "WB16851",
+    "display_name": "图书馆的柚皮想放假",
+    "basic_attributes": {
+      "age": 28,
+      "age_group": "23–30岁",
+      "gender": "男性",
+      "education_level": "本科",
+      "occupation": "自由职业者",
+      "region": "广西"
+    },
+    "interests": {
+      "primary_community_id": "C01",
+      "secondary_community_ids": [
+        "C03",
+        "C09"
+      ],
+      "interest_tags": [
+        "计算机",
+        "金融",
+        "综艺"
+      ],
+      "topic_attention_weights": {
+        "计算机": 0.19,
+        "金融": 0.205,
+        "综艺": 0.605
+      },
+      "content_format_preferences": {
+        "文字": 0.157,
+        "图文": 0.199,
+        "短视频": 0.24,
+        "长视频": 0.185,
+        "直播": 0.219
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 20,
+      "daily_active_probability": 0.6666666666666666,
+      "hourly_activity_weights": [
+        0.00666,
+        0.00666,
+        0.00666,
+        0.00682,
+        0.00778,
+        0.01168,
+        0.02154,
+        0.036,
+        0.04577,
+        0.04417,
+        0.03843,
+        0.03949,
+        0.04691,
+        0.05192,
+        0.04969,
+        0.04449,
+        0.04464,
+        0.05444,
+        0.07068,
+        0.08513,
+        0.08985,
+        0.08184,
+        0.06441,
+        0.04434
+      ],
+      "view_probability_given_exposure": 0.4576,
+      "like_probability_given_view": 0.0554,
+      "comment_probability_given_view": 0.0086,
+      "repost_probability_given_view": 0.0062,
+      "expected_original_posts_per_active_day": 0.184,
+      "interaction_multiplier_by_format": {
+        "文字": 0.85,
+        "图文": 1.075,
+        "短视频": 1.3,
+        "长视频": 1.0,
+        "直播": 1.188
+      }
+    },
+    "social_network": {
+      "role": "偶尔互动者",
+      "subgroup_id": "C01-G14",
+      "following_count": 18,
+      "follower_count": 2,
+      "total_degree": 20,
+      "influence_proxy": 0.2382
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.214,
+      "sharing_willingness": 0.228,
+      "stance_topic": null,
+      "initial_stance_prior": -0.233,
+      "stance_strength": 0.233,
+      "peer_opinion_sensitivity": 0.349,
+      "repeat_exposure_sensitivity": 0.497,
+      "timeliness_half_life_hours": 30.692
+    }
+  },
+  {
+    "user_id": "WB35575",
+    "display_name": "韩慕言啊",
+    "basic_attributes": {
+      "age": 21,
+      "age_group": "22岁及以下",
+      "gender": "男性",
+      "education_level": "大专",
+      "occupation": "在校学生",
+      "region": "四川"
+    },
+    "interests": {
+      "primary_community_id": "C02",
+      "secondary_community_ids": [
+        "C10"
+      ],
+      "interest_tags": [
+        "交通出行",
+        "电竞赛事"
+      ],
+      "topic_attention_weights": {
+        "交通出行": 0.203,
+        "电竞赛事": 0.797
+      },
+      "content_format_preferences": {
+        "文字": 0.211,
+        "图文": 0.197,
+        "短视频": 0.241,
+        "长视频": 0.152,
+        "直播": 0.199
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 14,
+      "daily_active_probability": 0.4666666666666667,
+      "hourly_activity_weights": [
+        0.00663,
+        0.00663,
+        0.00663,
+        0.00662,
+        0.00664,
+        0.00682,
+        0.0079,
+        0.0123,
+        0.02363,
+        0.04149,
+        0.05754,
+        0.06394,
+        0.06258,
+        0.05819,
+        0.05185,
+        0.04622,
+        0.04716,
+        0.0576,
+        0.07355,
+        0.08649,
+        0.08897,
+        0.079,
+        0.06069,
+        0.04093
+      ],
+      "view_probability_given_exposure": 0.422,
+      "like_probability_given_view": 0.0313,
+      "comment_probability_given_view": 0.0073,
+      "repost_probability_given_view": 0.0103,
+      "expected_original_posts_per_active_day": 0.0719,
+      "interaction_multiplier_by_format": {
+        "文字": 1.125,
+        "图文": 1.05,
+        "短视频": 1.288,
+        "长视频": 0.812,
+        "直播": 1.062
+      }
+    },
+    "social_network": {
+      "role": "偶尔互动者",
+      "subgroup_id": "C02-G03",
+      "following_count": 15,
+      "follower_count": 4,
+      "total_degree": 19,
+      "influence_proxy": 0.2673
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.43,
+      "sharing_willingness": 0.36,
+      "stance_topic": null,
+      "initial_stance_prior": 0.092,
+      "stance_strength": 0.092,
+      "peer_opinion_sensitivity": 0.808,
+      "repeat_exposure_sensitivity": 0.327,
+      "timeliness_half_life_hours": 28.35
+    }
+  },
+  {
+    "user_id": "WB54193",
+    "display_name": "蜜柚在公交站_喝汽水",
+    "basic_attributes": {
+      "age": 19,
+      "age_group": "22岁及以下",
+      "gender": "女性",
+      "education_level": "高中及以下",
+      "occupation": "网约车司机",
+      "region": "湖北"
+    },
+    "interests": {
+      "primary_community_id": "C02",
+      "secondary_community_ids": [
+        "C08",
+        "C04"
+      ],
+      "interest_tags": [
+        "高考",
+        "社会事件",
+        "网络游戏"
+      ],
+      "topic_attention_weights": {
+        "高考": 0.203,
+        "社会事件": 0.216,
+        "网络游戏": 0.581
+      },
+      "content_format_preferences": {
+        "文字": 0.183,
+        "图文": 0.186,
+        "短视频": 0.24,
+        "长视频": 0.21,
+        "直播": 0.181
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 7,
+      "daily_active_probability": 0.23333333333333334,
+      "hourly_activity_weights": [
+        0.0067,
+        0.0067,
+        0.0067,
+        0.0067,
+        0.00676,
+        0.00722,
+        0.00951,
+        0.01683,
+        0.03123,
+        0.04765,
+        0.05676,
+        0.05754,
+        0.05648,
+        0.05489,
+        0.04969,
+        0.04294,
+        0.04175,
+        0.05057,
+        0.0669,
+        0.083,
+        0.09045,
+        0.0851,
+        0.06907,
+        0.04886
+      ],
+      "view_probability_given_exposure": 0.2105,
+      "like_probability_given_view": 0.0321,
+      "comment_probability_given_view": 0.0043,
+      "repost_probability_given_view": 0.0043,
+      "expected_original_posts_per_active_day": 0.047,
+      "interaction_multiplier_by_format": {
+        "文字": 0.963,
+        "图文": 0.975,
+        "短视频": 1.262,
+        "长视频": 1.1,
+        "直播": 0.95
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C02-G07",
+      "following_count": 16,
+      "follower_count": 20,
+      "total_degree": 36,
+      "influence_proxy": 0.4017
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.664,
+      "sharing_willingness": 0.189,
+      "stance_topic": null,
+      "initial_stance_prior": -0.523,
+      "stance_strength": 0.523,
+      "peer_opinion_sensitivity": 0.439,
+      "repeat_exposure_sensitivity": 0.26,
+      "timeliness_half_life_hours": 12.381
+    }
+  },
+  {
+    "user_id": "WB07222",
+    "display_name": "曾澄明同学",
+    "basic_attributes": {
+      "age": 28,
+      "age_group": "23–30岁",
+      "gender": "女性",
+      "education_level": "本科",
+      "occupation": "平面设计师",
+      "region": "陕西"
+    },
+    "interests": {
+      "primary_community_id": "C03",
+      "secondary_community_ids": [
+        "C10",
+        "C01"
+      ],
+      "interest_tags": [
+        "新能源汽车",
+        "明星",
+        "计算机"
+      ],
+      "topic_attention_weights": {
+        "新能源汽车": 0.208,
+        "明星": 0.238,
+        "计算机": 0.554
+      },
+      "content_format_preferences": {
+        "文字": 0.213,
+        "图文": 0.251,
+        "短视频": 0.184,
+        "长视频": 0.186,
+        "直播": 0.166
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 9,
+      "daily_active_probability": 0.3,
+      "hourly_activity_weights": [
+        0.00662,
+        0.00662,
+        0.00669,
+        0.00719,
+        0.0096,
+        0.01691,
+        0.03015,
+        0.04245,
+        0.04374,
+        0.03556,
+        0.03051,
+        0.03558,
+        0.04573,
+        0.05187,
+        0.05039,
+        0.04618,
+        0.04749,
+        0.05804,
+        0.07393,
+        0.08666,
+        0.08883,
+        0.0786,
+        0.06018,
+        0.04048
+      ],
+      "view_probability_given_exposure": 0.5095,
+      "like_probability_given_view": 0.032,
+      "comment_probability_given_view": 0.0109,
+      "repost_probability_given_view": 0.0077,
+      "expected_original_posts_per_active_day": 0.0391,
+      "interaction_multiplier_by_format": {
+        "文字": 1.075,
+        "图文": 1.262,
+        "短视频": 0.925,
+        "长视频": 0.938,
+        "直播": 0.838
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C03-G29",
+      "following_count": 13,
+      "follower_count": 3,
+      "total_degree": 16,
+      "influence_proxy": 0.2139
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.089,
+      "sharing_willingness": 0.25,
+      "stance_topic": null,
+      "initial_stance_prior": 0.591,
+      "stance_strength": 0.591,
+      "peer_opinion_sensitivity": 0.529,
+      "repeat_exposure_sensitivity": 0.424,
+      "timeliness_half_life_hours": 31.53
+    }
+  },
+  {
+    "user_id": "WB18316",
+    "display_name": "宿舍楼下的Aki",
+    "basic_attributes": {
+      "age": 23,
+      "age_group": "23–30岁",
+      "gender": "男性",
+      "education_level": "本科",
+      "occupation": "财务会计",
+      "region": "福建"
+    },
+    "interests": {
+      "primary_community_id": "C03",
+      "secondary_community_ids": [
+        "C02"
+      ],
+      "interest_tags": [
+        "电竞赛事",
+        "科技新闻"
+      ],
+      "topic_attention_weights": {
+        "电竞赛事": 0.219,
+        "科技新闻": 0.781
+      },
+      "content_format_preferences": {
+        "文字": 0.183,
+        "图文": 0.225,
+        "短视频": 0.211,
+        "长视频": 0.187,
+        "直播": 0.194
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 15,
+      "daily_active_probability": 0.5,
+      "hourly_activity_weights": [
+        0.00657,
+        0.00657,
+        0.00661,
+        0.00692,
+        0.00859,
+        0.01431,
+        0.02625,
+        0.0399,
+        0.04486,
+        0.03896,
+        0.03323,
+        0.03668,
+        0.04604,
+        0.05239,
+        0.05194,
+        0.0494,
+        0.05248,
+        0.06389,
+        0.07869,
+        0.08823,
+        0.0863,
+        0.07292,
+        0.0535,
+        0.03477
+      ],
+      "view_probability_given_exposure": 0.4078,
+      "like_probability_given_view": 0.0103,
+      "comment_probability_given_view": 0.0017,
+      "repost_probability_given_view": 0.005,
+      "expected_original_posts_per_active_day": 0.0667,
+      "interaction_multiplier_by_format": {
+        "文字": 0.963,
+        "图文": 1.188,
+        "短视频": 1.113,
+        "长视频": 0.988,
+        "直播": 1.025
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C03-G04",
+      "following_count": 5,
+      "follower_count": 1,
+      "total_degree": 6,
+      "influence_proxy": 0.163
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.448,
+      "sharing_willingness": 0.102,
+      "stance_topic": null,
+      "initial_stance_prior": 0.312,
+      "stance_strength": 0.312,
+      "peer_opinion_sensitivity": 0.805,
+      "repeat_exposure_sensitivity": 0.679,
+      "timeliness_half_life_hours": 19.048
+    }
+  },
+  {
+    "user_id": "WB45268",
+    "display_name": "fog_picnic_0428",
+    "basic_attributes": {
+      "age": 29,
+      "age_group": "23–30岁",
+      "gender": "男性",
+      "education_level": "本科",
+      "occupation": "新媒体编辑",
+      "region": "广东"
+    },
+    "interests": {
+      "primary_community_id": "C04",
+      "secondary_community_ids": [
+        "C10"
+      ],
+      "interest_tags": [
+        "交通出行",
+        "公共事务"
+      ],
+      "topic_attention_weights": {
+        "交通出行": 0.28,
+        "公共事务": 0.72
+      },
+      "content_format_preferences": {
+        "文字": 0.224,
+        "图文": 0.182,
+        "短视频": 0.184,
+        "长视频": 0.197,
+        "直播": 0.213
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 12,
+      "daily_active_probability": 0.4,
+      "hourly_activity_weights": [
+        0.00658,
+        0.00658,
+        0.0066,
+        0.00686,
+        0.00829,
+        0.01343,
+        0.0248,
+        0.03879,
+        0.04518,
+        0.04039,
+        0.03453,
+        0.03731,
+        0.04622,
+        0.05239,
+        0.05182,
+        0.04915,
+        0.0521,
+        0.06346,
+        0.07836,
+        0.08815,
+        0.08652,
+        0.07335,
+        0.05398,
+        0.03516
+      ],
+      "view_probability_given_exposure": 0.3718,
+      "like_probability_given_view": 0.0309,
+      "comment_probability_given_view": 0.0075,
+      "repost_probability_given_view": 0.0066,
+      "expected_original_posts_per_active_day": 0.0161,
+      "interaction_multiplier_by_format": {
+        "文字": 1.25,
+        "图文": 1.012,
+        "短视频": 1.025,
+        "长视频": 1.1,
+        "直播": 1.188
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C04-G12",
+      "following_count": 6,
+      "follower_count": 18,
+      "total_degree": 24,
+      "influence_proxy": 0.4164
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.341,
+      "sharing_willingness": 0.236,
+      "stance_topic": null,
+      "initial_stance_prior": 0.269,
+      "stance_strength": 0.269,
+      "peer_opinion_sensitivity": 0.692,
+      "repeat_exposure_sensitivity": 0.401,
+      "timeliness_half_life_hours": 13.515
+    }
+  },
+  {
+    "user_id": "WB36426",
+    "display_name": "阿宁在城东没睡醒",
+    "basic_attributes": {
+      "age": 31,
+      "age_group": "31岁及以上",
+      "gender": "男性",
+      "education_level": "本科",
+      "occupation": "项目协调员",
+      "region": "陕西"
+    },
+    "interests": {
+      "primary_community_id": "C04",
+      "secondary_community_ids": [
+        "C03"
+      ],
+      "interest_tags": [
+        "计算机",
+        "民生话题"
+      ],
+      "topic_attention_weights": {
+        "计算机": 0.238,
+        "民生话题": 0.762
+      },
+      "content_format_preferences": {
+        "文字": 0.266,
+        "图文": 0.146,
+        "短视频": 0.192,
+        "长视频": 0.191,
+        "直播": 0.205
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 10,
+      "daily_active_probability": 0.3333333333333333,
+      "hourly_activity_weights": [
+        0.00659,
+        0.00659,
+        0.00664,
+        0.00707,
+        0.00923,
+        0.01601,
+        0.02886,
+        0.04162,
+        0.04404,
+        0.03652,
+        0.03121,
+        0.03581,
+        0.04579,
+        0.05219,
+        0.05146,
+        0.04845,
+        0.05105,
+        0.06226,
+        0.07744,
+        0.0879,
+        0.08711,
+        0.07454,
+        0.05533,
+        0.03629
+      ],
+      "view_probability_given_exposure": 0.3612,
+      "like_probability_given_view": 0.044,
+      "comment_probability_given_view": 0.0078,
+      "repost_probability_given_view": 0.0046,
+      "expected_original_posts_per_active_day": 0.0481,
+      "interaction_multiplier_by_format": {
+        "文字": 1.475,
+        "图文": 0.812,
+        "短视频": 1.062,
+        "长视频": 1.062,
+        "直播": 1.137
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C04-G02",
+      "following_count": 2,
+      "follower_count": 7,
+      "total_degree": 9,
+      "influence_proxy": 0.3022
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.65,
+      "sharing_willingness": 0.372,
+      "stance_topic": null,
+      "initial_stance_prior": -0.532,
+      "stance_strength": 0.532,
+      "peer_opinion_sensitivity": 0.3,
+      "repeat_exposure_sensitivity": 0.079,
+      "timeliness_half_life_hours": 9.2
+    }
+  },
+  {
+    "user_id": "WB19900",
+    "display_name": "安一在博物馆翻杂志",
+    "basic_attributes": {
+      "age": 22,
+      "age_group": "22岁及以下",
+      "gender": "女性",
+      "education_level": "本科",
+      "occupation": "在校学生",
+      "region": "重庆"
+    },
+    "interests": {
+      "primary_community_id": "C05",
+      "secondary_community_ids": [
+        "C01",
+        "C09"
+      ],
+      "interest_tags": [
+        "粉丝活动",
+        "金融",
+        "篮球"
+      ],
+      "topic_attention_weights": {
+        "粉丝活动": 0.192,
+        "金融": 0.175,
+        "篮球": 0.633
+      },
+      "content_format_preferences": {
+        "文字": 0.196,
+        "图文": 0.154,
+        "短视频": 0.248,
+        "长视频": 0.2,
+        "直播": 0.202
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 10,
+      "daily_active_probability": 0.3333333333333333,
+      "hourly_activity_weights": [
+        0.00667,
+        0.00667,
+        0.00667,
+        0.00667,
+        0.00671,
+        0.00706,
+        0.00893,
+        0.01533,
+        0.02895,
+        0.04609,
+        0.0573,
+        0.05941,
+        0.058,
+        0.05564,
+        0.05029,
+        0.04409,
+        0.04376,
+        0.05327,
+        0.06957,
+        0.08455,
+        0.09008,
+        0.08284,
+        0.0658,
+        0.04565
+      ],
+      "view_probability_given_exposure": 0.3433,
+      "like_probability_given_view": 0.0503,
+      "comment_probability_given_view": 0.0072,
+      "repost_probability_given_view": 0.0014,
+      "expected_original_posts_per_active_day": 0.0557,
+      "interaction_multiplier_by_format": {
+        "文字": 1.062,
+        "图文": 0.838,
+        "短视频": 1.35,
+        "长视频": 1.087,
+        "直播": 1.1
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C05-G08",
+      "following_count": 5,
+      "follower_count": 9,
+      "total_degree": 14,
+      "influence_proxy": 0.3289
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.399,
+      "sharing_willingness": 0.243,
+      "stance_topic": null,
+      "initial_stance_prior": -0.595,
+      "stance_strength": 0.595,
+      "peer_opinion_sensitivity": 0.021,
+      "repeat_exposure_sensitivity": 0.181,
+      "timeliness_half_life_hours": 19.604
+    }
+  },
+  {
+    "user_id": "WB38094",
+    "display_name": "mint_field_1227",
+    "basic_attributes": {
+      "age": 20,
+      "age_group": "22岁及以下",
+      "gender": "女性",
+      "education_level": "大专",
+      "occupation": "在校学生",
+      "region": "江苏"
+    },
+    "interests": {
+      "primary_community_id": "C05",
+      "secondary_community_ids": [
+        "C04",
+        "C01"
+      ],
+      "interest_tags": [
+        "社会事件",
+        "综艺",
+        "体育赛事"
+      ],
+      "topic_attention_weights": {
+        "社会事件": 0.23,
+        "综艺": 0.205,
+        "体育赛事": 0.565
+      },
+      "content_format_preferences": {
+        "文字": 0.187,
+        "图文": 0.189,
+        "短视频": 0.272,
+        "长视频": 0.181,
+        "直播": 0.171
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 24,
+      "daily_active_probability": 0.8,
+      "hourly_activity_weights": [
+        0.00666,
+        0.00666,
+        0.00666,
+        0.00666,
+        0.00666,
+        0.00674,
+        0.00726,
+        0.00987,
+        0.01823,
+        0.03511,
+        0.05563,
+        0.06871,
+        0.06953,
+        0.06248,
+        0.05277,
+        0.04487,
+        0.04431,
+        0.05392,
+        0.07019,
+        0.08487,
+        0.08996,
+        0.08229,
+        0.06503,
+        0.04493
+      ],
+      "view_probability_given_exposure": 0.395,
+      "like_probability_given_view": 0.0347,
+      "comment_probability_given_view": 0.0237,
+      "repost_probability_given_view": 0.0213,
+      "expected_original_posts_per_active_day": 1.2736,
+      "interaction_multiplier_by_format": {
+        "文字": 0.9,
+        "图文": 0.912,
+        "短视频": 1.312,
+        "长视频": 0.875,
+        "直播": 0.825
+      }
+    },
+    "social_network": {
+      "role": "高影响力账号",
+      "subgroup_id": "C05-G22",
+      "following_count": 27,
+      "follower_count": 69,
+      "total_degree": 96,
+      "influence_proxy": 0.6365
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.541,
+      "sharing_willingness": 0.465,
+      "stance_topic": null,
+      "initial_stance_prior": 0.18,
+      "stance_strength": 0.18,
+      "peer_opinion_sensitivity": 0.643,
+      "repeat_exposure_sensitivity": 0.42,
+      "timeliness_half_life_hours": 12.274
+    }
+  },
+  {
+    "user_id": "WB21500",
+    "display_name": "小广场翻杂志",
+    "basic_attributes": {
+      "age": 18,
+      "age_group": "22岁及以下",
+      "gender": "女性",
+      "education_level": "高中及以下",
+      "occupation": "餐饮店员",
+      "region": "广东"
+    },
+    "interests": {
+      "primary_community_id": "C06",
+      "secondary_community_ids": [
+        "C08"
+      ],
+      "interest_tags": [
+        "考研",
+        "漫画"
+      ],
+      "topic_attention_weights": {
+        "考研": 0.192,
+        "漫画": 0.808
+      },
+      "content_format_preferences": {
+        "文字": 0.208,
+        "图文": 0.245,
+        "短视频": 0.163,
+        "长视频": 0.199,
+        "直播": 0.185
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 16,
+      "daily_active_probability": 0.5333333333333333,
+      "hourly_activity_weights": [
+        0.00662,
+        0.00662,
+        0.00662,
+        0.00662,
+        0.00661,
+        0.00668,
+        0.00719,
+        0.00968,
+        0.0178,
+        0.03443,
+        0.05501,
+        0.06849,
+        0.06968,
+        0.06293,
+        0.05384,
+        0.04714,
+        0.04806,
+        0.05864,
+        0.07444,
+        0.08686,
+        0.08862,
+        0.07805,
+        0.0595,
+        0.03987
+      ],
+      "view_probability_given_exposure": 0.33,
+      "like_probability_given_view": 0.0279,
+      "comment_probability_given_view": 0.006,
+      "repost_probability_given_view": 0.0014,
+      "expected_original_posts_per_active_day": 0.0461,
+      "interaction_multiplier_by_format": {
+        "文字": 1.113,
+        "图文": 1.312,
+        "短视频": 0.875,
+        "长视频": 1.062,
+        "直播": 0.988
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C06-G22",
+      "following_count": 13,
+      "follower_count": 17,
+      "total_degree": 30,
+      "influence_proxy": 0.4313
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.317,
+      "sharing_willingness": 0.355,
+      "stance_topic": null,
+      "initial_stance_prior": 0.853,
+      "stance_strength": 0.853,
+      "peer_opinion_sensitivity": 0.535,
+      "repeat_exposure_sensitivity": 0.304,
+      "timeliness_half_life_hours": 17.876
+    }
+  },
+  {
+    "user_id": "WB47228",
+    "display_name": "秦逸尘的日常",
+    "basic_attributes": {
+      "age": 32,
+      "age_group": "31岁及以上",
+      "gender": "男性",
+      "education_level": "本科",
+      "occupation": "运营专员",
+      "region": "江苏"
+    },
+    "interests": {
+      "primary_community_id": "C06",
+      "secondary_community_ids": [
+        "C09"
+      ],
+      "interest_tags": [
+        "金融",
+        "动画"
+      ],
+      "topic_attention_weights": {
+        "金融": 0.276,
+        "动画": 0.724
+      },
+      "content_format_preferences": {
+        "文字": 0.165,
+        "图文": 0.281,
+        "短视频": 0.214,
+        "长视频": 0.154,
+        "直播": 0.186
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 10,
+      "daily_active_probability": 0.3333333333333333,
+      "hourly_activity_weights": [
+        0.00686,
+        0.00686,
+        0.00686,
+        0.00692,
+        0.00738,
+        0.00967,
+        0.01688,
+        0.03061,
+        0.04485,
+        0.04974,
+        0.04619,
+        0.04497,
+        0.04964,
+        0.05277,
+        0.04836,
+        0.03961,
+        0.035,
+        0.04048,
+        0.05572,
+        0.0748,
+        0.08922,
+        0.09205,
+        0.08176,
+        0.0628
+      ],
+      "view_probability_given_exposure": 0.3172,
+      "like_probability_given_view": 0.01,
+      "comment_probability_given_view": 0.0047,
+      "repost_probability_given_view": 0.0049,
+      "expected_original_posts_per_active_day": 0.0435,
+      "interaction_multiplier_by_format": {
+        "文字": 0.887,
+        "图文": 1.512,
+        "短视频": 1.15,
+        "长视频": 0.825,
+        "直播": 1.0
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C06-G04",
+      "following_count": 3,
+      "follower_count": 3,
+      "total_degree": 6,
+      "influence_proxy": 0.2193
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.616,
+      "sharing_willingness": 0.027,
+      "stance_topic": null,
+      "initial_stance_prior": 0.564,
+      "stance_strength": 0.564,
+      "peer_opinion_sensitivity": 0.408,
+      "repeat_exposure_sensitivity": 0.261,
+      "timeliness_half_life_hours": 17.754
+    }
+  },
+  {
+    "user_id": "WB21331",
+    "display_name": "晒一会的茶屿",
+    "basic_attributes": {
+      "age": 29,
+      "age_group": "23–30岁",
+      "gender": "女性",
+      "education_level": "本科",
+      "occupation": "中学教师",
+      "region": "江苏"
+    },
+    "interests": {
+      "primary_community_id": "C07",
+      "secondary_community_ids": [
+        "C03",
+        "C10"
+      ],
+      "interest_tags": [
+        "手机",
+        "新能源汽车",
+        "旅游"
+      ],
+      "topic_attention_weights": {
+        "手机": 0.235,
+        "新能源汽车": 0.172,
+        "旅游": 0.593
+      },
+      "content_format_preferences": {
+        "文字": 0.197,
+        "图文": 0.255,
+        "短视频": 0.187,
+        "长视频": 0.208,
+        "直播": 0.153
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 7,
+      "daily_active_probability": 0.23333333333333334,
+      "hourly_activity_weights": [
+        0.00657,
+        0.00657,
+        0.00664,
+        0.00715,
+        0.00958,
+        0.01693,
+        0.03011,
+        0.04219,
+        0.04324,
+        0.03504,
+        0.03012,
+        0.03533,
+        0.04573,
+        0.05252,
+        0.05243,
+        0.05036,
+        0.0539,
+        0.06546,
+        0.07985,
+        0.08846,
+        0.08544,
+        0.07131,
+        0.05173,
+        0.03334
+      ],
+      "view_probability_given_exposure": 0.3721,
+      "like_probability_given_view": 0.0215,
+      "comment_probability_given_view": 0.0077,
+      "repost_probability_given_view": 0.0061,
+      "expected_original_posts_per_active_day": 0.0649,
+      "interaction_multiplier_by_format": {
+        "文字": 1.062,
+        "图文": 1.375,
+        "短视频": 1.012,
+        "长视频": 1.125,
+        "直播": 0.825
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C07-G40",
+      "following_count": 5,
+      "follower_count": 2,
+      "total_degree": 7,
+      "influence_proxy": 0.1688
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.804,
+      "sharing_willingness": 0.319,
+      "stance_topic": null,
+      "initial_stance_prior": -0.153,
+      "stance_strength": 0.153,
+      "peer_opinion_sensitivity": 0.295,
+      "repeat_exposure_sensitivity": 0.816,
+      "timeliness_half_life_hours": 34.044
+    }
+  },
+  {
+    "user_id": "WB25579",
+    "display_name": "阿屿在老码头去透气",
+    "basic_attributes": {
+      "age": 28,
+      "age_group": "23–30岁",
+      "gender": "女性",
+      "education_level": "本科",
+      "occupation": "项目协调员",
+      "region": "北京"
+    },
+    "interests": {
+      "primary_community_id": "C07",
+      "secondary_community_ids": [
+        "C01"
+      ],
+      "interest_tags": [
+        "影视",
+        "购物"
+      ],
+      "topic_attention_weights": {
+        "影视": 0.24,
+        "购物": 0.76
+      },
+      "content_format_preferences": {
+        "文字": 0.182,
+        "图文": 0.271,
+        "短视频": 0.157,
+        "长视频": 0.208,
+        "直播": 0.182
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 15,
+      "daily_active_probability": 0.5,
+      "hourly_activity_weights": [
+        0.00665,
+        0.00665,
+        0.00665,
+        0.00672,
+        0.00721,
+        0.00958,
+        0.01687,
+        0.03039,
+        0.04385,
+        0.04789,
+        0.04408,
+        0.04316,
+        0.04827,
+        0.05225,
+        0.04984,
+        0.04476,
+        0.04511,
+        0.05504,
+        0.07124,
+        0.08542,
+        0.0897,
+        0.08131,
+        0.06369,
+        0.04367
+      ],
+      "view_probability_given_exposure": 0.3631,
+      "like_probability_given_view": 0.0134,
+      "comment_probability_given_view": 0.0053,
+      "repost_probability_given_view": 0.0045,
+      "expected_original_posts_per_active_day": 0.2202,
+      "interaction_multiplier_by_format": {
+        "文字": 0.938,
+        "图文": 1.4,
+        "短视频": 0.812,
+        "长视频": 1.075,
+        "直播": 0.938
+      }
+    },
+    "social_network": {
+      "role": "偶尔互动者",
+      "subgroup_id": "C07-G41",
+      "following_count": 17,
+      "follower_count": 10,
+      "total_degree": 27,
+      "influence_proxy": 0.367
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.169,
+      "sharing_willingness": 0.152,
+      "stance_topic": null,
+      "initial_stance_prior": 0.277,
+      "stance_strength": 0.277,
+      "peer_opinion_sensitivity": 0.45,
+      "repeat_exposure_sensitivity": 0.357,
+      "timeliness_half_life_hours": 26.68
+    }
+  },
+  {
+    "user_id": "WB03881",
+    "display_name": "阿荔在月台_跑两圈",
+    "basic_attributes": {
+      "age": 22,
+      "age_group": "22岁及以下",
+      "gender": "女性",
+      "education_level": "大专",
+      "occupation": "在校学生",
+      "region": "江苏"
+    },
+    "interests": {
+      "primary_community_id": "C08",
+      "secondary_community_ids": [
+        "C03"
+      ],
+      "interest_tags": [
+        "科技新闻",
+        "大学生活"
+      ],
+      "topic_attention_weights": {
+        "科技新闻": 0.229,
+        "大学生活": 0.771
+      },
+      "content_format_preferences": {
+        "文字": 0.264,
+        "图文": 0.15,
+        "短视频": 0.206,
+        "长视频": 0.204,
+        "直播": 0.176
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 9,
+      "daily_active_probability": 0.3,
+      "hourly_activity_weights": [
+        0.00664,
+        0.00664,
+        0.00664,
+        0.00664,
+        0.00664,
+        0.00673,
+        0.00739,
+        0.01048,
+        0.01973,
+        0.03709,
+        0.05644,
+        0.06736,
+        0.06725,
+        0.06099,
+        0.05262,
+        0.04588,
+        0.04626,
+        0.05644,
+        0.07252,
+        0.08603,
+        0.08933,
+        0.08006,
+        0.06205,
+        0.04215
+      ],
+      "view_probability_given_exposure": 0.3311,
+      "like_probability_given_view": 0.0122,
+      "comment_probability_given_view": 0.0108,
+      "repost_probability_given_view": 0.0093,
+      "expected_original_posts_per_active_day": 0.0693,
+      "interaction_multiplier_by_format": {
+        "文字": 1.525,
+        "图文": 0.863,
+        "短视频": 1.188,
+        "长视频": 1.175,
+        "直播": 1.012
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C08-G20",
+      "following_count": 6,
+      "follower_count": 1,
+      "total_degree": 7,
+      "influence_proxy": 0.131
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.584,
+      "sharing_willingness": 0.183,
+      "stance_topic": null,
+      "initial_stance_prior": 0.437,
+      "stance_strength": 0.437,
+      "peer_opinion_sensitivity": 0.257,
+      "repeat_exposure_sensitivity": 0.211,
+      "timeliness_half_life_hours": 14.689
+    }
+  },
+  {
+    "user_id": "WB08308",
+    "display_name": "阿照·刷真题",
+    "basic_attributes": {
+      "age": 26,
+      "age_group": "23–30岁",
+      "gender": "女性",
+      "education_level": "本科",
+      "occupation": "研究生",
+      "region": "广东"
+    },
+    "interests": {
+      "primary_community_id": "C08",
+      "secondary_community_ids": [
+        "C05"
+      ],
+      "interest_tags": [
+        "足球",
+        "大学生活"
+      ],
+      "topic_attention_weights": {
+        "足球": 0.255,
+        "大学生活": 0.745
+      },
+      "content_format_preferences": {
+        "文字": 0.298,
+        "图文": 0.179,
+        "短视频": 0.181,
+        "长视频": 0.158,
+        "直播": 0.184
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 17,
+      "daily_active_probability": 0.5666666666666667,
+      "hourly_activity_weights": [
+        0.00679,
+        0.00679,
+        0.0068,
+        0.00691,
+        0.00766,
+        0.01096,
+        0.01999,
+        0.03453,
+        0.04619,
+        0.04675,
+        0.04142,
+        0.04154,
+        0.04803,
+        0.05218,
+        0.04847,
+        0.04071,
+        0.0375,
+        0.04443,
+        0.06035,
+        0.07851,
+        0.09025,
+        0.08964,
+        0.0767,
+        0.0569
+      ],
+      "view_probability_given_exposure": 0.3832,
+      "like_probability_given_view": 0.0297,
+      "comment_probability_given_view": 0.0056,
+      "repost_probability_given_view": 0.008,
+      "expected_original_posts_per_active_day": 0.0345,
+      "interaction_multiplier_by_format": {
+        "文字": 1.562,
+        "图文": 0.938,
+        "短视频": 0.95,
+        "长视频": 0.825,
+        "直播": 0.963
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C08-G01",
+      "following_count": 2,
+      "follower_count": 0,
+      "total_degree": 2,
+      "influence_proxy": 0.0907
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.555,
+      "sharing_willingness": 0.346,
+      "stance_topic": null,
+      "initial_stance_prior": 0.189,
+      "stance_strength": 0.189,
+      "peer_opinion_sensitivity": 0.054,
+      "repeat_exposure_sensitivity": 0.098,
+      "timeliness_half_life_hours": 12.727
+    }
+  },
+  {
+    "user_id": "WB13826",
+    "display_name": "小胡·记流水",
+    "basic_attributes": {
+      "age": 26,
+      "age_group": "23–30岁",
+      "gender": "女性",
+      "education_level": "大专",
+      "occupation": "护理人员",
+      "region": "广东"
+    },
+    "interests": {
+      "primary_community_id": "C09",
+      "secondary_community_ids": [
+        "C04"
+      ],
+      "interest_tags": [
+        "公共事务",
+        "股票"
+      ],
+      "topic_attention_weights": {
+        "公共事务": 0.201,
+        "股票": 0.799
+      },
+      "content_format_preferences": {
+        "文字": 0.249,
+        "图文": 0.171,
+        "短视频": 0.195,
+        "长视频": 0.204,
+        "直播": 0.181
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 19,
+      "daily_active_probability": 0.6333333333333333,
+      "hourly_activity_weights": [
+        0.00656,
+        0.00656,
+        0.0066,
+        0.00693,
+        0.00871,
+        0.01466,
+        0.0268,
+        0.04023,
+        0.04457,
+        0.03826,
+        0.03264,
+        0.03641,
+        0.04602,
+        0.05268,
+        0.05273,
+        0.05092,
+        0.0547,
+        0.06632,
+        0.08047,
+        0.08855,
+        0.08494,
+        0.07041,
+        0.05077,
+        0.03256
+      ],
+      "view_probability_given_exposure": 0.5564,
+      "like_probability_given_view": 0.0234,
+      "comment_probability_given_view": 0.0101,
+      "repost_probability_given_view": 0.0079,
+      "expected_original_posts_per_active_day": 0.0421,
+      "interaction_multiplier_by_format": {
+        "文字": 1.312,
+        "图文": 0.9,
+        "短视频": 1.025,
+        "长视频": 1.075,
+        "直播": 0.95
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C09-G18",
+      "following_count": 2,
+      "follower_count": 6,
+      "total_degree": 8,
+      "influence_proxy": 0.3342
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.208,
+      "sharing_willingness": 0.225,
+      "stance_topic": null,
+      "initial_stance_prior": 0.21,
+      "stance_strength": 0.21,
+      "peer_opinion_sensitivity": 0.491,
+      "repeat_exposure_sensitivity": 0.465,
+      "timeliness_half_life_hours": 4.545
+    }
+  },
+  {
+    "user_id": "WB21235",
+    "display_name": "飞鱼·盘账中",
+    "basic_attributes": {
+      "age": 21,
+      "age_group": "22岁及以下",
+      "gender": "女性",
+      "education_level": "大专",
+      "occupation": "在校学生",
+      "region": "江苏"
+    },
+    "interests": {
+      "primary_community_id": "C09",
+      "secondary_community_ids": [
+        "C04",
+        "C03"
+      ],
+      "interest_tags": [
+        "公共事务",
+        "科技新闻",
+        "金融"
+      ],
+      "topic_attention_weights": {
+        "公共事务": 0.241,
+        "科技新闻": 0.169,
+        "金融": 0.59
+      },
+      "content_format_preferences": {
+        "文字": 0.231,
+        "图文": 0.173,
+        "短视频": 0.18,
+        "长视频": 0.22,
+        "直播": 0.196
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 14,
+      "daily_active_probability": 0.4666666666666667,
+      "hourly_activity_weights": [
+        0.00658,
+        0.00658,
+        0.00658,
+        0.00658,
+        0.00658,
+        0.00665,
+        0.00718,
+        0.00982,
+        0.01819,
+        0.03493,
+        0.0551,
+        0.06785,
+        0.06884,
+        0.06274,
+        0.05491,
+        0.0498,
+        0.05226,
+        0.06356,
+        0.07844,
+        0.08817,
+        0.08647,
+        0.07325,
+        0.05387,
+        0.03507
+      ],
+      "view_probability_given_exposure": 0.2627,
+      "like_probability_given_view": 0.0201,
+      "comment_probability_given_view": 0.008,
+      "repost_probability_given_view": 0.0098,
+      "expected_original_posts_per_active_day": 0.0758,
+      "interaction_multiplier_by_format": {
+        "文字": 1.25,
+        "图文": 0.938,
+        "短视频": 0.975,
+        "长视频": 1.188,
+        "直播": 1.062
+      }
+    },
+    "social_network": {
+      "role": "偶尔互动者",
+      "subgroup_id": "C09-G06",
+      "following_count": 8,
+      "follower_count": 4,
+      "total_degree": 12,
+      "influence_proxy": 0.2673
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.491,
+      "sharing_willingness": 0.307,
+      "stance_topic": null,
+      "initial_stance_prior": 0.757,
+      "stance_strength": 0.757,
+      "peer_opinion_sensitivity": 0.298,
+      "repeat_exposure_sensitivity": 0.33,
+      "timeliness_half_life_hours": 24.332
+    }
+  },
+  {
+    "user_id": "WB00513",
+    "display_name": "小胡在书店等朋友",
+    "basic_attributes": {
+      "age": 20,
+      "age_group": "22岁及以下",
+      "gender": "男性",
+      "education_level": "大专",
+      "occupation": "在校学生",
+      "region": "上海"
+    },
+    "interests": {
+      "primary_community_id": "C10",
+      "secondary_community_ids": [
+        "C09"
+      ],
+      "interest_tags": [
+        "股票",
+        "交通出行"
+      ],
+      "topic_attention_weights": {
+        "股票": 0.217,
+        "交通出行": 0.783
+      },
+      "content_format_preferences": {
+        "文字": 0.178,
+        "图文": 0.173,
+        "短视频": 0.28,
+        "长视频": 0.215,
+        "直播": 0.154
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 3,
+      "daily_active_probability": 0.1,
+      "hourly_activity_weights": [
+        0.00662,
+        0.00662,
+        0.00662,
+        0.00662,
+        0.00662,
+        0.00671,
+        0.00727,
+        0.01003,
+        0.01865,
+        0.03564,
+        0.05571,
+        0.06801,
+        0.06855,
+        0.06201,
+        0.0533,
+        0.04665,
+        0.04738,
+        0.05782,
+        0.07374,
+        0.08658,
+        0.0889,
+        0.0788,
+        0.06044,
+        0.04071
+      ],
+      "view_probability_given_exposure": 0.2985,
+      "like_probability_given_view": 0.0525,
+      "comment_probability_given_view": 0.0075,
+      "repost_probability_given_view": 0.0094,
+      "expected_original_posts_per_active_day": 0.0769,
+      "interaction_multiplier_by_format": {
+        "文字": 0.95,
+        "图文": 0.925,
+        "短视频": 1.5,
+        "长视频": 1.15,
+        "直播": 0.825
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C10-G17",
+      "following_count": 7,
+      "follower_count": 1,
+      "total_degree": 8,
+      "influence_proxy": 0.099
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.648,
+      "sharing_willingness": 0.174,
+      "stance_topic": null,
+      "initial_stance_prior": -0.615,
+      "stance_strength": 0.615,
+      "peer_opinion_sensitivity": 0.476,
+      "repeat_exposure_sensitivity": 0.504,
+      "timeliness_half_life_hours": 9.036
+    }
+  },
+  {
+    "user_id": "WB21124",
+    "display_name": "刷导航的Riko",
+    "basic_attributes": {
+      "age": 23,
+      "age_group": "23–30岁",
+      "gender": "男性",
+      "education_level": "本科",
+      "occupation": "软件开发工程师",
+      "region": "黑龙江"
+    },
+    "interests": {
+      "primary_community_id": "C10",
+      "secondary_community_ids": [
+        "C03",
+        "C02"
+      ],
+      "interest_tags": [
+        "手机",
+        "网络游戏",
+        "汽车"
+      ],
+      "topic_attention_weights": {
+        "手机": 0.216,
+        "网络游戏": 0.247,
+        "汽车": 0.537
+      },
+      "content_format_preferences": {
+        "文字": 0.202,
+        "图文": 0.153,
+        "短视频": 0.226,
+        "长视频": 0.208,
+        "直播": 0.211
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 7,
+      "daily_active_probability": 0.23333333333333334,
+      "hourly_activity_weights": [
+        0.0067,
+        0.0067,
+        0.00671,
+        0.00685,
+        0.00774,
+        0.01144,
+        0.02102,
+        0.03553,
+        0.04594,
+        0.04502,
+        0.03938,
+        0.04013,
+        0.04723,
+        0.05191,
+        0.04909,
+        0.04292,
+        0.04185,
+        0.05072,
+        0.06707,
+        0.08309,
+        0.09044,
+        0.08497,
+        0.06888,
+        0.04867
+      ],
+      "view_probability_given_exposure": 0.4336,
+      "like_probability_given_view": 0.0327,
+      "comment_probability_given_view": 0.0107,
+      "repost_probability_given_view": 0.0026,
+      "expected_original_posts_per_active_day": 0.0598,
+      "interaction_multiplier_by_format": {
+        "文字": 1.137,
+        "图文": 0.863,
+        "短视频": 1.275,
+        "长视频": 1.175,
+        "直播": 1.188
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C10-G13",
+      "following_count": 4,
+      "follower_count": 3,
+      "total_degree": 7,
+      "influence_proxy": 0.2033
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.587,
+      "sharing_willingness": 0.284,
+      "stance_topic": null,
+      "initial_stance_prior": -0.024,
+      "stance_strength": 0.024,
+      "peer_opinion_sensitivity": 0.124,
+      "repeat_exposure_sensitivity": 0.268,
+      "timeliness_half_life_hours": 11.813
+    }
+  },
+  {
+    "user_id": "WB49765",
+    "display_name": "远野在后排发呆",
+    "basic_attributes": {
+      "age": 26,
+      "age_group": "23–30岁",
+      "gender": "女性",
+      "education_level": "本科",
+      "occupation": "个体经营者",
+      "region": "广东"
+    },
+    "interests": {
+      "primary_community_id": "C11",
+      "secondary_community_ids": [
+        "C03",
+        "C09"
+      ],
+      "interest_tags": [
+        "科技新闻",
+        "金融",
+        "医疗资讯"
+      ],
+      "topic_attention_weights": {
+        "科技新闻": 0.18,
+        "金融": 0.228,
+        "医疗资讯": 0.592
+      },
+      "content_format_preferences": {
+        "文字": 0.181,
+        "图文": 0.283,
+        "短视频": 0.172,
+        "长视频": 0.199,
+        "直播": 0.165
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 18,
+      "daily_active_probability": 0.6,
+      "hourly_activity_weights": [
+        0.0066,
+        0.0066,
+        0.00661,
+        0.00676,
+        0.00769,
+        0.0115,
+        0.02119,
+        0.03553,
+        0.04537,
+        0.04397,
+        0.03833,
+        0.03936,
+        0.04683,
+        0.05222,
+        0.05097,
+        0.04738,
+        0.04939,
+        0.06033,
+        0.07587,
+        0.0874,
+        0.08796,
+        0.07643,
+        0.05754,
+        0.03817
+      ],
+      "view_probability_given_exposure": 0.2383,
+      "like_probability_given_view": 0.0253,
+      "comment_probability_given_view": 0.0153,
+      "repost_probability_given_view": 0.0146,
+      "expected_original_posts_per_active_day": 0.2123,
+      "interaction_multiplier_by_format": {
+        "文字": 1.0,
+        "图文": 1.562,
+        "短视频": 0.95,
+        "长视频": 1.1,
+        "直播": 0.912
+      }
+    },
+    "social_network": {
+      "role": "常发帖者",
+      "subgroup_id": "C11-G14",
+      "following_count": 22,
+      "follower_count": 21,
+      "total_degree": 43,
+      "influence_proxy": 0.466
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.398,
+      "sharing_willingness": 0.406,
+      "stance_topic": null,
+      "initial_stance_prior": -0.107,
+      "stance_strength": 0.107,
+      "peer_opinion_sensitivity": 0.152,
+      "repeat_exposure_sensitivity": 0.218,
+      "timeliness_half_life_hours": 24.362
+    }
+  },
+  {
+    "user_id": "WB44074",
+    "display_name": "屋顶的柚皮再等等",
+    "basic_attributes": {
+      "age": 23,
+      "age_group": "23–30岁",
+      "gender": "男性",
+      "education_level": "本科",
+      "occupation": "待业",
+      "region": "湖北"
+    },
+    "interests": {
+      "primary_community_id": "C11",
+      "secondary_community_ids": [
+        "C09",
+        "C08"
+      ],
+      "interest_tags": [
+        "经济",
+        "高考",
+        "健康知识"
+      ],
+      "topic_attention_weights": {
+        "经济": 0.222,
+        "高考": 0.142,
+        "健康知识": 0.636
+      },
+      "content_format_preferences": {
+        "文字": 0.16,
+        "图文": 0.232,
+        "短视频": 0.212,
+        "长视频": 0.21,
+        "直播": 0.186
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 9,
+      "daily_active_probability": 0.3,
+      "hourly_activity_weights": [
+        0.0067,
+        0.0067,
+        0.00672,
+        0.00688,
+        0.00793,
+        0.01208,
+        0.02232,
+        0.03687,
+        0.04613,
+        0.04387,
+        0.03798,
+        0.03933,
+        0.04696,
+        0.05185,
+        0.04908,
+        0.04289,
+        0.04181,
+        0.05067,
+        0.06702,
+        0.08306,
+        0.09045,
+        0.08502,
+        0.06895,
+        0.04873
+      ],
+      "view_probability_given_exposure": 0.2134,
+      "like_probability_given_view": 0.0293,
+      "comment_probability_given_view": 0.0077,
+      "repost_probability_given_view": 0.0036,
+      "expected_original_posts_per_active_day": 0.0568,
+      "interaction_multiplier_by_format": {
+        "文字": 0.838,
+        "图文": 1.212,
+        "短视频": 1.113,
+        "长视频": 1.1,
+        "直播": 0.975
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C11-G18",
+      "following_count": 16,
+      "follower_count": 2,
+      "total_degree": 18,
+      "influence_proxy": 0.1795
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.699,
+      "sharing_willingness": 0.091,
+      "stance_topic": null,
+      "initial_stance_prior": -0.347,
+      "stance_strength": 0.347,
+      "peer_opinion_sensitivity": 0.057,
+      "repeat_exposure_sensitivity": 0.058,
+      "timeliness_half_life_hours": 3.502
+    }
+  },
+  {
+    "user_id": "WB42499",
+    "display_name": "阿玖在球场边_画画",
+    "basic_attributes": {
+      "age": 35,
+      "age_group": "31岁及以上",
+      "gender": "男性",
+      "education_level": "硕士及以上",
+      "occupation": "实验室研究人员",
+      "region": "安徽"
+    },
+    "interests": {
+      "primary_community_id": "C12",
+      "secondary_community_ids": [
+        "C11",
+        "C01",
+        "C04",
+        "C08"
+      ],
+      "interest_tags": [
+        "健康知识",
+        "明星",
+        "民生话题",
+        "高考"
+      ],
+      "topic_attention_weights": {
+        "健康知识": 0.274,
+        "明星": 0.241,
+        "民生话题": 0.233,
+        "高考": 0.252
+      },
+      "content_format_preferences": {
+        "文字": 0.186,
+        "图文": 0.197,
+        "短视频": 0.235,
+        "长视频": 0.183,
+        "直播": 0.199
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 23,
+      "daily_active_probability": 0.7666666666666667,
+      "hourly_activity_weights": [
+        0.00664,
+        0.00663,
+        0.00665,
+        0.00683,
+        0.00796,
+        0.01232,
+        0.0228,
+        0.03719,
+        0.04573,
+        0.04281,
+        0.03692,
+        0.03862,
+        0.0466,
+        0.05195,
+        0.05012,
+        0.04553,
+        0.0464,
+        0.05668,
+        0.07273,
+        0.08613,
+        0.08926,
+        0.07984,
+        0.06176,
+        0.0419
+      ],
+      "view_probability_given_exposure": 0.2982,
+      "like_probability_given_view": 0.0483,
+      "comment_probability_given_view": 0.006,
+      "repost_probability_given_view": 0.0076,
+      "expected_original_posts_per_active_day": 0.0244,
+      "interaction_multiplier_by_format": {
+        "文字": 0.863,
+        "图文": 0.912,
+        "短视频": 1.087,
+        "长视频": 0.85,
+        "直播": 0.925
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C12-G10",
+      "following_count": 9,
+      "follower_count": 1,
+      "total_degree": 10,
+      "influence_proxy": 0.2056
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.549,
+      "sharing_willingness": 0.09,
+      "stance_topic": null,
+      "initial_stance_prior": 0.34,
+      "stance_strength": 0.34,
+      "peer_opinion_sensitivity": 0.53,
+      "repeat_exposure_sensitivity": 0.586,
+      "timeliness_half_life_hours": 11.433
+    }
+  },
+  {
+    "user_id": "WB38111",
+    "display_name": "巷子口的小闻",
+    "basic_attributes": {
+      "age": 45,
+      "age_group": "31岁及以上",
+      "gender": "男性",
+      "education_level": "本科",
+      "occupation": "平面设计师",
+      "region": "广西"
+    },
+    "interests": {
+      "primary_community_id": "C12",
+      "secondary_community_ids": [
+        "C07",
+        "C03",
+        "C09",
+        "C11"
+      ],
+      "interest_tags": [
+        "美食",
+        "计算机",
+        "经济",
+        "医疗科普"
+      ],
+      "topic_attention_weights": {
+        "美食": 0.195,
+        "计算机": 0.226,
+        "经济": 0.292,
+        "医疗科普": 0.287
+      },
+      "content_format_preferences": {
+        "文字": 0.185,
+        "图文": 0.188,
+        "短视频": 0.233,
+        "长视频": 0.217,
+        "直播": 0.177
+      }
+    },
+    "platform_behavior": {
+      "target_active_days_in_30_day_window": 12,
+      "daily_active_probability": 0.4,
+      "hourly_activity_weights": [
+        0.00659,
+        0.00659,
+        0.00664,
+        0.00704,
+        0.00904,
+        0.01552,
+        0.02814,
+        0.04122,
+        0.04437,
+        0.03725,
+        0.0318,
+        0.03606,
+        0.04585,
+        0.05216,
+        0.05133,
+        0.04816,
+        0.05061,
+        0.06175,
+        0.07703,
+        0.08779,
+        0.08734,
+        0.07504,
+        0.05591,
+        0.03677
+      ],
+      "view_probability_given_exposure": 0.5193,
+      "like_probability_given_view": 0.0485,
+      "comment_probability_given_view": 0.0021,
+      "repost_probability_given_view": 0.0078,
+      "expected_original_posts_per_active_day": 0.0656,
+      "interaction_multiplier_by_format": {
+        "文字": 0.863,
+        "图文": 0.875,
+        "短视频": 1.087,
+        "长视频": 1.012,
+        "直播": 0.825
+      }
+    },
+    "social_network": {
+      "role": "低互动浏览者",
+      "subgroup_id": "C12-G45",
+      "following_count": 3,
+      "follower_count": 4,
+      "total_degree": 7,
+      "influence_proxy": 0.2566
+    },
+    "information_and_opinion": {
+      "information_acceptance_tendency": 0.358,
+      "sharing_willingness": 0.439,
+      "stance_topic": null,
+      "initial_stance_prior": 0.196,
+      "stance_strength": 0.196,
+      "peer_opinion_sensitivity": 0.345,
+      "repeat_exposure_sensitivity": 0.852,
+      "timeliness_half_life_hours": 22.994
+    }
+  }
+]
