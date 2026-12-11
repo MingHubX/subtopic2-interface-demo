@@ -17,6 +17,7 @@ OLLAMA_ENGINE_VERSION = "ollama-agent-demo-1.2"
 
 
 def run_simulation(dataset, request, progress_callback=None, *, decision_callback=None, should_cancel=None, policy=None):
+
     dataset = validate_dataset(dataset)
     request = validate_simulation(request, dataset)
     if request["engine"] in (AGENT_ENGINE, OLLAMA_ENGINE):

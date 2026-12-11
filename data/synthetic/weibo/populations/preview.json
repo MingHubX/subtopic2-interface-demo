@@ -90,6 +90,12 @@
       "peer_opinion_sensitivity": 0.58,
       "repeat_exposure_sensitivity": 0.557,
       "timeliness_half_life_hours": 23.61
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.52588475,
+      "convergence_rate": 0.35704446,
+      "endorse_probability": 0.46701633,
+      "criticize_probability": 0.16011797
     }
   },
   {
@@ -186,6 +192,12 @@
       "peer_opinion_sensitivity": 0.349,
       "repeat_exposure_sensitivity": 0.497,
       "timeliness_half_life_hours": 30.692
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.30700091,
+      "convergence_rate": 0.25883394,
+      "endorse_probability": 0.58469328,
+      "criticize_probability": 0.18125771
     }
   },
   {
@@ -279,6 +291,12 @@
       "peer_opinion_sensitivity": 0.808,
       "repeat_exposure_sensitivity": 0.327,
       "timeliness_half_life_hours": 28.35
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.46910617,
+      "convergence_rate": 0.3963167,
+      "endorse_probability": 0.7189873,
+      "criticize_probability": 0.13267695
     }
   },
   {
@@ -375,6 +393,12 @@
       "peer_opinion_sensitivity": 0.439,
       "repeat_exposure_sensitivity": 0.26,
       "timeliness_half_life_hours": 12.381
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.65444192,
+      "convergence_rate": 0.30326225,
+      "endorse_probability": 0.5364755,
+      "criticize_probability": 0.26035753
     }
   },
   {
@@ -471,6 +495,12 @@
       "peer_opinion_sensitivity": 0.529,
       "repeat_exposure_sensitivity": 0.424,
       "timeliness_half_life_hours": 31.53
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.25816243,
+      "convergence_rate": 0.3402314,
+      "endorse_probability": 0.61048639,
+      "criticize_probability": 0.27304356
     }
   },
   {
@@ -564,6 +594,12 @@
       "peer_opinion_sensitivity": 0.805,
       "repeat_exposure_sensitivity": 0.679,
       "timeliness_half_life_hours": 19.048
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.48450544,
+      "convergence_rate": 0.3961098,
+      "endorse_probability": 0.44080218,
+      "criticize_probability": 0.20572232
     }
   },
   {
@@ -657,6 +693,12 @@
       "peer_opinion_sensitivity": 0.692,
       "repeat_exposure_sensitivity": 0.401,
       "timeliness_half_life_hours": 13.515
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.39426951,
+      "convergence_rate": 0.38321688,
+      "endorse_probability": 0.59458802,
+      "criticize_probability": 0.19241198
     }
   },
   {
@@ -750,6 +792,12 @@
       "peer_opinion_sensitivity": 0.3,
       "repeat_exposure_sensitivity": 0.079,
       "timeliness_half_life_hours": 9.2
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.64587568,
+      "convergence_rate": 0.23180672,
+      "endorse_probability": 0.72808348,
+      "criticize_probability": 0.2621833
     }
   },
   {
@@ -846,6 +894,12 @@
       "peer_opinion_sensitivity": 0.021,
       "repeat_exposure_sensitivity": 0.181,
       "timeliness_half_life_hours": 19.604
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.44241833,
+      "convergence_rate": 0.10168512,
+      "endorse_probability": 0.60229764,
+      "criticize_probability": 0.27355898
     }
   },
   {
@@ -942,6 +996,12 @@
       "peer_opinion_sensitivity": 0.643,
       "repeat_exposure_sensitivity": 0.42,
       "timeliness_half_life_hours": 12.274
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.56340744,
+      "convergence_rate": 0.37343285,
+      "endorse_probability": 0.7757931,
+      "criticize_probability": 0.16373321
     }
   },
   {
@@ -1035,6 +1095,12 @@
       "peer_opinion_sensitivity": 0.535,
       "repeat_exposure_sensitivity": 0.304,
       "timeliness_half_life_hours": 17.876
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.37528584,
+      "convergence_rate": 0.34266515,
+      "endorse_probability": 0.71471143,
+      "criticize_probability": 0.29813612
     }
   },
   {
@@ -1128,6 +1194,12 @@
       "peer_opinion_sensitivity": 0.408,
       "repeat_exposure_sensitivity": 0.261,
       "timeliness_half_life_hours": 17.754
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.62134755,
+      "convergence_rate": 0.28886661,
+      "endorse_probability": 0.40094737,
+      "criticize_probability": 0.26819782
     }
   },
   {
@@ -1224,6 +1296,12 @@
       "peer_opinion_sensitivity": 0.295,
       "repeat_exposure_sensitivity": 0.816,
       "timeliness_half_life_hours": 34.044
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.72390653,
+      "convergence_rate": 0.22914973,
+      "endorse_probability": 0.68448276,
+      "criticize_probability": 0.15454265
     }
   },
   {
@@ -1317,6 +1395,12 @@
       "peer_opinion_sensitivity": 0.45,
       "repeat_exposure_sensitivity": 0.357,
       "timeliness_half_life_hours": 26.68
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.2847686,
+      "convergence_rate": 0.30848911,
+      "endorse_probability": 0.49232305,
+      "criticize_probability": 0.19498185
     }
   },
   {
@@ -1410,6 +1494,12 @@
       "peer_opinion_sensitivity": 0.257,
       "repeat_exposure_sensitivity": 0.211,
       "timeliness_half_life_hours": 14.689
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.59813521,
+      "convergence_rate": 0.20746915,
+      "endorse_probability": 0.52876588,
+      "criticize_probability": 0.24046279
     }
   },
   {
@@ -1503,6 +1593,12 @@
       "peer_opinion_sensitivity": 0.054,
       "repeat_exposure_sensitivity": 0.098,
       "timeliness_half_life_hours": 12.727
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.57495009,
+      "convergence_rate": 0.10894283,
+      "endorse_probability": 0.70780036,
+      "criticize_probability": 0.16653176
     }
   },
   {
@@ -1596,6 +1692,12 @@
       "peer_opinion_sensitivity": 0.491,
       "repeat_exposure_sensitivity": 0.465,
       "timeliness_half_life_hours": 4.545
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.30376134,
+      "convergence_rate": 0.32543829,
+      "endorse_probability": 0.58066425,
+      "criticize_probability": 0.17363521
     }
   },
   {
@@ -1692,6 +1794,12 @@
       "peer_opinion_sensitivity": 0.298,
       "repeat_exposure_sensitivity": 0.33,
       "timeliness_half_life_hours": 24.332
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.52098457,
+      "convergence_rate": 0.23044555,
+      "endorse_probability": 0.67198185,
+      "criticize_probability": 0.29297822
     }
   },
   {
@@ -1785,6 +1893,12 @@
       "peer_opinion_sensitivity": 0.476,
       "repeat_exposure_sensitivity": 0.504,
       "timeliness_half_life_hours": 9.036
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.64416969,
+      "convergence_rate": 0.31941652,
+      "endorse_probability": 0.51842105,
+      "criticize_probability": 0.27678584
     }
   },
   {
@@ -1881,6 +1995,12 @@
       "peer_opinion_sensitivity": 0.124,
       "repeat_exposure_sensitivity": 0.268,
       "timeliness_half_life_hours": 11.813
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.59989564,
+      "convergence_rate": 0.13525136,
+      "endorse_probability": 0.6487078,
+      "criticize_probability": 0.10844828
     }
   },
   {
@@ -1977,6 +2097,12 @@
       "peer_opinion_sensitivity": 0.152,
       "repeat_exposure_sensitivity": 0.218,
       "timeliness_half_life_hours": 24.362
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.44150181,
+      "convergence_rate": 0.1489882,
+      "endorse_probability": 0.74986207,
+      "criticize_probability": 0.13789292
     }
   },
   {
@@ -2073,6 +2199,12 @@
       "peer_opinion_sensitivity": 0.057,
       "repeat_exposure_sensitivity": 0.058,
       "timeliness_half_life_hours": 3.502
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.67589383,
+      "convergence_rate": 0.10947641,
+      "endorse_probability": 0.43100181,
+      "criticize_probability": 0.21611434
     }
   },
   {
@@ -2173,6 +2305,12 @@
       "peer_opinion_sensitivity": 0.53,
       "repeat_exposure_sensitivity": 0.586,
       "timeliness_half_life_hours": 11.433
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.56971416,
+      "convergence_rate": 0.34084664,
+      "endorse_probability": 0.43025408,
+      "criticize_probability": 0.21426679
     }
   },
   {
@@ -2273,6 +2411,12 @@
       "peer_opinion_sensitivity": 0.345,
       "repeat_exposure_sensitivity": 0.852,
       "timeliness_half_life_hours": 22.994
+    },
+    "opinion_parameters": {
+      "confidence_threshold": 0.40772686,
+      "convergence_rate": 0.25704809,
+      "endorse_probability": 0.76615971,
+      "criticize_probability": 0.16886933
     }
   }
 ]

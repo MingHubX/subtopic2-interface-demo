@@ -246,17 +246,7 @@
           <div class="field wide" id="naturalStopInfo"><label>结束条件</label><p class="sub">达到设定的模拟总时长后结束；没有新增传播的时段仍继续计时。</p></div>
           <div class="field wide"><label for="scenarioInput">方案名称</label><input id="scenarioInput" type="text" maxlength="200" value="演示方案 A" disabled></div>
         </div>
-        <div id="opinionSettings" class="opinion-settings">
-          <p id="opinionAxisDescription">每位用户按自己的量尺解读帖子。程序比较该用户的态度与解读分，差距在接纳门槛内时更新态度。</p>
-          <p><strong>画像缺项时的默认值</strong><span id="opinionProfileCoverage"></span></p>
-          <div class="form-grid">
-            <div class="field"><label for="confidenceInput">观点接纳门槛（0–2）</label><input id="confidenceInput" type="number" min="0" max="2" step="0.05" value="0.5" required disabled></div>
-            <div class="field"><label for="convergenceInput">态度调整比例（0–1）</label><input id="convergenceInput" type="number" min="0" max="1" step="0.05" value="0.25" required disabled></div>
-            <div class="field"><label for="endorseInput">赞同式传播倾向（0–1）</label><input id="endorseInput" type="number" min="0" max="1" step="0.05" value="0.6" required disabled></div>
-            <div class="field"><label for="criticizeInput">反驳式传播倾向（0–1）</label><input id="criticizeInput" type="number" min="0" max="1" step="0.05" value="0.2" required disabled></div>
-          </div>
-          <p id="opinionReadiness" class="opinion-readiness" role="status" hidden></p>
-        </div>
+        <p id="opinionReadiness" class="opinion-readiness" role="status" hidden></p>
         <section id="recommendationSettings" class="opinion-settings" aria-labelledby="recommendationSettingsTitle">
           <p id="recommendationSettingsTitle"><strong>平台推荐算法</strong></p>
           <div class="form-grid"><div class="field wide"><select id="recommendationModeInput" disabled aria-readonly="true" aria-labelledby="recommendationSettingsTitle"><option value="xiaohongshu_public_v2">小红书公开机制近似推荐 · v2</option><option value="weibo_public_v1">微博公开机制近似推荐 · v1</option><option value="xiaohongshu_like_v1">历史任务 · 小红书实验版 v1</option><option value="off">历史任务 · 未启用平台推荐</option></select></div></div>
@@ -467,7 +457,6 @@
   }
   function updateOpinionAxis(){
     const axis=opinionAxis();
-    $('opinionAxisDescription').textContent='每位用户按自己的量尺解读帖子，−1 表示'+axis.negative+'，0 表示'+axis.neutral+'，+1 表示'+axis.positive+'。'+(axis.description?axis.description+'。':'')+'程序按接收者画像确定接纳门槛、态度调整比例及两种传播倾向。画像缺少哪一项，就使用下方对应的默认值。';
     $('opinionAxisCaption').textContent='−1 '+axis.negative+'，0 '+axis.neutral+'，+1 '+axis.positive;
     $('opinionMeanHint').textContent=state.outputs?.opinions?.stance_perception===PERSONAL_STANCE_PERCEPTION?'个人态度换算为参考分后，再计算群体均值。接近零的均值也可能伴随群体分化。':'均值接近 0 表示整体偏'+axis.neutral+'，请结合用户明细判断群体是否分化。';
   }
@@ -529,15 +518,10 @@
   const llmProviderNames={ollama:'历史本机模型',openai:'OpenAI',deepseek:'DeepSeek',qwen:'通义千问'};
   function resetEngineBadge(){$('engineBadge').textContent='DeepSeek API Agent';}
   function clearApiKey(){$('llmApiKeyInput').value='';}
-  const opinionFields=[['confidence_threshold','confidenceInput',0,2,'观点接纳门槛'],['convergence_rate','convergenceInput',0,1,'态度调整比例'],['endorse_probability','endorseInput',0,1,'赞同式传播倾向'],['criticize_probability','criticizeInput',0,1,'反驳式传播倾向']];
-  let opinionCoverageDataset;
-  function updateOpinionProfileCoverage(){
-    if(state.dataset===opinionCoverageDataset)return;
-    opinionCoverageDataset=state.dataset;
-    const users=state.dataset?.users||[];
-    const count=users.filter(user=>opinionFields.some(([key])=>Number.isFinite(user.profile?.opinion_parameters?.[key]))).length;
-    $('opinionProfileCoverage').textContent=users.length?' · '+format(count)+' / '+format(users.length)+' 名用户提供了至少一项个人参数':'';
-  }
+  const opinionParameterLabels=[
+    ['confidence_threshold','观点接纳门槛'],['convergence_rate','态度调整比例'],
+    ['endorse_probability','赞同式传播倾向'],['criticize_probability','反驳式传播倾向']
+  ];
   const activityFields=[['circadian_strength','circadianStrengthInput',0,1],['start_hour','activityStartHourInput',0,23]];
   const timeFields=['stepMinutesInput','halfLifeValueInput','durationDaysInput'];
   const halfLifePresets=document.querySelectorAll('[data-half-life-minutes]');
@@ -545,7 +529,6 @@
   let halfLifeUnitMinutes=60;
   const agentFields=[['memory_limit','memoryLimitInput',5,1000,'每人记忆上限'],['retrieval_count','retrievalCountInput',1,10,'每次检索记忆数'],['reflection_threshold','reflectionThresholdInput',1,Number.MAX_SAFE_INTEGER,'反思重要性阈值']];
   const signed=n=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(3):'—';
-  function opinionParameters(){const values={};opinionFields.forEach(([key,id,min,max,label])=>{const raw=$(id).value.trim(),value=Number(raw);if(!raw||!Number.isFinite(value)||value<min||value>max)throw new Error(label+'应为 '+min+' 到 '+max+' 的有限数值。');values[key]=value});return values;}
   // Suppress floating-point artifacts from converting hours or days to minutes.
   const toMinutes=(value,scale)=>Number((value*scale).toPrecision(15));
   function halfLifeMinutes(){
@@ -593,10 +576,10 @@
     if(missing.length)return '有 '+missing.length+' 名用户缺少有效初始态度（opinion）。请使用态度样例，或在输入数据中为每名用户填写 −1 到 +1 的态度。';
     const content=selectedContent();
     if(!draft&&!isWeiboDraft()&&!xhsDraftContent()&&(!content||typeof content.stance!=='number'||!Number.isFinite(content.stance)||content.stance< -1||content.stance>1))return '当前内容缺少有效立场（stance）。请在输入数据中填写 −1 到 +1 的内容立场。';
-    try{opinionParameters()}catch(error){return error.message}return '';
+    return '';
   }
   function invalidatePlan(){if(state.running||state.importing||state.historyLoading)return;clearResults();if(state.dataset){$('runStatus').textContent='方案已修改，请重新运行仿真';flow(2)}updateControls();}
-  function updateModelInfo(problem){updateOpinionAxis();updateOpinionProfileCoverage();$('opinionReadiness').textContent=problem;$('opinionReadiness').hidden=!problem;}
+  function updateModelInfo(problem){updateOpinionAxis();$('opinionReadiness').textContent=problem;$('opinionReadiness').hidden=!problem;}
 
   function errorMessage(error){return error && error.message ? error.message : String(error || '操作未完成，请重试。');}
   function showError(error){$('alert').textContent=errorMessage(error);$('alert').hidden=false;}
@@ -622,7 +605,6 @@
       select.disabled=busy||!ready||select.options.length<2;
     }
     updatePublisherFilterStatus(busy||!ready);
-    opinionFields.forEach(([,id])=>{$(id).disabled=busy||!ready});
     timeFields.forEach(id=>{$(id).disabled=busy||!ready});
     $('halfLifeUnit').disabled=busy||!ready;
     const currentHalfLife=halfLifeMinutes();
@@ -868,7 +850,6 @@
     appliedPopulation='';$('populationSelect').value='';
     setDatasetEditor(dataset);$('publisherSearch').value='';renderDataset(request.content_id);
     $('scenarioInput').value=request.scenario_name||'演示方案';
-    opinionFields.forEach(([key,id])=>{if(request.opinion_parameters?.[key]!==undefined)$(id).value=String(request.opinion_parameters[key])});
     agentFields.forEach(([key,id])=>{$(id).value=request.agent_parameters?.[key]??$(id).defaultValue});
     $('recommendationModeInput').value=request.recommendation_parameters?.mode||job.metadata?.recommendation_mode||selectedPlatform()?.recommendation_mode||'off';
     resetPlanTiming();
@@ -1320,7 +1301,7 @@
     const scenarioName=$('scenarioInput').value.trim()||(draft?weiboDraftScenario:xhsDraft?xhsDraftScenario:'演示方案');
     const request={dataset_id:state.dataset.dataset_id,content_id:draft?weiboDraftId:(xhsDraft?.content_id??$('contentSelect').value),publisher_ids:state.dataset.users.filter(u=>state.publishers.has(u.user_id)).map(u=>u.user_id),run_until_extinct:false,engine:AGENT_ENGINE,scenario_name:scenarioName};
     request.stance_perception=PERSONAL_STANCE_PERCEPTION;
-    request.opinion_parameters=opinionParameters();request.time_parameters=timeParameters();request.agent_parameters=agentParameters();
+    request.time_parameters=timeParameters();request.agent_parameters=agentParameters();
     request.llm_parameters=llmParameters();
     request.activity_parameters=activityParameters();
     request.platform_id=platform.platform_id;
@@ -1918,7 +1899,7 @@
     const feedback=item.recommendation_feedback,positive=(feedback?.positive_topics||[]).map(row=>row.topic).join('、'),negative=(feedback?.negative_topics||[]).map(row=>row.topic).join('、'),feedbackText=feedback?' · 推荐反馈 '+format(feedback.feedback_events)+' 条'+(positive?' · 增强主题 '+positive:'')+(negative?' · 抑制主题 '+negative:''):'';
     $('agentDetail').dataset.userId=item.user_id;$('agentProfile').textContent=(roleNames[item.role]||item.role)+' · 首次参与 '+first+' · 接收来源 '+receipt+' · 当前态度 '+signed(item.opinion)+scaleText+' · 输入活跃度 '+activity+' · 初始兴趣 '+(interests||'未提供')+feedbackText+'。反馈主题来自合成规则且未经真实数据校准；地区和职业不作为态度推断依据。';
     const overrides=opinion?.opinion_parameter_overrides||{},defaults=opinions?.parameters||{};
-    const parameterLabels=opinionFields.flatMap(([key,,,,label])=>{
+    const parameterLabels=opinionParameterLabels.flatMap(([key,label])=>{
       const fromProfile=Object.hasOwn(overrides,key),value=fromProfile?overrides[key]:defaults[key];
       return Number.isFinite(value)?[label+' '+value+'（'+(fromProfile?'画像':'场景默认')+'）']:[];
     });
@@ -2173,7 +2154,7 @@
   $('weiboInsertTopic').addEventListener('click',insertWeiboTopic);
   activityFields.forEach(([,id])=>$(id).addEventListener('input',invalidatePlan));
   $('llmApiModelInput').addEventListener('input',invalidatePlan);$('llmApiKeyInput').addEventListener('input',updateControls);
-  ['scenarioInput',...opinionFields.map(([,id])=>id),...timeFields,...agentFields.map(([,id])=>id)].forEach(id=>$(id).addEventListener('input',invalidatePlan));
+  ['scenarioInput',...timeFields,...agentFields.map(([,id])=>id)].forEach(id=>$(id).addEventListener('input',invalidatePlan));
   $('halfLifeUnit').addEventListener('change',event=>{
     const minutes=halfLifeMinutes();
     setHalfLifeUnit(Number(event.target.value));

@@ -17,5 +17,11 @@
   "verified_data_file_sha256": true,
   "region_quotas_match_all_31_provinces": true,
   "users_with_non_region_fields_verified_unchanged": 55100,
-  "generated_follow_network_identical_to_previous_version": true
+  "generated_follow_network_identical_to_previous_version": true,
+  "unique_values_per_opinion_parameter": {
+    "confidence_threshold": 55100,
+    "convergence_rate": 55100,
+    "endorse_probability": 55100,
+    "criticize_probability": 55100
+  }
 }
